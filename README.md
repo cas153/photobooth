@@ -156,6 +156,13 @@ booth falls back to chroma key automatically — photos never fail.
 **Offline kiosks:** host the WASM files and the model yourself, then point
 `apps/web/src/lib/segmenter.ts` (`WASM_BASE`, `MODEL_URL`) at your copies.
 
+**Browser note:** Firefox can't read back GPU masks — its WebGL rejects the
+RED/FLOAT `readPixels` combination MediaPipe uses (upstream bug
+[google-ai-edge/mediapipe#5879](https://github.com/google-ai-edge/mediapipe/issues/5879),
+still open). The booth therefore uses the **CPU delegate** on Firefox
+(desktop + iOS): slower, but reliable. Other browsers use the GPU delegate
+and automatically retry on CPU if it's unavailable.
+
 ### ⚠️ Serving over the LAN (the #1 kiosk gotcha)
 
 Browsers only allow camera access in a **secure context**: `https://…` or
