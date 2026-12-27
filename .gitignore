@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/*
+!data/.gitkeep
+*.local
+.DS_Store
+apps/web/public/mediapipe/
+*.tsbuildinfo

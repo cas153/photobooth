@@ -1,0 +1,27 @@
+services:
+  photobooth:
+    build: .
+    container_name: photobooth
+    ports:
+      - "8080:8080"
+    volumes:
+      # Runtime state: config.json, email-queue.json, photos/, immich-state.json
+      - ./data:/app/data
+      # Content you can customize without rebuilding the image
+      - ./backgrounds:/app/backgrounds
+      - ./stickers:/app/stickers
+    environment:
+      - PORT=8080
+      # --- Optional: seed values on first boot (only if data/config.json is missing) ---
+      # - ADMIN_CODE=1234
+      # --- Immich (post-event export; API key must never live in config.json) ---
+      # - IMMICH_BASE_URL=http://immich-host:2283
+      # - IMMICH_API_KEY=***
+      # - IMMICH_ALBUM_ID=<album-uuid>
+      # --- SMTP (guest email delivery; without it, emails queue for later sending) ---
+      # - SMTP_HOST=smtp.example.com
+      # - SMTP_PORT=587
+      # - SMTP_USER=booth@example.com
+      # - SMTP_PASS=***
+      # - SMTP_FROM=booth@example.com
+    restart: unless-stopped
