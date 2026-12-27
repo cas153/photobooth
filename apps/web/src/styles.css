@@ -1,0 +1,711 @@
+/* Photobooth kiosk styles — big touch targets, dark theme, CSS variables
+   driven by admin-configured theme colors. */
+
+:root {
+  --primary: #e11d48;
+  --accent: #f59e0b;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.loading-screen,
+.error-screen {
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 2rem;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  appearance: none;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.9rem 1.6rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.15s ease;
+  min-height: 56px;
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--primary);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #1a1a1a;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 2px solid var(--surface-2);
+}
+
+.btn-danger {
+  background: var(--danger);
+}
+
+.btn-icon {
+  width: 64px;
+  height: 64px;
+  min-height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Attract ---------- */
+
+.attract {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2.5rem;
+  padding: 2rem;
+  background-size: cover;
+  background-position: center;
+}
+
+.attract h1 {
+  font-size: clamp(3rem, 9vw, 7rem);
+  margin: 0;
+  letter-spacing: -0.02em;
+  text-shadow: 0 4px 30px rgb(0 0 0 / 0.5);
+}
+
+.attract .tap-hint {
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  color: var(--text);
+  background: rgb(0 0 0 / 0.45);
+  padding: 1rem 2.4rem;
+  border-radius: 999px;
+  animation: pulse 2s ease-in-out infinite;
+  cursor: pointer;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.75; transform: scale(1.04); }
+}
+
+.attract .admin-gear {
+  position: absolute;
+  bottom: 1.2rem;
+  right: 1.2rem;
+  opacity: 0.35;
+}
+
+.attract .admin-gear:hover {
+  opacity: 0.9;
+}
+
+/* ---------- Camera ---------- */
+
+.camera-screen {
+  position: relative;
+  background: #000;
+}
+
+.camera-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-video.mirrored {
+  transform: scaleX(-1);
+}
+
+.camera-topbar,
+.camera-bottombar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.2rem;
+  z-index: 5;
+}
+
+.camera-topbar {
+  top: 0;
+  justify-content: space-between;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent);
+}
+
+.camera-bottombar {
+  bottom: 0;
+  flex-direction: column;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent);
+  padding-top: 2.5rem;
+}
+
+.camera-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--bg);
+  padding: 2rem;
+  text-align: center;
+  z-index: 10;
+}
+
+.shutter {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: var(--primary);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  flex-shrink: 0;
+}
+
+.shutter:active {
+  transform: scale(0.92);
+}
+
+.shutter:disabled {
+  opacity: 0.5;
+}
+
+/* Background chips row */
+
+.chip-row {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0.4rem 0.2rem;
+  scrollbar-width: thin;
+}
+
+.chip {
+  flex: 0 0 auto;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.5rem 0.9rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chip.active {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.chip img,
+.chip .chip-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Countdown overlay */
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.countdown-number {
+  font-size: clamp(8rem, 30vw, 22rem);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 0 60px rgb(0 0 0 / 0.8);
+  animation: pop 1s ease-out;
+}
+
+@keyframes pop {
+  0% { transform: scale(1.6); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.92); opacity: 0.9; }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  z-index: 30;
+  animation: flash 0.35s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes flash {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}
+
+/* ---------- Editor ---------- */
+
+.editor-screen {
+  background: var(--bg);
+}
+
+.editor-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 45vh;
+  padding: 0.8rem;
+  position: relative;
+}
+
+.editor-stage-wrap {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+  background: var(--surface);
+  flex: 0 1 auto;
+  max-height: 52vh;
+  min-height: 0;
+}
+
+/* Scrollable region for control rows; actions stay pinned below it. */
+.toolbar-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+.toolbar-scroll > * {
+  flex-shrink: 0;
+}
+
+.editor-actions {
+  flex: 0 0 auto;
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.toolbar-row .row-label {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-right: 0.2rem;
+}
+
+.editor-actions {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: space-between;
+}
+
+.editor-actions .btn {
+  flex: 1;
+}
+
+.processing-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(15 23 42 / 0.6);
+  z-index: 15;
+  border-radius: var(--radius);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  border: 5px solid var(--surface-2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 0.8rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Sticker tray */
+
+.sticker-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sticker-grid {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.3rem 0.1rem;
+  scrollbar-width: thin;
+}
+
+.sticker-thumb {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.sticker-thumb.active {
+  border-color: var(--accent);
+}
+
+.sticker-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Brightness slider */
+
+/* Brightness slider (the row itself is a flex item of .toolbar-scroll —
+   do NOT set flex here, it would collapse the row's basis to 0). */
+.brightness-row input[type='range'] {
+  flex: 1;
+  height: 44px;
+  accent-color: var(--accent);
+}
+
+.brightness-value {
+  min-width: 3.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+/* ---------- Save ---------- */
+
+.save-screen {
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.2rem;
+  overflow-y: auto;
+}
+
+.save-photo {
+  max-width: min(92vw, 640px);
+  max-height: 52vh;
+  border-radius: var(--radius);
+  box-shadow: 0 10px 50px rgb(0 0 0 / 0.6);
+  object-fit: contain;
+}
+
+.save-actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  max-width: 640px;
+}
+
+.save-actions .btn {
+  flex: 1 1 160px;
+}
+
+.email-row {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 640px;
+}
+
+.email-row input {
+  flex: 1;
+  border: 2px solid var(--surface-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.15rem;
+  padding: 0.9rem 1.2rem;
+  min-height: 56px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.email-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.save-status {
+  min-height: 1.6rem;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.save-status.ok { color: var(--ok); }
+.save-status.err { color: var(--danger); }
+
+/* ---------- Admin ---------- */
+
+.admin-screen {
+  overflow-y: auto;
+  padding: 1.2rem;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.admin-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-field label {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.admin-field input[type='text'],
+.admin-field input[type='password'],
+.admin-field input[type='number'],
+.admin-field input[type='color'],
+.admin-field select,
+.admin-field textarea {
+  border: 2px solid var(--surface-2);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.05rem;
+  padding: 0.7rem 0.9rem;
+  min-height: 52px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.admin-field input[type='color'] {
+  padding: 0.2rem;
+  width: 84px;
+}
+
+.admin-field textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.admin-field input:focus,
+.admin-field select:focus,
+.admin-field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.admin-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+}
+
+.toggle {
+  position: relative;
+  width: 64px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+.toggle.on {
+  background: var(--ok);
+}
+
+.toggle.on::after {
+  transform: translateX(28px);
+}
+
+.admin-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.admin-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 0.5rem;
+}
+
+.admin-photo-row img {
+  width: 84px;
+  height: 63px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.admin-photo-row .meta {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  overflow: hidden;
+}
+
+.admin-login {
+  max-width: 420px;
+  margin: auto;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.status-pill.ok { background: rgb(34 197 94 / 0.2); color: var(--ok); }
+.status-pill.err { background: rgb(239 68 68 / 0.2); color: var(--danger); }
+.status-pill.warn { background: rgb(245 158 11 / 0.2); color: var(--accent); }
+
+.small {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+code {
+  background: var(--surface-2);
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.9em;
+}

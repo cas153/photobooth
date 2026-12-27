@@ -1,0 +1,609 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { BackgroundItem, PublicConfig, StoredPhoto } from '@photobooth/shared';
+import { api } from '../lib/api';
+import { listCameras } from '../lib/camera';
+import { FILTERS } from '../lib/pipeline';
+
+interface Props {
+  config: PublicConfig;
+  onConfigChanged: (cfg: PublicConfig) => void;
+  onExit: () => void;
+}
+
+type SaveState = { kind: 'ok' | 'err'; text: string } | null;
+
+/**
+ * Admin page (route: #/admin). Gated by the admin code (default 0000).
+ * Configures event title/theme, guest behaviors, camera source, Immich
+ * export, SMTP delivery, the email queue, and the photo library.
+ */
+export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
+  const [code, setCode] = useState<string>('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [draft, setDraft] = useState<PublicConfig>(config);
+  const [save, setSave] = useState<SaveState>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
+  const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
+  const [photos, setPhotos] = useState<StoredPhoto[]>([]);
+  const [queue, setQueue] = useState<Awaited<ReturnType<typeof api.adminEmailQueue>>>([]);
+  const [immichStatus, setImmichStatus] = useState<{ ok: boolean; message?: string; configured: boolean } | null>(null);
+
+  const requireCode = useCallback(async (c: string): Promise<boolean> => {
+    try {
+      return await api.adminVerify(c);
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Try the stored session code first (sessionStorage survives reloads within
+  // the kiosk session but not across browser restarts — intentional).
+  useEffect(() => {
+    const stored = sessionStorage.getItem('photobooth.admin');
+    if (stored) {
+      void requireCode(stored).then((ok) => {
+        if (ok) {
+          setUnlocked(true);
+          setCode(stored);
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    if (!code) return;
+    const [cams, bgs, ph, q, imm] = await Promise.allSettled([
+      listCameras(),
+      api.getBackgrounds(),
+      api.adminListPhotos(code),
+      api.adminEmailQueue(code),
+      api.adminImmichStatus(code),
+    ]);
+    if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
+    if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
+    if (ph.status === 'fulfilled') setPhotos(ph.value);
+    if (q.status === 'fulfilled') setQueue(q.value);
+    if (imm.status === 'fulfilled') setImmichStatus(imm.value);
+  }, [code]);
+
+  useEffect(() => {
+    if (unlocked) void refreshData();
+  }, [unlocked, refreshData]);
+
+  const login = async () => {
+    setBusy('login');
+    const ok = await requireCode(code);
+    setBusy(null);
+    if (ok) {
+      setUnlocked(true);
+      sessionStorage.setItem('photobooth.admin', code);
+      setDraft(config);
+      setSave(null); // clear any stale error from previous failed attempts
+    } else {
+      setSave({ kind: 'err', text: 'Wrong admin code.' });
+    }
+  };
+
+  const saveConfig = async (patch: Record<string, unknown>) => {
+    setBusy('save');
+    try {
+      const next = await api.adminUpdateConfig(code, patch);
+      setDraft(next);
+      onConfigChanged(next);
+      setSave({ kind: 'ok', text: 'Saved ✓' });
+      window.setTimeout(() => setSave(null), 2000);
+    } catch (err) {
+      setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Save failed' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="screen admin-screen">
+        <div className="admin-card admin-login">
+          <h2>Admin access</h2>
+          <p className="small">Enter the admin code (default: 0000).</p>
+          <div className="admin-field">
+            <label htmlFor="admin-code">Admin code</label>
+            <input
+              id="admin-code"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void login()}
+            />
+          </div>
+          {save && <div className={`save-status ${save.kind}`}>{save.text}</div>}
+          <div style={{ display: 'flex', gap: '0.8rem' }}>
+            <button className="btn btn-primary" onClick={() => void login()} disabled={busy === 'login' || !code}>
+              Unlock
+            </button>
+            <button className="btn btn-ghost" onClick={onExit}>
+              Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const behavior = draft.behavior;
+  const setBehavior = (patch: Record<string, unknown>) =>
+    void saveConfig({ behavior: { ...behavior, ...patch } });
+
+  return (
+    <div className="screen admin-screen">
+      <div className="admin-header">
+        <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Admin</h1>
+        <div style={{ display: 'flex', gap: '0.6rem' }}>
+          {save && <span className={`save-status ${save.kind}`}>{save.text}</span>}
+          <button className="btn btn-ghost" onClick={() => void refreshData()}>
+            ↻ Refresh
+          </button>
+          <button className="btn btn-primary" onClick={onExit}>
+            Done
+          </button>
+        </div>
+      </div>
+
+      {/* ---- Event & appearance ---- */}
+      <div className="admin-card">
+        <h2>Event & appearance</h2>
+        <div className="admin-field">
+          <label htmlFor="a-title">Title text</label>
+          <input
+            id="a-title"
+            type="text"
+            value={draft.title}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            onBlur={() => void saveConfig({ title: draft.title })}
+          />
+        </div>
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label htmlFor="a-primary">Primary color</label>
+            <input
+              id="a-primary"
+              type="color"
+              value={draft.theme.primary}
+              onChange={(e) => setDraft({ ...draft, theme: { ...draft.theme, primary: e.target.value } })}
+              onBlur={() => void saveConfig({ theme: draft.theme })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-accent">Accent color</label>
+            <input
+              id="a-accent"
+              type="color"
+              value={draft.theme.accent}
+              onChange={(e) => setDraft({ ...draft, theme: { ...draft.theme, accent: e.target.value } })}
+              onBlur={() => void saveConfig({ theme: draft.theme })}
+            />
+          </div>
+        </div>
+        <div className="admin-field">
+          <label htmlFor="a-menumenu">Menu background (color/gradient or /backgrounds/… image)</label>
+          <input
+            id="a-menumenu"
+            type="text"
+            value={draft.theme.menuBackground}
+            onChange={(e) => setDraft({ ...draft, theme: { ...draft.theme, menuBackground: e.target.value } })}
+            onBlur={() => void saveConfig({ theme: draft.theme })}
+          />
+          {backgrounds.length > 0 && (
+            <select
+              value=""
+              onChange={(e) => {
+                if (!e.target.value) return;
+                const next = { ...draft.theme, menuBackground: e.target.value };
+                setDraft({ ...draft, theme: next });
+                void saveConfig({ theme: next });
+              }}
+              aria-label="Pick a background image"
+            >
+              <option value="">…or pick a background image</option>
+              {backgrounds.map((b) => (
+                <option key={b.id} value={b.url}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
+      {/* ---- Guest behaviors ---- */}
+      <div className="admin-card">
+        <h2>Guest behaviors</h2>
+        <div className="admin-toggle-row">
+          <span>Filters & lightness</span>
+          <button
+            className={`toggle${behavior.filtersEnabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={behavior.filtersEnabled}
+            onClick={() => setBehavior({ filtersEnabled: !behavior.filtersEnabled })}
+          />
+        </div>
+        <div className="admin-toggle-row">
+          <span>Stickers</span>
+          <button
+            className={`toggle${behavior.stickersEnabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={behavior.stickersEnabled}
+            onClick={() => setBehavior({ stickersEnabled: !behavior.stickersEnabled })}
+          />
+        </div>
+        <div className="admin-toggle-row">
+          <span>Guests can change background</span>
+          <button
+            className={`toggle${behavior.backgroundChangeAllowed ? ' on' : ''}`}
+            role="switch"
+            aria-checked={behavior.backgroundChangeAllowed}
+            onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
+          />
+        </div>
+        <div className="admin-toggle-row">
+          <span>AI segmentation (MediaPipe)</span>
+          <button
+            className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={behavior.aiSegmentationEnabled}
+            onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
+          />
+        </div>
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label htmlFor="a-bgmode">Default background mode</label>
+            <select
+              id="a-bgmode"
+              value={behavior.defaultBackgroundMode}
+              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
+            >
+              <option value="none">None (original camera)</option>
+              <option value="chroma">Chroma key</option>
+              <option value="ai">AI cutout</option>
+            </select>
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-bgdefault">Default background</label>
+            <select
+              id="a-bgdefault"
+              value={behavior.defaultBackgroundId}
+              onChange={(e) => setBehavior({ defaultBackgroundId: e.target.value })}
+            >
+              <option value="none">None</option>
+              {backgrounds.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-keycolor">Chroma key color</label>
+            <input
+              id="a-keycolor"
+              type="color"
+              value={behavior.chromaKeyColor}
+              onChange={(e) => setDraft({ ...draft, behavior: { ...behavior, chromaKeyColor: e.target.value } })}
+              onBlur={() => setBehavior({ chromaKeyColor: draft.behavior.chromaKeyColor })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-tol">Chroma tolerance: {behavior.chromaTolerance.toFixed(2)}</label>
+            <input
+              id="a-tol"
+              type="range"
+              min={0.05}
+              max={0.9}
+              step={0.05}
+              value={behavior.chromaTolerance}
+              onChange={(e) => setBehavior({ chromaTolerance: Number(e.target.value) })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-countdown">Countdown (seconds)</label>
+            <input
+              id="a-countdown"
+              type="number"
+              min={1}
+              max={10}
+              value={behavior.countdownSeconds}
+              onChange={(e) => setBehavior({ countdownSeconds: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* ---- Camera ---- */}
+      <div className="admin-card">
+        <h2>Camera</h2>
+        <div className="admin-field">
+          <label htmlFor="a-cam">Camera source</label>
+          <select
+            id="a-cam"
+            value={draft.camera.deviceId}
+            onChange={(e) => {
+              const next = { ...draft.camera, deviceId: e.target.value };
+              setDraft({ ...draft, camera: next });
+              void saveConfig({ camera: next });
+            }}
+          >
+            <option value="">Browser default (front camera)</option>
+            {cameras.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <p className="small">
+            Sony A7C II / ZV-1(II): set the camera to <b>USB Streaming</b> mode and it appears
+            here as a UVC webcam. (A7R III has no UVC mode — see ADR 0002.)
+          </p>
+        </div>
+        <div className="admin-toggle-row">
+          <span>Mirror preview & capture</span>
+          <button
+            className={`toggle${draft.camera.mirror ? ' on' : ''}`}
+            role="switch"
+            aria-checked={draft.camera.mirror}
+            onClick={() => {
+              const next = { ...draft.camera, mirror: !draft.camera.mirror };
+              setDraft({ ...draft, camera: next });
+              void saveConfig({ camera: next });
+            }}
+          />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="a-camfilter">Default color filter</label>
+          <select
+            id="a-camfilter"
+            value={draft.camera.colorFilter}
+            onChange={(e) => {
+              const next = { ...draft.camera, colorFilter: e.target.value };
+              setDraft({ ...draft, camera: next });
+              void saveConfig({ camera: next });
+            }}
+          >
+            {FILTERS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* ---- Immich export ---- */}
+      <div className="admin-card">
+        <h2>
+          Immich export{' '}
+          {immichStatus && (
+            <span className={`status-pill ${immichStatus.ok ? 'ok' : immichStatus.configured ? 'warn' : 'err'}`}>
+              {immichStatus.ok ? 'connected' : immichStatus.configured ? 'unreachable' : 'not configured'}
+            </span>
+          )}
+        </h2>
+        <p className="small">
+          API key comes from the <code>IMMICH_API_KEY</code> env var (never stored in config).
+          Set <code>IMMICH_BASE_URL</code>/<code>IMMICH_ALBUM_ID</code> there or below.
+        </p>
+        <div className="admin-toggle-row">
+          <span>Enable Immich export</span>
+          <button
+            className={`toggle${draft.immich.enabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={draft.immich.enabled}
+            onClick={() => {
+              const next = { ...draft.immich, enabled: !draft.immich.enabled };
+              setDraft({ ...draft, immich: next });
+              void saveConfig({ immich: next });
+            }}
+          />
+        </div>
+        <div className="admin-grid-2">
+          <div className="admin-field">
+            <label htmlFor="a-immich-url">Base URL</label>
+            <input
+              id="a-immich-url"
+              type="text"
+              placeholder="http://immich-host:2283"
+              value={draft.immich.baseUrl}
+              onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, baseUrl: e.target.value } })}
+              onBlur={() => void saveConfig({ immich: draft.immich })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-immich-album">Album ID</label>
+            <input
+              id="a-immich-album"
+              type="text"
+              value={draft.immich.albumId}
+              onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, albumId: e.target.value } })}
+              onBlur={() => void saveConfig({ immich: draft.immich })}
+            />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+          <button className="btn" disabled={busy === 'immich'} onClick={async () => {
+            setBusy('immich');
+            try {
+              const st = await api.adminImmichStatus(code);
+              setImmichStatus(st);
+            } finally {
+              setBusy(null);
+            }
+          }}>
+            Test connection
+          </button>
+          <button className="btn btn-accent" disabled={busy === 'export'} onClick={async () => {
+            setBusy('export');
+            try {
+              const res = await api.adminExportImmich(code);
+              setSave({ kind: 'ok', text: `Immich: ${res.uploaded} uploaded, ${res.duplicates} duplicates, ${res.failed.length} failed, ${res.albumAdded} added to album.` });
+              void refreshData();
+            } catch (err) {
+              setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Export failed' });
+            } finally {
+              setBusy(null);
+            }
+          }}>
+            ⬆ Export all photos now
+          </button>
+        </div>
+      </div>
+
+      {/* ---- Email ---- */}
+      <div className="admin-card">
+        <h2>Email delivery</h2>
+        <p className="small">
+          SMTP credentials come from env (<code>SMTP_HOST/PORT/USER/PASS/FROM</code>). Without
+          them, guest requests queue to <code>data/email-queue.json</code> for later sending.
+        </p>
+        <div className="admin-toggle-row">
+          <span>Email enabled</span>
+          <button
+            className={`toggle${draft.smtp.enabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={draft.smtp.enabled}
+            onClick={() => {
+              const next = { ...draft.smtp, enabled: !draft.smtp.enabled };
+              setDraft({ ...draft, smtp: next });
+              void saveConfig({ smtp: next });
+            }}
+          />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="a-smtp-from">From</label>
+          <input
+            id="a-smtp-from"
+            type="text"
+            placeholder="booth@example.com"
+            value={draft.smtp.from}
+            onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, from: e.target.value } })}
+            onBlur={() => void saveConfig({ smtp: draft.smtp })}
+          />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="a-smtp-subject">Subject</label>
+          <input
+            id="a-smtp-subject"
+            type="text"
+            value={draft.smtp.subject}
+            onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, subject: e.target.value } })}
+            onBlur={() => void saveConfig({ smtp: draft.smtp })}
+          />
+        </div>
+        <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="small">Queue: {queue.length} ({queue.filter((q) => q.status === 'sent').length} sent)</span>
+          <button className="btn" disabled={busy === 'flush'} onClick={async () => {
+            setBusy('flush');
+            try {
+              const res = await api.adminFlushEmails(code);
+              setSave({ kind: 'ok', text: `Flushed ${res.flushed} queue entries.` });
+              void refreshData();
+            } finally {
+              setBusy(null);
+            }
+          }}>
+            ✉ Flush queue (retry)
+          </button>
+        </div>
+        {queue.length > 0 && (
+          <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+            {queue.slice(-20).reverse().map((q) => (
+              <div key={q.id} className="admin-photo-row" style={{ background: 'transparent', padding: '0.3rem 0' }}>
+                <span className={`status-pill ${q.status === 'sent' ? 'ok' : q.status === 'failed' ? 'err' : 'warn'}`}>
+                  {q.status}
+                </span>
+                <span className="meta">{q.email} → {q.photoId}{q.lastError ? ` (${q.lastError})` : ''}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ---- Photo library ---- */}
+      <div className="admin-card">
+        <h2>Photo library ({photos.length})</h2>
+        {photos.length === 0 && <p className="small">No photos yet.</p>}
+        <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {photos.slice(0, 50).map((p) => (
+            <div key={p.id} className="admin-photo-row">
+              <img src={p.file} alt="" loading="lazy" />
+              <span className="meta">
+                {p.capturedAt.replace('T', ' ').slice(0, 19)} · {p.camera.label} · {(p.bytes / 1024).toFixed(0)} KB
+                {p.immichAssetId ? ' · ✓ Immich' : ''}
+              </span>
+              <button
+                className="btn btn-danger"
+                style={{ minHeight: 44, padding: '0.4rem 0.8rem' }}
+                onClick={async () => {
+                  try {
+                    await api.adminDeletePhoto(code, p.id);
+                    void refreshData();
+                  } catch (err) {
+                    setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ---- Admin code ---- */}
+      <div className="admin-card">
+        <h2>Admin code</h2>
+        <ChangeCodeForm code={code} onCodeChanged={(c) => { setCode(c); sessionStorage.setItem('photobooth.admin', c); }} />
+      </div>
+    </div>
+  );
+}
+
+function ChangeCodeForm({ code, onCodeChanged }: { code: string; onCodeChanged: (c: string) => void }) {
+  const [next, setNext] = useState('');
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  return (
+    <>
+      <div className="admin-field">
+        <label htmlFor="a-newcode">New code (4–12 digits)</label>
+        <input
+          id="a-newcode"
+          type="password"
+          inputMode="numeric"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          autoComplete="off"
+        />
+      </div>
+      {msg && <div className={`save-status ${msg.kind}`}>{msg.text}</div>}
+      <button
+        className="btn"
+        disabled={next.length < 4}
+        onClick={async () => {
+          try {
+            await api.adminSetCode(code, next);
+            onCodeChanged(next);
+            setNext('');
+            setMsg({ kind: 'ok', text: 'Admin code updated ✓' });
+          } catch (err) {
+            setMsg({ kind: 'err', text: err instanceof Error ? err.message : 'Failed' });
+          }
+        }}
+      >
+        Update code
+      </button>
+    </>
+  );
+}
