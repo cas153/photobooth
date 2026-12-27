@@ -1,11 +1,19 @@
 import { resolve } from 'node:path';
+import { loadEnvFile, projectRoot } from './load-env.js';
 import { buildApp } from './app.js';
 
-const PORT = Number.parseInt(process.env.PORT ?? '8080', 10);
-const DATA_DIR = process.env.DATA_DIR ?? resolve(process.cwd(), 'data');
-const BACKGROUNDS_DIR = process.env.BACKGROUNDS_DIR ?? resolve(process.cwd(), 'backgrounds');
-const STICKERS_DIR = process.env.STICKERS_DIR ?? resolve(process.cwd(), 'stickers');
-const WEB_DIST = process.env.WEB_DIST ?? resolve(process.cwd(), 'apps/web/dist');
+// Load `.env` (if present) BEFORE reading any process.env values below.
+// Shell/Docker-provided variables always win — loadEnvFile never overrides.
+loadEnvFile();
+
+// Paths resolve against the repo root, not the launch cwd, so `npm start`,
+// workspace dev scripts, and Docker all agree on where data lives.
+const root = projectRoot();
+const PORT = Number.parseInt(process.env.PORT || '8080', 10);
+const DATA_DIR = process.env.DATA_DIR || resolve(root, 'data');
+const BACKGROUNDS_DIR = process.env.BACKGROUNDS_DIR || resolve(root, 'backgrounds');
+const STICKERS_DIR = process.env.STICKERS_DIR || resolve(root, 'stickers');
+const WEB_DIST = process.env.WEB_DIST || resolve(root, 'apps/web/dist');
 
 async function main(): Promise<void> {
   const { app } = await buildApp({

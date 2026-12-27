@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BackgroundItem, BehaviorConfig } from '@photobooth/shared';
+import type { BackgroundItem, BehaviorConfig, CameraConfig } from '@photobooth/shared';
 import { composePhoto, computeMask, loadImageCached } from '../lib/process';
+import { openCamera, type CameraSession } from '../lib/camera';
 
 /**
  * Visual editor for the booth's global "look": foreground brightness and
- * chroma-key tuning, previewed live against a sample green-screen portrait.
+ * chroma-key tuning, previewed against the **live camera feed** (the same
+ * device and mirroring the booth uses). If no camera is available it falls
+ * back to a sample green-screen portrait so tuning still works.
  *
- * The preview runs the exact guest pipeline (computeMask → composePhoto),
- * so what the admin sees here is what every photo gets. Changes are applied
- * to every photo — guests no longer configure these (filters stay theirs).
+ * The preview runs the exact guest pipeline (computeMask → composePhoto) on
+ * every frame, so what the admin sees here is what every photo gets. Changes
+ * apply to every photo — guests no longer configure these (filters stay theirs).
  */
 
 interface LookDraft {
@@ -20,13 +23,15 @@ interface LookDraft {
 
 interface Props {
   behavior: BehaviorConfig;
+  /** Camera source + mirror — the preview matches what guests will get. */
+  camera: CameraConfig;
   backgrounds: BackgroundItem[];
   /** Commit a draft patch to the server config (parent debounces/saves). */
   onCommit: (patch: Partial<LookDraft>) => void;
 }
 
-const PREVIEW_W = 640;
-const PREVIEW_H = 480;
+const PREVIEW_MAX = 640; // long-edge cap for the live preview (keeps tablets fast)
+const FRAME_INTERVAL_MS = 33; // ~30fps cap; rendering is serialized anyway
 const DEFAULTS: LookDraft = {
   brightness: 0,
   chromaKeyColor: '#00b140',
@@ -39,46 +44,46 @@ let sampleCanvas: HTMLCanvasElement | null = null;
 function getSampleCanvas(): HTMLCanvasElement {
   if (sampleCanvas) return sampleCanvas;
   const c = document.createElement('canvas');
-  c.width = PREVIEW_W;
-  c.height = PREVIEW_H;
+  c.width = PREVIEW_MAX;
+  c.height = 480;
   const ctx = c.getContext('2d')!;
   // Chroma backdrop (matches the default key color).
   ctx.fillStyle = '#00b140';
-  ctx.fillRect(0, 0, PREVIEW_W, PREVIEW_H);
+  ctx.fillRect(0, 0, c.width, c.height);
 
-  const cx = PREVIEW_W / 2;
+  const cx = c.width / 2;
   // Torso / shirt with a vertical gradient so brightness changes read clearly.
-  const shirt = ctx.createLinearGradient(0, PREVIEW_H * 0.6, 0, PREVIEW_H);
+  const shirt = ctx.createLinearGradient(0, c.height * 0.6, 0, c.height);
   shirt.addColorStop(0, '#0ea5e9');
   shirt.addColorStop(1, '#075985');
   ctx.fillStyle = shirt;
   ctx.beginPath();
-  ctx.ellipse(cx, PREVIEW_H * 1.06, PREVIEW_W * 0.3, PREVIEW_H * 0.42, 0, Math.PI, 0);
+  ctx.ellipse(cx, c.height * 1.06, c.width * 0.3, c.height * 0.42, 0, Math.PI, 0);
   ctx.fill();
   // Neck + head.
   ctx.fillStyle = '#e8b98a';
-  ctx.fillRect(cx - PREVIEW_W * 0.045, PREVIEW_H * 0.5, PREVIEW_W * 0.09, PREVIEW_H * 0.16);
+  ctx.fillRect(cx - c.width * 0.045, c.height * 0.5, c.width * 0.09, c.height * 0.16);
   ctx.beginPath();
-  ctx.ellipse(cx, PREVIEW_H * 0.38, PREVIEW_W * 0.115, PREVIEW_H * 0.16, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, c.height * 0.38, c.width * 0.115, c.height * 0.16, 0, 0, Math.PI * 2);
   ctx.fill();
   // Hair.
   ctx.fillStyle = '#3f2a1e';
   ctx.beginPath();
-  ctx.ellipse(cx, PREVIEW_H * 0.3, PREVIEW_W * 0.12, PREVIEW_H * 0.11, 0, Math.PI, 0);
+  ctx.ellipse(cx, c.height * 0.3, c.width * 0.12, c.height * 0.11, 0, Math.PI, 0);
   ctx.fill();
   // Face.
   ctx.fillStyle = '#1f2937';
   ctx.beginPath();
-  ctx.arc(cx - PREVIEW_W * 0.045, PREVIEW_H * 0.37, 5, 0, Math.PI * 2);
-  ctx.arc(cx + PREVIEW_W * 0.045, PREVIEW_H * 0.37, 5, 0, Math.PI * 2);
+  ctx.arc(cx - c.width * 0.045, c.height * 0.37, 5, 0, Math.PI * 2);
+  ctx.arc(cx + c.width * 0.045, c.height * 0.37, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#b45309';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(cx, PREVIEW_H * 0.42, PREVIEW_W * 0.045, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.arc(cx, c.height * 0.42, c.width * 0.045, 0.15 * Math.PI, 0.85 * Math.PI);
   ctx.stroke();
   // Yellow star badge on the shirt — a non-green prop that must survive keying.
-  drawStar(ctx, cx + PREVIEW_W * 0.16, PREVIEW_H * 0.8, 26, 11, 5, '#facc15', '#a16207');
+  drawStar(ctx, cx + c.width * 0.16, c.height * 0.8, 26, 11, 5, '#facc15', '#a16207');
 
   sampleCanvas = c;
   return c;
@@ -111,7 +116,9 @@ function drawStar(
   ctx.stroke();
 }
 
-export function LookEditor({ behavior, backgrounds, onCommit }: Props) {
+type CamState = 'opening' | 'live' | 'error';
+
+export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   const [draft, setDraft] = useState<LookDraft>({
     brightness: behavior.brightness ?? DEFAULTS.brightness,
     chromaKeyColor: behavior.chromaKeyColor ?? DEFAULTS.chromaKeyColor,
@@ -120,13 +127,28 @@ export function LookEditor({ behavior, backgrounds, onCommit }: Props) {
   });
   const [previewBgId, setPreviewBgId] = useState('none');
   const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
+  const [camState, setCamState] = useState<CamState>('opening');
+  const [camError, setCamError] = useState<string | null>(null);
+  const [camLabel, setCamLabel] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const scratchRef = useRef<HTMLCanvasElement | null>(null);
+  const sessionRef = useRef<CameraSession | null>(null);
   const renderToken = useRef(0);
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;
   const firstCommit = useRef(true);
   const bgInit = useRef(false);
+
+  // Latest values for the render loop (the rAF closure must not go stale).
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const bgImageRef = useRef(bgImage);
+  bgImageRef.current = bgImage;
+  const mirrorRef = useRef(camera.mirror);
+  mirrorRef.current = camera.mirror;
 
   // Pick a sensible default preview background once the catalog arrives.
   useEffect(() => {
@@ -158,45 +180,130 @@ export function LookEditor({ behavior, backgrounds, onCommit }: Props) {
     };
   }, [previewBgId, backgrounds]);
 
-  // Render the preview whenever the draft or background changes.
-  // NOTE: deliberately NOT gated behind requestAnimationFrame — browsers
-  // throttle rAF to zero in hidden/background tabs (screen dim, lost focus),
-  // which would freeze the preview exactly when nobody is looking at it.
-  // renderPreview is async + token-guarded, so concurrent renders are safe.
+  // ---- Camera lifecycle: (re)open whenever the configured source changes ----
   useEffect(() => {
-    void renderPreview();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, bgImage]);
+    let cancelled = false;
+    let session: CameraSession | null = null;
+    setCamState('opening');
+    setCamError(null);
+    openCamera(camera.deviceId || undefined)
+      .then((s) => {
+        if (cancelled) {
+          s.stop();
+          return;
+        }
+        session = s;
+        sessionRef.current = s;
+        setCamLabel(s.device.label);
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = s.stream;
+          void video.play().catch(() => undefined);
+        }
+        setCamState('live');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCamError(err instanceof Error ? err.message : 'Camera unavailable');
+        setCamState('error');
+      });
+    return () => {
+      cancelled = true;
+      session?.stop();
+      sessionRef.current = null;
+    };
+  }, [camera.deviceId, attempt]);
 
-  async function renderPreview(): Promise<void> {
+  // ---- Live render loop (~30fps, serialized so frames never overlap) ----
+  // Uses a setTimeout chain instead of requestAnimationFrame: browsers
+  // throttle rAF to zero in hidden/background tabs, which would freeze the
+  // preview entirely; setTimeout still ticks (~1fps) there, so the preview
+  // keeps trickling and resumes smoothly when the tab is visible again.
+  useEffect(() => {
+    if (camState !== 'live') return;
+    let timer = 0;
+    let rendering = false;
+    const tick = () => {
+      timer = window.setTimeout(() => {
+        if (!rendering) {
+          rendering = true;
+          void renderLiveFrame().finally(() => {
+            rendering = false;
+          });
+        }
+        tick();
+      }, FRAME_INTERVAL_MS);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camState]);
+
+  // ---- Sample fallback: re-render on control changes when no live camera ----
+  // NOTE: deliberately not rAF-gated — the loop above handles live mode; this
+  // path must also work in hidden tabs (control changes still redraw once).
+  useEffect(() => {
+    if (camState === 'live') return;
+    void renderSource(getSampleCanvas());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camState, draft, bgImage]);
+
+  /** Grab the current camera frame (mirror-aware, downscaled) into scratch. */
+  async function renderLiveFrame(): Promise<void> {
+    const video = videoRef.current;
+    if (!video || video.readyState < 2) return;
+    const vw = video.videoWidth || PREVIEW_MAX;
+    const vh = video.videoHeight || 480;
+    const scale = Math.min(1, PREVIEW_MAX / Math.max(vw, vh));
+    const pw = Math.max(2, Math.round(vw * scale));
+    const ph = Math.max(2, Math.round(vh * scale));
+    if (!scratchRef.current) scratchRef.current = document.createElement('canvas');
+    const scratch = scratchRef.current;
+    if (scratch.width !== pw || scratch.height !== ph) {
+      scratch.width = pw;
+      scratch.height = ph;
+    }
+    const sctx = scratch.getContext('2d')!;
+    sctx.save();
+    if (mirrorRef.current) {
+      sctx.translate(pw, 0);
+      sctx.scale(-1, 1);
+    }
+    sctx.drawImage(video, 0, 0, pw, ph);
+    sctx.restore();
+    await renderSource(scratch);
+  }
+
+  /** Run the guest pipeline over `source` and blit the result to the canvas. */
+  async function renderSource(source: HTMLCanvasElement): Promise<void> {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const token = ++renderToken.current;
     const ctx = canvas.getContext('2d')!;
-    if (canvas.width !== PREVIEW_W || canvas.height !== PREVIEW_H) {
-      canvas.width = PREVIEW_W;
-      canvas.height = PREVIEW_H;
+    if (canvas.width !== source.width || canvas.height !== source.height) {
+      canvas.width = source.width;
+      canvas.height = source.height;
     }
-    // Start from the raw sample so the backdrop is visible even before keying.
-    ctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H);
-    ctx.drawImage(getSampleCanvas(), 0, 0);
+    // Show the raw frame first so the backdrop is visible even mid-render.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0);
     try {
-      const sample = getSampleCanvas();
+      const d = draftRef.current;
       const opts = {
         mode: 'chroma' as const,
-        background: bgImage,
-        keyColor: draft.chromaKeyColor,
-        tolerance: draft.chromaTolerance,
-        softness: draft.chromaSoftness,
+        background: bgImageRef.current,
+        keyColor: d.chromaKeyColor,
+        tolerance: d.chromaTolerance,
+        softness: d.chromaSoftness,
         filter: 'none' as const,
-        brightness: draft.brightness,
+        brightness: d.brightness,
       };
-      const mask = await computeMask(sample, opts);
-      if (token !== renderToken.current) return; // a newer render superseded this one
-      const out = composePhoto(sample, mask, opts);
+      const mask = await computeMask(source, opts);
+      if (token !== renderToken.current) return; // superseded by a newer frame
+      const out = composePhoto(source, mask, opts);
       if (token !== renderToken.current) return;
-      ctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H);
-      ctx.drawImage(out, 0, 0, PREVIEW_W, PREVIEW_H);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(out, 0, 0);
     } catch (err) {
       console.warn('[look-editor] preview render failed:', err);
     }
@@ -229,12 +336,43 @@ export function LookEditor({ behavior, backgrounds, onCommit }: Props) {
 
   return (
     <div className="look-editor">
+      {/* Hidden playback element for the camera stream. Clipped rather than
+          display:none — some browsers pause playback of fully hidden videos. */}
+      <video
+        ref={videoRef}
+        className="look-video-hidden"
+        autoPlay
+        playsInline
+        muted
+        aria-hidden="true"
+      />
+
       <div className="look-preview">
-        <canvas ref={canvasRef} width={PREVIEW_W} height={PREVIEW_H} aria-label="Look preview" />
-        <p className="small">
-          Live preview — sample subject on a chroma backdrop, processed with the exact guest
-          pipeline. These settings apply to <b>every</b> photo.
+        <canvas ref={canvasRef} width={PREVIEW_MAX} height={480} aria-label="Look preview" />
+        <p className="small look-caption">
+          {camState === 'live' && (
+            <>
+              ● <b>Live camera</b>
+              {camLabel ? ` — ${camLabel}` : ''} · mirrored: {camera.mirror ? 'on' : 'off'} ·
+              processed with the exact guest pipeline. These settings apply to <b>every</b> photo.
+            </>
+          )}
+          {camState === 'opening' && <>Starting camera…</>}
+          {camState === 'error' && (
+            <>
+              Sample subject on a chroma backdrop — no camera available, so tuning uses the
+              sample. These settings apply to <b>every</b> photo.
+            </>
+          )}
         </p>
+        {camState === 'error' && (
+          <div className="look-cam-error">
+            <span className="small">{camError}</span>
+            <button className="btn btn-ghost" onClick={() => setAttempt((a) => a + 1)}>
+              Retry camera
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="look-controls">

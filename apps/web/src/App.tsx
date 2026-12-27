@@ -171,6 +171,7 @@ export function App() {
           booth={booth}
           patchBooth={patchBooth}
           onRestart={() => setBooth({ ...initialBooth, sessionId: crypto.randomUUID() })}
+          onRetake={() => setBooth((b) => ({ ...initialBooth, sessionId: b.sessionId, stage: 'camera' }))}
         />
       );
   }

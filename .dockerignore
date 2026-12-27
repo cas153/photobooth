@@ -9,3 +9,6 @@ scripts
 !README.md
 .DS_Store
 *.tsbuildinfo
+# Secrets never belong in the image — compose injects them via env_file.
+.env
+.env.*

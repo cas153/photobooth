@@ -6,3 +6,8 @@ data/*
 .DS_Store
 apps/web/public/mediapipe/
 *.tsbuildinfo
+
+# --- Secrets & local environment (NEVER commit) ---
+.env
+.env.*
+!.env.example

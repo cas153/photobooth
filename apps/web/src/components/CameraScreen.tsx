@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BackgroundItem, PublicConfig } from '@photobooth/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
-import { captureFrame, listCameras, openCamera, type CameraSession } from '../lib/camera';
+import { captureFrame, openCamera, type CameraSession } from '../lib/camera';
 import { playBeep, playShutter, unlockAudio } from '../lib/sound';
 
 interface Props {
@@ -14,14 +14,13 @@ interface Props {
 }
 
 /**
- * Live camera screen: preview, camera + background pickers, countdown with
- * two beeps then shutter, capture → editor.
+ * Live camera screen: preview, background picker, countdown with two beeps
+ * then shutter, capture → editor. The camera source itself is configured by
+ * the host in the admin page (guests never pick devices).
  */
 export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef<CameraSession | null>(null);
-  const [devices, setDevices] = useState<{ id: string; label: string }[]>([]);
-  const [activeDeviceId, setActiveDeviceId] = useState<string>('');
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
@@ -45,7 +44,6 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
           videoRef.current.srcObject = session.stream;
           await videoRef.current.play().catch(() => undefined);
         }
-        setActiveDeviceId(session.device.id);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Camera unavailable');
       } finally {
@@ -65,9 +63,6 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   }, []);
 
   useEffect(() => {
-    listCameras()
-      .then((cams) => setDevices(cams.map((c) => ({ id: c.id, label: c.label }))))
-      .catch(() => undefined);
     api.getBackgrounds().then(setBackgrounds).catch(() => undefined);
   }, []);
 
@@ -156,25 +151,6 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
         <button className="btn btn-icon btn-ghost" onClick={onBack} aria-label="Back">
           ←
         </button>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-          {devices.length > 1 && (
-            <select
-              className="chip"
-              value={activeDeviceId}
-              onChange={(e) => {
-                void openSession(e.target.value);
-              }}
-              aria-label="Camera"
-              style={{ maxWidth: '46vw' }}
-            >
-              {devices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
       </div>
 
       <div className="camera-bottombar">
@@ -224,7 +200,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
             README. You can also append <code>?demo=1</code> to the URL for a synthetic camera.
           </p>
           <div style={{ display: 'flex', gap: '0.8rem' }}>
-            <button className="btn btn-primary" onClick={() => void openSession(activeDeviceId)}>
+            <button className="btn btn-primary" onClick={() => void openSession()}>
               Retry
             </button>
             <button className="btn btn-ghost" onClick={onBack}>

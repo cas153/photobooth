@@ -8,15 +8,21 @@ interface Props {
   booth: BoothState;
   patchBooth: (patch: Partial<BoothState>) => void;
   onRestart: () => void;
+  /** Back to the camera (the "Try again" path clears the stored copy first). */
+  onRetake: () => void;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Save screen: uploads the finished photo, then offers email delivery
- * (durable queue — see ADR 0004), local download, guest delete, and restart.
+ * (durable queue — see ADR 0004), local download, retry (clears the stored
+ * copy and returns to the camera), and restart. Guest-facing copy stays on
+ * the happy path: "Continue"/"Next Guest" are the primary actions and there
+ * is no destructive "Delete"/"Skip" language — the old delete affordance is
+ * folded into "Try again".
  */
-export function SaveScreen({ config, booth, patchBooth, onRestart }: Props) {
+export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: Props) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [uploading, setUploading] = useState(true);
@@ -110,15 +116,25 @@ export function SaveScreen({ config, booth, patchBooth, onRestart }: Props) {
     a.click();
   };
 
-  const guestDelete = async () => {
-    if (!photo || !deleteToken) return;
-    try {
-      await api.deletePhoto(photo.id, deleteToken);
-      setStatus({ kind: 'ok', text: 'Photo deleted.' });
-      onRestart();
-    } catch (err) {
-      setStatus({ kind: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
+  /**
+   * Retry path: clears the uploaded copy (the old "delete" affordance, now
+   * folded into retry so guests never see destructive language) and returns
+   * to the camera. If clearing fails we stay put and say why — the guest is
+   * never stranded with a photo they think is gone.
+   */
+  const retake = async () => {
+    if (photo && deleteToken) {
+      try {
+        await api.deletePhoto(photo.id, deleteToken);
+      } catch (err) {
+        setStatus({
+          kind: 'err',
+          text: err instanceof Error ? err.message : 'Could not clear the last photo — please try again.',
+        });
+        return;
+      }
     }
+    onRetake();
   };
 
   return (
@@ -158,11 +174,11 @@ export function SaveScreen({ config, booth, patchBooth, onRestart }: Props) {
         <button className="btn" onClick={download} disabled={!photo}>
           ⬇ Download
         </button>
-        <button className="btn btn-danger" onClick={() => void guestDelete()} disabled={!photo}>
-          🗑 Delete
+        <button className="btn btn-ghost" onClick={() => void retake()} disabled={uploading}>
+          ↺ Try again
         </button>
         <button className="btn btn-primary" onClick={onRestart}>
-          Next guest →
+          Next Guest →
         </button>
       </div>
 

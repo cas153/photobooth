@@ -468,7 +468,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
             ← Retake
           </button>
           <button className="btn btn-primary" onClick={finish} disabled={processing}>
-            Skip / Save →
+            Continue →
           </button>
         </div>
       </div>

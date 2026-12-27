@@ -48,45 +48,68 @@ State lives in the `./data` volume (config, photos, email queue);
 `./backgrounds` and `./stickers` are bind-mounted so you can swap party
 content without rebuilding.
 
-Optional env (see `docker-compose.yml`):
+## Configuration & secrets (`.env`)
+
+All secrets and machine-specific settings live in a single **`.env`** file at
+the repo root — gitignored, so it can never be pushed to GitHub:
+
+```bash
+cp .env.example .env   # then fill in your values
+```
+
+The server loads `.env` automatically at startup (Node built-in — no dotenv
+package). Use it locally with `npm start` / `npm run dev`; with Docker,
+`docker-compose.yml` reads the same file via `env_file`, so nothing secret is
+ever baked into the image.
 
 | Var | Purpose |
 |---|---|
-| `ADMIN_CODE` | Seed admin code on first boot (default `0000`, changeable in the UI) |
-| `IMMICH_BASE_URL`, `IMMICH_API_KEY`, `IMMICH_ALBUM_ID` | Post-event photo export to Immich |
-| `SMTP_HOST/PORT/USER/PASS/FROM` | Guest email delivery (without it, emails queue for later) |
+| `IMMICH_API_KEY` | Immich API key — **secret, env only**, never stored in config |
+| `IMMICH_BASE_URL` / `IMMICH_ALBUM_ID` / `IMMICH_ENABLED` | Immich connection; non-empty values override the admin page |
+| `SMTP_HOST/PORT/USER/PASS/FROM` | Guest email delivery — **secrets, env only**; without a host, emails queue for later |
+| `PORT` | Server port (default `8080`) |
+| `ADMIN_CODE` | Seed admin code on first boot only (default `0000`; change it in the admin page) |
 
-Secrets (Immich API key, SMTP password) come from env only — never from
-`data/config.json`.
+Precedence: variables already exported in the shell (or Docker `environment:`)
+win over `.env`; empty values keep defaults. Non-secret settings (title,
+theme, toggles, email templates) live in `data/config.json` — also gitignored.
 
 ## The guest flow
 
 1. **Attract** — themed title screen; tap anywhere to start.
-2. **Camera** — live preview, camera picker (if several), background picker.
+2. **Camera** — live preview (source device chosen by the host in the admin
+   page; guests never pick cameras), background picker.
 3. **Countdown** — 3… 2… 1 with two beeps, then a shutter sound + flash.
 4. **Editor** — stickers (drag / pinch-scale / two-finger rotate; red ✕
    deletes), 8 artistic filters, and background re-pick. Brightness and
    chroma key are **not** guest controls — the host tunes them up front in
-   the admin *Look* editor (below). *Skip / Save →* when done.
+   the admin *Look* editor (below). *Continue →* when done.
 5. **Save** — the photo is stored on the server; optionally enter an email
    (durable queue — delivered immediately if SMTP is configured, otherwise
-   sent later from the admin page), download a copy, or delete it.
+   sent later from the admin page) or download a copy. **Next Guest** is the
+   primary action; **↺ Try again** clears the stored copy and returns to the
+   camera. Guest copy stays on the happy path — no "Skip"/"Delete" wording
+   (the delete feature lives inside Try again; admins still manage photos
+   from the library).
 
 ## Admin (⚙ bottom-right of the attract screen, or `/#/admin`)
 
-Default code **`0000`** — change it under *Admin code*. Configure:
+Default code **`0000`** — change it under *Library & admin → Admin code*.
+Settings are grouped into five tabs:
 
+- **Camera config** — source device (guests never pick cameras), mirror,
+  default color filter, and the **Look visual editor**: foreground brightness
+  and chroma key (color / tolerance / edge softness) tuned against a
+  **live preview of the real camera feed** running the exact guest pipeline;
+  applies to every photo. Falls back to a sample subject when no camera is
+  available.
+- **User behavior** — what guests can do: toggles for filters, stickers,
+  background changing, AI segmentation; default background + mode; countdown.
 - **Event & appearance** — title, primary/accent colors, menu background
   (color, gradient, or any image from `backgrounds/`).
-- **Guest behaviors** — toggles for filters, stickers, background changing;
-  default background + mode; countdown length.
-- **Look (visual editor)** — foreground brightness and chroma key
-  (color / tolerance / edge softness) tuned against a **live preview** of the
-  real guest pipeline; applies to every photo. Guests keep filter choice.
-- **Camera** — source device, mirror, default color filter.
-- **Immich export** — base URL, album id, connection test, "Export all now".
-- **Email delivery** — from/subject, queue view, flush/retry.
-- **Photo library** — browse and delete stored photos.
+- **Integrations** — Immich export (connection test, "Export all now") and
+  email delivery (from/subject, queue view, flush/retry).
+- **Library & admin** — photo library (browse/delete) and the admin code.
 
 ## Content
 

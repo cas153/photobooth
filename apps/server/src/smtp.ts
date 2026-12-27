@@ -25,7 +25,9 @@ export class SmtpSender {
     private readonly env: SmtpEnv,
     private readonly photosDir: string,
   ) {
-    this.configured = Boolean(env.host && env.from !== undefined);
+    // Only the host is required to build a transport; the From address is
+    // resolved at send time (admin config → SMTP_FROM → localhost fallback).
+    this.configured = Boolean(env.host);
     if (this.configured) {
       this.transporter = nodemailer.createTransport({
         host: env.host,
@@ -46,7 +48,7 @@ export class SmtpSender {
    */
   async deliver(entry: EmailQueueEntry): Promise<{ ok: boolean; reason?: string }> {
     if (!this.configured || !this.transporter) {
-      return { ok: false, reason: 'SMTP not configured (set SMTP_HOST and SMTP_FROM env vars)' };
+      return { ok: false, reason: 'SMTP not configured (set the SMTP_HOST env var)' };
     }
     if (!this.config.enabled) {
       return { ok: false, reason: 'Email disabled in admin settings' };

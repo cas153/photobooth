@@ -3,7 +3,7 @@ import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { toPublicConfig, type PhotoMime } from '@photobooth/shared';
+import { toPublicConfig, type ImmichConfig, type PhotoMime } from '@photobooth/shared';
 import { ConfigStore, verifyAdminCode } from './config.js';
 import { PhotoStore } from './store.js';
 import { EmailQueue } from './email-queue.js';
@@ -39,7 +39,19 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   const photos = new PhotoStore(opts.dataDir);
   const emails = new EmailQueue(opts.dataDir);
   const catalog = new ContentCatalog(opts.backgroundsDir, opts.stickersDir);
-  const immich = new ImmichClient(config.get().immich, opts.immichApiKey ?? '', photos.directory());
+
+  // Env overrides for the Immich connection: a non-empty env value wins over
+  // the stored config, so a .env / Docker environment can fully configure
+  // export without touching the admin page. Unset/empty → config.json value.
+  const immichConfig = (cfg: ImmichConfig): ImmichConfig => {
+    const enabledEnv = process.env.IMMICH_ENABLED?.trim();
+    return {
+      enabled: enabledEnv ? /^(1|true|yes|on)$/i.test(enabledEnv) : cfg.enabled,
+      baseUrl: process.env.IMMICH_BASE_URL || cfg.baseUrl,
+      albumId: process.env.IMMICH_ALBUM_ID || cfg.albumId,
+    };
+  };
+  const immich = new ImmichClient(immichConfig(config.get().immich), opts.immichApiKey ?? '', photos.directory());
   const smtp = new SmtpSender(config.get().smtp, opts.smtpEnv ?? {}, photos.directory());
 
   const services: AppServices = { config, photos, emails, catalog, immich, smtp };
@@ -174,14 +186,15 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   });
 
   app.get('/api/admin/immich/status', async () => {
-    // Re-read config in case it changed since boot.
-    immich.updateConfig(config.get().immich);
+    // Re-read config in case it changed since boot (env overrides applied).
+    const cfg = immichConfig(config.get().immich);
+    immich.updateConfig(cfg);
     const ping = await immich.ping();
-    return { ...ping, configured: immich.enabled, albumId: config.get().immich.albumId };
+    return { ...ping, configured: immich.enabled, albumId: cfg.albumId };
   });
 
   app.post('/api/admin/immich/export', async (_req, reply) => {
-    immich.updateConfig(config.get().immich);
+    immich.updateConfig(immichConfig(config.get().immich));
     if (!immich.enabled) {
       return reply.code(400).send({ error: 'Immich not configured/enabled (set IMMICH_BASE_URL, IMMICH_API_KEY, and enable in settings)' });
     }

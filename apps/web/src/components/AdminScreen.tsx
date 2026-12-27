@@ -13,10 +13,21 @@ interface Props {
 
 type SaveState = { kind: 'ok' | 'err'; text: string } | null;
 
+type TabId = 'camera' | 'behavior' | 'event' | 'integrations' | 'library';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'camera', label: 'Camera config' },
+  { id: 'behavior', label: 'User behavior' },
+  { id: 'event', label: 'Event & appearance' },
+  { id: 'integrations', label: 'Integrations' },
+  { id: 'library', label: 'Library & admin' },
+];
+
 /**
  * Admin page (route: #/admin). Gated by the admin code (default 0000).
- * Configures event title/theme, guest behaviors, camera source, Immich
- * export, SMTP delivery, the email queue, and the photo library.
+ * Tabbed settings: Camera config (source, mirror, filter, Look editor),
+ * User behavior (guest options), Event & appearance, Integrations (Immich +
+ * email), and Library & admin (photos + code).
  */
 export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [code, setCode] = useState<string>('');
@@ -24,6 +35,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [draft, setDraft] = useState<PublicConfig>(config);
   const [save, setSave] = useState<SaveState>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>('camera');
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
@@ -154,6 +166,22 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
+      <nav className="admin-tabs" role="tablist" aria-label="Settings sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={activeTab === t.id}
+            className={`admin-tab${activeTab === t.id ? ' active' : ''}`}
+            onClick={() => setActiveTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {activeTab === 'event' && (
+        <>
       {/* ---- Event & appearance ---- */}
       <div className="admin-card">
         <h2>Event & appearance</h2>
@@ -220,11 +248,16 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
+        </>
+      )}
+
+      {activeTab === 'behavior' && (
+        <>
       {/* ---- Guest behaviors ---- */}
       <div className="admin-card">
-        <h2>Guest behaviors</h2>
+        <h2>Guest options</h2>
         <div className="admin-toggle-row">
-          <span>Filters & lightness</span>
+          <span>Filters</span>
           <button
             className={`toggle${behavior.filtersEnabled ? ' on' : ''}`}
             role="switch"
@@ -301,6 +334,11 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
+        </>
+      )}
+
+      {activeTab === 'camera' && (
+        <>
       {/* ---- Camera ---- */}
       <div className="admin-card">
         <h2>Camera</h2>
@@ -364,16 +402,22 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       <div className="admin-card">
         <h2>Look — brightness &amp; chroma key</h2>
         <p className="small">
-          Tuned here with a live preview and applied to <b>every</b> photo — guests keep only
-          their filters. The preview runs the same pipeline as the booth, so WYSIWYG.
+          Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
+          and applied to <b>every</b> photo — guests keep only their filters. The preview runs
+          the same pipeline as the booth, so WYSIWYG.
         </p>
         <LookEditor
           behavior={draft.behavior}
+          camera={draft.camera}
           backgrounds={backgrounds}
           onCommit={(patch) => void saveConfig({ behavior: patch })}
         />
       </div>
+        </>
+      )}
 
+      {activeTab === 'integrations' && (
+        <>
       {/* ---- Immich export ---- */}
       <div className="admin-card">
         <h2>
@@ -523,6 +567,11 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         )}
       </div>
 
+        </>
+      )}
+
+      {activeTab === 'library' && (
+        <>
       {/* ---- Photo library ---- */}
       <div className="admin-card">
         <h2>Photo library ({photos.length})</h2>
@@ -559,6 +608,8 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         <h2>Admin code</h2>
         <ChangeCodeForm code={code} onCodeChanged={(c) => { setCode(c); sessionStorage.setItem('photobooth.admin', c); }} />
       </div>
+        </>
+      )}
     </div>
   );
 }

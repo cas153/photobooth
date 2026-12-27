@@ -488,6 +488,61 @@ body {
   accent-color: var(--accent);
 }
 
+/* Hidden playback element feeding the Look preview (clipped, not display:none,
+   so browsers keep the video playing). */
+.look-video-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.look-caption {
+  margin: 0.5rem 0 0;
+}
+
+.look-cam-error {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Admin settings tabs ---------- */
+
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  -webkit-overflow-scrolling: touch;
+  flex-shrink: 0;
+}
+
+.admin-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 /* ---------- Save ---------- */
 
 .save-screen {
@@ -516,6 +571,11 @@ body {
 
 .save-actions .btn {
   flex: 1 1 160px;
+}
+
+/* The happy path gets the most visual weight. */
+.save-actions .btn-primary {
+  flex: 2 1 220px;
 }
 
 .email-row {
