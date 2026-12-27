@@ -36,6 +36,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   // Live processed preview (background replacement shown before capture).
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const scratchRef = useRef<HTMLCanvasElement | null>(null);
+  const maskSourceRef = useRef<HTMLCanvasElement | null>(null);
   const bgImageRef = useRef<HTMLImageElement | null>(null);
   const previewRun = useRef(0);
   const aiFails = useRef(0);
@@ -108,56 +109,54 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   }, [booth.mode]);
 
   // ---- Live processed preview ------------------------------------------------
-  // While a replacement mode is active, run the guest pipeline over the camera
-  // feed so guests see the composite live (including during the countdown)
-  // instead of only after capture. Chroma key runs at ~30fps; AI segmentation
-  // is much heavier, so it is throttled to ~4fps and stops after three failed
-  // attempts (otherwise the segmenter would re-download the model every frame).
+  // Chroma key runs end-to-end in one ~30fps loop (it's cheap). AI cutout is
+  // decoupled instead: a background mask loop segments the freshest frame as
+  // fast as the (slow, often CPU) delegate allows — paced at ~the segment
+  // duration so the main thread stays free — while a display loop composites
+  // the live frame with the newest finished mask at full rate. Result: smooth
+  // camera motion with a cutout that refreshes a few times a second, instead
+  // of a preview chopped to the segmenter's framerate. Until the first mask
+  // lands (and if segmentation becomes unavailable) the display shows the raw
+  // feed. Masking stops after three failed attempts so a broken model load
+  // can't retry-download every frame.
   useEffect(() => {
     if (booth.mode === 'none' || aiUnavailable) return;
     const run = ++previewRun.current;
     const isAi = booth.mode === 'ai';
-    const interval = isAi ? 250 : 33;
-    const maxDim = isAi ? 480 : 854;
     const behavior = config.behavior;
-    let timer = 0;
-    let rendering = false;
+    let dead = false;
+    let chromaTimer = 0;
+    let maskTimer = 0;
+    let displayTimer = 0;
 
-    const frame = async (): Promise<void> => {
-      const video = videoRef.current;
-      const canvas = previewCanvasRef.current;
-      if (!video || !canvas || video.readyState < 2) return;
+    const makeOpts = (mode: 'chroma' | 'ai') => ({
+      mode,
+      background: bgImageRef.current,
+      keyColor: behavior.chromaKeyColor ?? '#00b140',
+      tolerance: behavior.chromaTolerance ?? 0.35,
+      softness: behavior.chromaSoftness ?? 0.15,
+      filter: 'none' as const,
+      brightness: behavior.brightness ?? 0,
+    });
+
+    /** Draw the current video frame into `canvas`, downscaled to maxDim. */
+    const drawTo = (canvas: HTMLCanvasElement, video: HTMLVideoElement, maxDim: number): HTMLCanvasElement => {
       const vw = video.videoWidth || 1280;
       const vh = video.videoHeight || 720;
       const scale = Math.min(1, maxDim / Math.max(vw, vh));
-      const pw = Math.max(2, Math.round(vw * scale));
-      const ph = Math.max(2, Math.round(vh * scale));
-      if (!scratchRef.current) scratchRef.current = document.createElement('canvas');
-      const scratch = scratchRef.current;
-      if (scratch.width !== pw || scratch.height !== ph) {
-        scratch.width = pw;
-        scratch.height = ph;
+      const w = Math.max(2, Math.round(vw * scale));
+      const h = Math.max(2, Math.round(vh * scale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
       }
-      scratch.getContext('2d')!.drawImage(video, 0, 0, pw, ph);
+      canvas.getContext('2d')!.drawImage(video, 0, 0, w, h);
+      return canvas;
+    };
 
-      const opts = {
-        mode: booth.mode,
-        background: bgImageRef.current,
-        keyColor: behavior.chromaKeyColor ?? '#00b140',
-        tolerance: behavior.chromaTolerance ?? 0.35,
-        softness: behavior.chromaSoftness ?? 0.15,
-        filter: 'none' as const,
-        brightness: behavior.brightness ?? 0,
-      };
-      const mask = await computeMask(scratch, opts);
-      if (run !== previewRun.current) return; // superseded by a newer setting
-      if (isAi && !mask) {
-        if (++aiFails.current >= 3) setAiUnavailable(true);
-        return;
-      }
-      aiFails.current = 0;
-      const out = composePhoto(scratch, mask, mask ? opts : { ...opts, mode: 'none' as const });
-      if (run !== previewRun.current) return;
+    const blit = (out: HTMLCanvasElement): void => {
+      const canvas = previewCanvasRef.current;
+      if (!canvas || dead || run !== previewRun.current) return;
       if (canvas.width !== out.width || canvas.height !== out.height) {
         canvas.width = out.width;
         canvas.height = out.height;
@@ -165,19 +164,98 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       canvas.getContext('2d')!.drawImage(out, 0, 0);
     };
 
-    const tick = (): void => {
-      timer = window.setTimeout(() => {
-        if (!rendering) {
-          rendering = true;
-          void frame().finally(() => {
-            rendering = false;
-          });
+    if (!isAi) {
+      // ---- Chroma: single ~30fps loop (mask + compose are cheap) ----
+      let rendering = false;
+      const frame = async (): Promise<void> => {
+        const video = videoRef.current;
+        if (!video || video.readyState < 2 || dead || run !== previewRun.current) return;
+        if (!scratchRef.current) scratchRef.current = document.createElement('canvas');
+        const scratch = drawTo(scratchRef.current, video, 854);
+        const opts = makeOpts('chroma');
+        const mask = await computeMask(scratch, opts);
+        if (dead || run !== previewRun.current) return;
+        const out = composePhoto(scratch, mask, mask ? opts : { ...opts, mode: 'none' as const });
+        blit(out);
+      };
+      const tick = (): void => {
+        chromaTimer = window.setTimeout(() => {
+          if (!rendering) {
+            rendering = true;
+            void frame().finally(() => {
+              rendering = false;
+            });
+          }
+          tick();
+        }, 33);
+      };
+      tick();
+    } else {
+      // ---- AI: decoupled mask generation + full-rate display ----
+      const MASK_MAX_DIM = 480; // segmentation input size
+      const DISPLAY_INTERVAL = 16; // ~60fps display cap
+      const MIN_MASK_GAP = 100; // ms floor between mask attempts
+      let latestMask: Uint8ClampedArray | null = null;
+      let displayBusy = false;
+
+      // Mask loop: snapshot the freshest frame, segment it, keep the newest
+      // mask. Paced at ~max(100ms, segment duration) after each run so the
+      // main thread stays free for display frames — CPU-delegate inference
+      // blocks it for the whole call.
+      const maskLoop = async (): Promise<void> => {
+        const video = videoRef.current;
+        if (!video || video.readyState < 2 || dead || run !== previewRun.current) return;
+        if (!maskSourceRef.current) maskSourceRef.current = document.createElement('canvas');
+        const source = drawTo(maskSourceRef.current, video, MASK_MAX_DIM);
+        const t0 = performance.now();
+        const mask = await computeMask(source, makeOpts('ai'));
+        const took = performance.now() - t0;
+        if (dead || run !== previewRun.current) return;
+        if (mask) {
+          latestMask = mask;
+          aiFails.current = 0;
+        } else if (++aiFails.current >= 3) {
+          setAiUnavailable(true); // model unavailable — display falls back to raw feed
+          return;
         }
-        tick();
-      }, interval);
+        maskTimer = window.setTimeout(() => void maskLoop(), Math.max(MIN_MASK_GAP, took));
+      };
+
+      // Display loop: composite the live frame with the newest mask, full rate.
+      const displayLoop = (): void => {
+        displayTimer = window.setTimeout(() => {
+          if (!displayBusy && !dead && run === previewRun.current) {
+            displayBusy = true;
+            void (async () => {
+              const video = videoRef.current;
+              if (!video || video.readyState < 2) return;
+              if (!scratchRef.current) scratchRef.current = document.createElement('canvas');
+              const scratch = drawTo(scratchRef.current, video, MASK_MAX_DIM);
+              const opts = makeOpts('ai');
+              const out = composePhoto(
+                scratch,
+                latestMask,
+                latestMask ? opts : { ...opts, mode: 'none' as const },
+              );
+              blit(out);
+            })().finally(() => {
+              displayBusy = false;
+            });
+          }
+          displayLoop();
+        }, DISPLAY_INTERVAL);
+      };
+
+      void maskLoop();
+      displayLoop();
+    }
+
+    return () => {
+      dead = true;
+      window.clearTimeout(chromaTimer);
+      window.clearTimeout(maskTimer);
+      window.clearTimeout(displayTimer);
     };
-    tick();
-    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booth.mode, booth.backgroundId, aiUnavailable, config.behavior]);
 
