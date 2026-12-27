@@ -72,8 +72,11 @@ async function getMask(
 
 /**
  * Post-capture editor: processed photo on a Konva stage with draggable,
- * pinch-scalable, rotatable stickers (red ✕ deletes the selected one),
- * filter chips, foreground-lightness slider, and background re-pick.
+ * pinch-scalable stickers. The selection carries big tap-target controls
+ * that follow the sticker's bounding box: a red ✕ (delete) at the top-right
+ * and ↺/↻ rotate buttons at the top-left (tap-to-rotate, for laptops where
+ * drag-rotating is awkward). Filter chips and background re-pick are in the
+ * toolbar; brightness/chroma are global admin settings.
  */
 export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Props) {
   const raw = booth.rawCanvas;
@@ -90,6 +93,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
 
   const stageRef = useRef<Konva.Stage>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
+  const controlsRef = useRef<Konva.Group>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const behavior = config.behavior;
@@ -245,10 +249,13 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     const stage = stageRef.current;
     if (!stage || !photo) return;
     // Detach transformer handles directly (React state update is async, so we
-    // can't rely on setSelectedId(null) having re-rendered before export).
+    // can't rely on setSelectedId(null) having re-rendered before export), and
+    // hide the selection controls so the ✕/rotate buttons are never baked in.
     transformerRef.current?.nodes([]);
+    controlsRef.current?.hide();
     stage.draw();
     const flattened = stage.toCanvas({ pixelRatio: 1 });
+    controlsRef.current?.show();
     onDone(flattened);
   }, [photo, onDone]);
 
@@ -303,6 +310,8 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                       draggable
                       onClick={() => setSelectedId(s.id)}
                       onTap={() => setSelectedId(s.id)}
+                      onDragMove={(e) => updateSticker(s.id, { x: e.target.x(), y: e.target.y() })}
+                      onDragEnd={(e) => updateSticker(s.id, { x: e.target.x(), y: e.target.y() })}
                     >
                       {img && (
                         <KonvaImage
@@ -331,6 +340,12 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                         if (Math.abs(newBox.width) < 24 || Math.abs(newBox.height) < 24) return _old;
                         return newBox;
                       }}
+                      onTransform={(e) => {
+                        // Keep the selection controls glued to the sticker
+                        // while it transforms (scale is baked in on end).
+                        const node = e.target as Konva.Node;
+                        updateSticker(selected.id, { x: node.x(), y: node.y(), rotation: node.rotation() });
+                      }}
                       onTransformEnd={(e) => {
                         const node = e.target as Konva.Node;
                         const scaleX = node.scaleX();
@@ -346,27 +361,107 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                         });
                       }}
                     />
-                    {/* Red ✕ delete button above the selected sticker. */}
-                    <Group
-                      x={selected.x}
-                      y={selected.y - selected.height / 2 - 30}
-                      onClick={() => removeSticker(selected.id)}
-                      onTap={() => removeSticker(selected.id)}
-                      listening
-                    >
-                      <Circle radius={24} fill="#ef4444" stroke="#ffffff" strokeWidth={3} />
-                      <Text
-                        text="✕"
-                        fontSize={28}
-                        fontStyle="bold"
-                        fill="#ffffff"
-                        width={48}
-                        height={48}
-                        offsetX={24}
-                        offsetY={24}
-                        listening={false}
-                      />
-                    </Group>
+                    {/* Selection controls follow the sticker's rotation-aware
+                        bounding box (AABB of the rotated rect). Sizes are
+                        divided by the display fit-scale so on-screen tap
+                        targets stay ~constant (visible ~40px, hit ~54px) on
+                        any screen; finish() hides this group before export. */}
+                    {(() => {
+                      const ui = 1 / Math.max(fitScale, 0.0001);
+                      const rad = (selected.rotation * Math.PI) / 180;
+                      const ac = Math.abs(Math.cos(rad));
+                      const as = Math.abs(Math.sin(rad));
+                      const halfW = (selected.width * ac + selected.height * as) / 2;
+                      const halfH = (selected.width * as + selected.height * ac) / 2;
+                      const closeR = 20 * ui;
+                      const rotR = 17 * ui;
+                      const out = 16 * ui; // gap from the bounding-box corner
+                      const gap = 2 * rotR + 6 * ui;
+                      const clampX = (v: number, r: number) => Math.max(r + 2, Math.min(photo.width - r - 2, v));
+                      const clampY = (v: number, r: number) => Math.max(r + 2, Math.min(photo.height - r - 2, v));
+                      const rowY = clampY(selected.y - halfH - out, closeR);
+                      const closeX = clampX(selected.x + halfW + out, closeR);
+                      const rotBX = clampX(selected.x - halfW - out - rotR, rotR); // ↻ (near sticker)
+                      const rotAX = clampX(rotBX - gap, rotR); // ↺
+                      const rotate = (delta: number) =>
+                        setStickers((prev) =>
+                          prev.map((st) =>
+                            st.id === selected.id
+                              ? { ...st, rotation: (((st.rotation + delta) % 360) + 360) % 360 }
+                              : st,
+                          ),
+                        );
+                      return (
+                        <Group ref={controlsRef}>
+                          <Group x={rotAX} y={rowY} onClick={() => rotate(-15)} onTap={() => rotate(-15)}>
+                            <Circle
+                              radius={rotR}
+                              fill={config.theme.accent}
+                              stroke="#ffffff"
+                              strokeWidth={3 * ui}
+                              hitStrokeWidth={14 * ui}
+                            />
+                            <Text
+                              text="↺"
+                              fontSize={20 * ui}
+                              fill="#ffffff"
+                              align="center"
+                              width={rotR * 2}
+                              height={rotR * 2}
+                              offsetX={rotR}
+                              offsetY={rotR}
+                              listening={false}
+                            />
+                          </Group>
+                          <Group x={rotBX} y={rowY} onClick={() => rotate(15)} onTap={() => rotate(15)}>
+                            <Circle
+                              radius={rotR}
+                              fill={config.theme.accent}
+                              stroke="#ffffff"
+                              strokeWidth={3 * ui}
+                              hitStrokeWidth={14 * ui}
+                            />
+                            <Text
+                              text="↻"
+                              fontSize={20 * ui}
+                              fill="#ffffff"
+                              align="center"
+                              width={rotR * 2}
+                              height={rotR * 2}
+                              offsetX={rotR}
+                              offsetY={rotR}
+                              listening={false}
+                            />
+                          </Group>
+                          <Group
+                            x={closeX}
+                            y={rowY}
+                            onClick={() => removeSticker(selected.id)}
+                            onTap={() => removeSticker(selected.id)}
+                          >
+                            <Circle
+                              radius={closeR}
+                              fill="#ef4444"
+                              stroke="#ffffff"
+                              strokeWidth={3 * ui}
+                              hitStrokeWidth={14 * ui}
+                            />
+                            <Text
+                              text="✕"
+                              fontSize={24 * ui}
+                              fontStyle="bold"
+                              fill="#ffffff"
+                              align="center"
+                              width={closeR * 2}
+                              height={closeR * 2}
+                              offsetX={closeR}
+                              offsetY={closeR}
+                              listening={false}
+                            />
+                          </Group>
+                        </Group>
+                      );
+                    })()}
                   </>
                 )}
               </Layer>
