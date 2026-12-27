@@ -16,14 +16,13 @@ export interface BoothState {
   seq: number;
   /** Raw captured frame (source for re-processing). */
   rawCanvas: HTMLCanvasElement | null;
-  /** Processed photo (background/filter/brightness applied). */
+  /** Processed photo (background/filter applied; brightness & chroma are global config). */
   processedCanvas: HTMLCanvasElement | null;
   /** Server-stored photo (set once uploaded on the save screen). */
   photo: StoredPhoto | null;
   backgroundId: string; // 'none' | background id
   mode: 'none' | 'chroma' | 'ai';
   filter: FilterId;
-  brightness: number; // -100..100
   cameraLabel: string;
   cameraId: string;
 }
@@ -38,7 +37,6 @@ const initialBooth: BoothState = {
   backgroundId: 'none',
   mode: 'none',
   filter: 'none',
-  brightness: 0,
   cameraLabel: '',
   cameraId: '',
 };

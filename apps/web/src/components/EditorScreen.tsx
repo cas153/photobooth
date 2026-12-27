@@ -47,6 +47,7 @@ async function getMask(
   mode: 'none' | 'chroma' | 'ai',
   keyColor: string,
   tolerance: number,
+  softness: number,
 ): Promise<Uint8ClampedArray | null> {
   if (mode === 'none') return null;
   let perCanvas = maskCache.get(raw);
@@ -54,13 +55,14 @@ async function getMask(
     perCanvas = new Map();
     maskCache.set(raw, perCanvas);
   }
-  const cacheKey = `${mode}|${keyColor}|${tolerance}`;
+  const cacheKey = `${mode}|${keyColor}|${tolerance}|${softness}`;
   if (perCanvas.has(cacheKey)) return perCanvas.get(cacheKey) ?? null;
   const mask = await computeMask(raw, {
     mode,
     background: null,
     keyColor,
     tolerance,
+    softness,
     filter: 'none',
     brightness: 0,
   });
@@ -83,14 +85,12 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
   const [packs, setPacks] = useState<StickerPack[]>([]);
   const [activePack, setActivePack] = useState<string>('');
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
-  const [brightness, setBrightness] = useState(booth.brightness);
   const [stageSize, setStageSize] = useState({ w: 0, h: 0 });
   const [stickerImages, setStickerImages] = useState<Map<string, HTMLImageElement>>(new Map());
 
   const stageRef = useRef<Konva.Stage>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const brightnessTimer = useRef<number | null>(null);
 
   const behavior = config.behavior;
 
@@ -104,6 +104,8 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
   }, []);
 
   // ---- Photo processing (mask cached; filter/brightness cheap) --------------
+  // Brightness & chroma key are global admin settings (config.behavior) —
+  // guests only pick filters, background, and stickers here.
   useEffect(() => {
     if (!raw) return;
     let cancelled = false;
@@ -115,16 +117,23 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
             ? backgrounds.find((b) => b.id === booth.backgroundId)?.url
             : undefined;
         const background = bgUrl ? await getBackground(bgUrl) : null;
-        const mask = await getMask(raw, booth.mode, behavior.chromaKeyColor, behavior.chromaTolerance);
+        const mask = await getMask(
+          raw,
+          booth.mode,
+          behavior.chromaKeyColor ?? '#00b140',
+          behavior.chromaTolerance ?? 0.35,
+          behavior.chromaSoftness ?? 0.15,
+        );
         if (cancelled) return;
         setAiUnavailable(booth.mode === 'ai' && mask === null);
         const out = composePhoto(raw, mask, {
           mode: mask ? booth.mode : 'none',
           background,
-          keyColor: behavior.chromaKeyColor,
-          tolerance: behavior.chromaTolerance,
+          keyColor: behavior.chromaKeyColor ?? '#00b140',
+          tolerance: behavior.chromaTolerance ?? 0.35,
+          softness: behavior.chromaSoftness ?? 0.15,
           filter: booth.filter,
-          brightness,
+          brightness: behavior.brightness ?? 0,
         });
         if (!cancelled) setPhoto(out);
       } catch (err) {
@@ -137,17 +146,17 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     return () => {
       cancelled = true;
     };
-  }, [raw, booth.backgroundId, booth.mode, booth.filter, brightness, backgrounds, behavior.chromaKeyColor, behavior.chromaTolerance]);
-
-  // Sync brightness slider → booth state (debounced commit).
-  useEffect(() => {
-    if (brightnessTimer.current) window.clearTimeout(brightnessTimer.current);
-    brightnessTimer.current = window.setTimeout(() => patchBooth({ brightness }), 150);
-    return () => {
-      if (brightnessTimer.current) window.clearTimeout(brightnessTimer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brightness]);
+  }, [
+    raw,
+    booth.backgroundId,
+    booth.mode,
+    booth.filter,
+    backgrounds,
+    behavior.chromaKeyColor,
+    behavior.chromaTolerance,
+    behavior.chromaSoftness,
+    behavior.brightness,
+  ]);
 
   // ---- Stage sizing (fit photo into available area, native-res rendering) ---
   useEffect(() => {
@@ -391,22 +400,6 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                 {f.label}
               </button>
             ))}
-          </div>
-        )}
-
-        {behavior.filtersEnabled && (
-          <div className="toolbar-row brightness-row" role="group" aria-label="Foreground lightness">
-            <span className="row-label">Light</span>
-            <input
-              type="range"
-              min={-100}
-              max={100}
-              step={5}
-              value={brightness}
-              onChange={(e) => setBrightness(Number(e.target.value))}
-              aria-label="Foreground lightness"
-            />
-            <span className="brightness-value">{brightness > 0 ? `+${brightness}` : brightness}</span>
           </div>
         )}
 

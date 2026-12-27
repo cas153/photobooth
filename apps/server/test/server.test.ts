@@ -28,6 +28,22 @@ describe('ConfigStore', () => {
     expect(verifyAdminCode('0000', cfg.adminCodeHash)).toBe(true);
     expect(verifyAdminCode('9999', cfg.adminCodeHash)).toBe(false);
     expect(existsSync(join(dir, 'config.json'))).toBe(true);
+    // Look settings default (admin visual editor controls these globally).
+    expect(cfg.behavior.brightness).toBe(0);
+    expect(cfg.behavior.chromaSoftness).toBe(0.15);
+  });
+
+  it('migrates configs written before the look settings existed', () => {
+    // Simulate an old config.json missing chromaSoftness/brightness.
+    writeFileSync(
+      join(dir, 'config.json'),
+      JSON.stringify({ title: 'Old Event', behavior: { chromaKeyColor: '#00b140', chromaTolerance: 0.4 } }),
+    );
+    const store = new ConfigStore(dir);
+    expect(store.get().title).toBe('Old Event');
+    expect(store.get().behavior.brightness).toBe(0); // filled from defaults
+    expect(store.get().behavior.chromaSoftness).toBe(0.15);
+    expect(store.get().behavior.chromaTolerance).toBe(0.4); // kept from file
   });
 
   it('persists and reloads across instances', () => {

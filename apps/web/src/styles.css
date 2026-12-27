@@ -455,21 +455,37 @@ body {
   pointer-events: none;
 }
 
-/* Brightness slider */
-
-/* Brightness slider (the row itself is a flex item of .toolbar-scroll —
-   do NOT set flex here, it would collapse the row's basis to 0). */
-.brightness-row input[type='range'] {
-  flex: 1;
-  height: 44px;
-  accent-color: var(--accent);
+/* Look visual editor (admin): preview canvas + controls */
+.look-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(250px, 2fr);
+  gap: 1.2rem;
+  align-items: start;
 }
 
-.brightness-value {
-  min-width: 3.2rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
+@media (max-width: 760px) {
+  .look-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.look-preview canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  background: #000;
+}
+
+.look-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.look-controls input[type='range'] {
+  height: 44px;
+  accent-color: var(--accent);
 }
 
 /* ---------- Save ---------- */

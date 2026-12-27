@@ -3,6 +3,7 @@ import type { BackgroundItem, PublicConfig, StoredPhoto } from '@photobooth/shar
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { FILTERS } from '../lib/pipeline';
+import { LookEditor } from './LookEditor';
 
 interface Props {
   config: PublicConfig;
@@ -287,28 +288,6 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             </select>
           </div>
           <div className="admin-field">
-            <label htmlFor="a-keycolor">Chroma key color</label>
-            <input
-              id="a-keycolor"
-              type="color"
-              value={behavior.chromaKeyColor}
-              onChange={(e) => setDraft({ ...draft, behavior: { ...behavior, chromaKeyColor: e.target.value } })}
-              onBlur={() => setBehavior({ chromaKeyColor: draft.behavior.chromaKeyColor })}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="a-tol">Chroma tolerance: {behavior.chromaTolerance.toFixed(2)}</label>
-            <input
-              id="a-tol"
-              type="range"
-              min={0.05}
-              max={0.9}
-              step={0.05}
-              value={behavior.chromaTolerance}
-              onChange={(e) => setBehavior({ chromaTolerance: Number(e.target.value) })}
-            />
-          </div>
-          <div className="admin-field">
             <label htmlFor="a-countdown">Countdown (seconds)</label>
             <input
               id="a-countdown"
@@ -379,6 +358,20 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             ))}
           </select>
         </div>
+      </div>
+
+      {/* ---- Look (visual editor: brightness + chroma key) ---- */}
+      <div className="admin-card">
+        <h2>Look — brightness &amp; chroma key</h2>
+        <p className="small">
+          Tuned here with a live preview and applied to <b>every</b> photo — guests keep only
+          their filters. The preview runs the same pipeline as the booth, so WYSIWYG.
+        </p>
+        <LookEditor
+          behavior={draft.behavior}
+          backgrounds={backgrounds}
+          onCommit={(patch) => void saveConfig({ behavior: patch })}
+        />
       </div>
 
       {/* ---- Immich export ---- */}

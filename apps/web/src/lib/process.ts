@@ -30,6 +30,8 @@ export interface ProcessOptions {
   keyColor: string;
   /** 0..1 chroma tolerance. */
   tolerance: number;
+  /** 0..1 chroma edge softness (feathered cutouts). Default 0.15. */
+  softness?: number;
   /** Artistic color filter. */
   filter: FilterId;
   /** -100..100; applied to foreground (masked) pixels when a mask exists. */
@@ -72,6 +74,20 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** loadImage with a module-level cache (backgrounds re-used across screens). */
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+export function loadImageCached(url: string): Promise<HTMLImageElement> {
+  let p = imageCache.get(url);
+  if (!p) {
+    p = loadImage(url).catch((err) => {
+      imageCache.delete(url); // allow retry after a transient failure
+      throw err;
+    });
+    imageCache.set(url, p);
+  }
+  return p;
+}
+
 /** Scale a mask buffer to target dimensions via canvas resampling. */
 function scaleMask(
   mask: { data: Uint8ClampedArray; width: number; height: number },
@@ -107,6 +123,7 @@ export async function computeMask(
     chromaKey(buf.data, {
       keyColor: hexToRgb(opts.keyColor),
       tolerance: opts.tolerance,
+      softness: opts.softness,
     });
     const mask = new Uint8ClampedArray(n * 4);
     for (let i = 3; i < mask.length; i += 4) mask[i] = buf.data[i]!;

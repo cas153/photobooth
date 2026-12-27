@@ -65,8 +65,9 @@ Secrets (Immich API key, SMTP password) come from env only — never from
 2. **Camera** — live preview, camera picker (if several), background picker.
 3. **Countdown** — 3… 2… 1 with two beeps, then a shutter sound + flash.
 4. **Editor** — stickers (drag / pinch-scale / two-finger rotate; red ✕
-   deletes), 8 artistic filters, foreground lightness slider, background
-   re-pick. *Skip / Save →* when done.
+   deletes), 8 artistic filters, and background re-pick. Brightness and
+   chroma key are **not** guest controls — the host tunes them up front in
+   the admin *Look* editor (below). *Skip / Save →* when done.
 5. **Save** — the photo is stored on the server; optionally enter an email
    (durable queue — delivered immediately if SMTP is configured, otherwise
    sent later from the admin page), download a copy, or delete it.
@@ -78,7 +79,10 @@ Default code **`0000`** — change it under *Admin code*. Configure:
 - **Event & appearance** — title, primary/accent colors, menu background
   (color, gradient, or any image from `backgrounds/`).
 - **Guest behaviors** — toggles for filters, stickers, background changing;
-  default background + mode; chroma key color & tolerance; countdown length.
+  default background + mode; countdown length.
+- **Look (visual editor)** — foreground brightness and chroma key
+  (color / tolerance / edge softness) tuned against a **live preview** of the
+  real guest pipeline; applies to every photo. Guests keep filter choice.
 - **Camera** — source device, mirror, default color filter.
 - **Immich export** — base URL, album id, connection test, "Export all now".
 - **Email delivery** — from/subject, queue view, flush/retry.

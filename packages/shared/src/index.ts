@@ -105,6 +105,13 @@ export interface BehaviorConfig {
   chromaKeyColor: string;
   /** 0..1 — higher keys out more of the backdrop. */
   chromaTolerance: number;
+  /** 0..1 — edge softness of the chroma key ramp (feathered cutouts). */
+  chromaSoftness: number;
+  /**
+   * Global foreground lightness applied to every photo (-100..100).
+   * Admin-tuned via the look visual editor; not guest-configurable.
+   */
+  brightness: number;
   /** MediaPipe AI segmentation available (requires model load). */
   aiSegmentationEnabled: boolean;
   /** Seconds for the countdown before capture. */
@@ -164,6 +171,8 @@ export function defaultConfig(adminCodeHash: string): AppConfig {
       defaultBackgroundId: 'none',
       chromaKeyColor: '#00b140',
       chromaTolerance: 0.35,
+      chromaSoftness: 0.15,
+      brightness: 0,
       aiSegmentationEnabled: true,
       countdownSeconds: 3,
     },
