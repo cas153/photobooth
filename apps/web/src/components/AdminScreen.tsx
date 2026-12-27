@@ -283,28 +283,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
           />
         </div>
-        <div className="admin-toggle-row">
-          <span>AI segmentation (MediaPipe)</span>
-          <button
-            className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={behavior.aiSegmentationEnabled}
-            onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
-          />
-        </div>
         <div className="admin-grid-2">
-          <div className="admin-field">
-            <label htmlFor="a-bgmode">Default background mode</label>
-            <select
-              id="a-bgmode"
-              value={behavior.defaultBackgroundMode}
-              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
-            >
-              <option value="none">None (original camera)</option>
-              <option value="chroma">Chroma key</option>
-              <option value="ai">AI cutout</option>
-            </select>
-          </div>
           <div className="admin-field">
             <label htmlFor="a-bgdefault">Default background</label>
             <select
@@ -396,6 +375,42 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             ))}
           </select>
         </div>
+      </div>
+
+      {/* ---- Background replacement (cutout method: chroma vs AI) ---- */}
+      <div className="admin-card">
+        <h2>Background replacement</h2>
+        <div className="admin-toggle-row">
+          <span>AI cutout segmentation (MediaPipe)</span>
+          <button
+            className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
+            role="switch"
+            aria-checked={behavior.aiSegmentationEnabled}
+            onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
+          />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="a-bgmode">Default cutout method</label>
+          <select
+            id="a-bgmode"
+            value={behavior.defaultBackgroundMode}
+            onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
+          >
+            <option value="none">None (original camera)</option>
+            <option value="chroma">Chroma key (green screen)</option>
+            <option value="ai">AI cutout (MediaPipe)</option>
+          </select>
+        </div>
+        <p className="small">
+          <b>How AI cutout works:</b> there is no model to install — on first
+          use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
+          runtime + model) from public CDNs, so the device needs internet that
+          first time. If the download fails (offline, blocked CDN) the booth
+          falls back to chroma key automatically — photos never fail. For an
+          offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
+          yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
+          (README → AI cutout).
+        </p>
       </div>
 
       {/* ---- Look (visual editor: brightness + chroma key) ---- */}

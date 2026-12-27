@@ -98,13 +98,14 @@ Default code **`0000`** — change it under *Library & admin → Admin code*.
 Settings are grouped into five tabs:
 
 - **Camera config** — source device (guests never pick cameras), mirror,
-  default color filter, and the **Look visual editor**: foreground brightness
-  and chroma key (color / tolerance / edge softness) tuned against a
-  **live preview of the real camera feed** running the exact guest pipeline;
-  applies to every photo. Falls back to a sample subject when no camera is
-  available.
+  default color filter, **background replacement** (AI cutout toggle +
+  default cutout method — see *AI cutout* below), and the **Look visual
+  editor**: foreground brightness and chroma key (color / tolerance / edge
+  softness) tuned against a **live preview of the real camera feed** running
+  the exact guest pipeline; applies to every photo. Falls back to a sample
+  subject when no camera is available.
 - **User behavior** — what guests can do: toggles for filters, stickers,
-  background changing, AI segmentation; default background + mode; countdown.
+  background changing; default background image; countdown.
 - **Event & appearance** — title, primary/accent colors, menu background
   (color, gradient, or any image from `backgrounds/`).
 - **Integrations** — Immich export (connection test, "Export all now") and
@@ -126,12 +127,34 @@ Sample content is generated procedurally by `scripts/generate-assets.py`
 ## Cameras
 
 - **Tablet front/back camera** — works out of the box.
-- **USB webcams (UVC)** — plug in; they appear in the camera picker.
+- **USB webcams (UVC)** — plug in; pick them under *Camera config → Camera
+  source* (guests never choose devices).
 - **Sony A7C II / ZV-1 / ZV-1 II** — set the camera to **USB Streaming**
   mode; it enumerates as a standard UVC webcam (4K30 on the A7C II).
 - **Sony A7R III** — has *no* UVC mode. Use it via a host running Sony's
   Imaging Edge Webcam, or via the planned gphoto2/PTP bridge (contract-ready,
   see `docs/adr/0002-camera-sources.md`).
+
+### AI cutout (MediaPipe segmentation)
+
+Background replacement has two tiers:
+
+- **Chroma key** — keys out a solid backdrop color. Instant, works offline,
+  best with a real green screen.
+- **AI cutout** — Google MediaPipe's Selfie Segmenter runs on-device (GPU
+  delegate) and cuts the person out of *any* backdrop. No green screen needed.
+
+**How to enable:** Admin → *Camera config* → *Background replacement* → turn
+on **AI cutout segmentation**. There is no model to install or copy: on first
+use the booth automatically downloads the WASM runtime (jsDelivr CDN) and
+`selfie_segmenter.tflite` (Google's model CDN) — the device just needs
+internet that first time. Guests who may change backgrounds then get a
+"✨ AI cutout" chip, and *Default cutout method* decides which tier a session
+starts with. If the download ever fails (offline kiosk, blocked CDN) the
+booth falls back to chroma key automatically — photos never fail.
+
+**Offline kiosks:** host the WASM files and the model yourself, then point
+`apps/web/src/lib/segmenter.ts` (`WASM_BASE`, `MODEL_URL`) at your copies.
 
 ### ⚠️ Serving over the LAN (the #1 kiosk gotcha)
 
