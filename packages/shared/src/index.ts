@@ -1,0 +1,220 @@
+/**
+ * @photobooth/shared — frozen contract types shared by server and web.
+ *
+ * Single-writer rule (see agent-design.md): only this package defines the
+ * shapes; apps send change requests rather than editing locally.
+ */
+
+// ---------------------------------------------------------------------------
+// Camera
+// ---------------------------------------------------------------------------
+
+export type CameraKind = 'webcam' | 'uvc' | 'ptp';
+
+export interface CameraInfo {
+  id: string;
+  kind: CameraKind;
+  label: string;
+  capabilities: {
+    preview: boolean;
+    stills: boolean;
+    maxStill?: { w: number; h: number };
+  };
+}
+
+/** Minimal capture abstraction so a future gphoto2/PTP bridge can slot in. */
+export interface CaptureSource {
+  listDevices(): Promise<CameraInfo[]>;
+  open(id: string): Promise<{ previewUrl?: string }>;
+  capture(): Promise<Photo>;
+  close(): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Photos & storage
+// ---------------------------------------------------------------------------
+
+export type PhotoMime = 'image/jpeg' | 'image/png';
+
+export interface Photo {
+  id: string;
+  sessionId: string;
+  seq: number;
+  /** Server-relative URL once stored, e.g. /photos/<id>.jpg */
+  file: string;
+  mime: PhotoMime;
+  capturedAt: string;
+  camera: CameraInfo;
+  sha256?: string;
+}
+
+export interface StoredPhoto extends Photo {
+  bytes: number;
+  /** Immich asset id once exported (see ADR 0004). */
+  immichAssetId?: string;
+  /**
+   * Secret returned once at upload; required (x-delete-token) for the guest
+   * to delete their own photo without the admin code.
+   */
+  deleteToken?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Email queue (durable, JSON-file backed — see ADR 0004)
+// ---------------------------------------------------------------------------
+
+export type EmailStatus = 'queued' | 'sending' | 'sent' | 'failed';
+
+export interface EmailQueueEntry {
+  id: string;
+  photoId: string;
+  photoFile: string;
+  email: string;
+  status: EmailStatus;
+  attempts: number;
+  createdAt: string;
+  updatedAt: string;
+  lastError?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Config (admin-editable; persisted to data/config.json)
+// ---------------------------------------------------------------------------
+
+export type BackgroundMode = 'none' | 'chroma' | 'ai';
+
+export interface ThemeConfig {
+  /** Primary accent (buttons, highlights). */
+  primary: string;
+  /** Secondary accent. */
+  accent: string;
+  /** Attract-screen / menu background: a color or /backgrounds/<file> path. */
+  menuBackground: string;
+}
+
+export interface BehaviorConfig {
+  filtersEnabled: boolean;
+  stickersEnabled: boolean;
+  /** Guests may change the background themselves. */
+  backgroundChangeAllowed: boolean;
+  /** Default background mode for new sessions. */
+  defaultBackgroundMode: BackgroundMode;
+  /** Default background image id ('none' for original camera view). */
+  defaultBackgroundId: string;
+  /** Chroma key color as #rrggbb (default chroma green). */
+  chromaKeyColor: string;
+  /** 0..1 — higher keys out more of the backdrop. */
+  chromaTolerance: number;
+  /** MediaPipe AI segmentation available (requires model load). */
+  aiSegmentationEnabled: boolean;
+  /** Seconds for the countdown before capture. */
+  countdownSeconds: number;
+}
+
+export interface CameraConfig {
+  /** Preferred device id from enumerateDevices(); '' = let the browser pick. */
+  deviceId: string;
+  /** Mirror the preview/capture (typical for front-facing cameras). */
+  mirror: boolean;
+  /** Default color filter applied on top of the camera feed. */
+  colorFilter: string;
+}
+
+export interface ImmichConfig {
+  enabled: boolean;
+  baseUrl: string;
+  albumId: string;
+}
+
+export interface SmtpConfig {
+  enabled: boolean;
+  from: string;
+  subject: string;
+  /** Body text; {photo} is replaced with the download URL when public. */
+  body: string;
+}
+
+export interface AppConfig {
+  /** Admin code (default "0000"). Stored hashed in production deployments. */
+  adminCodeHash: string;
+  title: string;
+  theme: ThemeConfig;
+  behavior: BehaviorConfig;
+  camera: CameraConfig;
+  immich: ImmichConfig;
+  smtp: SmtpConfig;
+}
+
+export const DEFAULT_ADMIN_CODE = '0000';
+
+export function defaultConfig(adminCodeHash: string): AppConfig {
+  return {
+    adminCodeHash,
+    title: 'Photobooth',
+    theme: {
+      primary: '#e11d48',
+      accent: '#f59e0b',
+      menuBackground: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #4c1d95 100%)',
+    },
+    behavior: {
+      filtersEnabled: true,
+      stickersEnabled: true,
+      backgroundChangeAllowed: true,
+      defaultBackgroundMode: 'none',
+      defaultBackgroundId: 'none',
+      chromaKeyColor: '#00b140',
+      chromaTolerance: 0.35,
+      aiSegmentationEnabled: true,
+      countdownSeconds: 3,
+    },
+    camera: {
+      deviceId: '',
+      mirror: true,
+      colorFilter: 'none',
+    },
+    immich: {
+      enabled: false,
+      baseUrl: '',
+      albumId: '',
+    },
+    smtp: {
+      enabled: false,
+      from: '',
+      subject: 'Your photobooth photo 📸',
+      body: 'Here is your photo from the booth! Open the link to view it.',
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Content catalogs (backgrounds / stickers served from disk)
+// ---------------------------------------------------------------------------
+
+export interface BackgroundItem {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface StickerPack {
+  id: string;
+  name: string;
+  stickers: { id: string; name: string; url: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// API envelopes
+// ---------------------------------------------------------------------------
+
+export interface ApiError {
+  error: string;
+  message?: string;
+}
+
+/** Public config handed to the booth UI (admin code never leaves the server). */
+export type PublicConfig = Omit<AppConfig, 'adminCodeHash'>;
+
+export function toPublicConfig(config: AppConfig): PublicConfig {
+  const { adminCodeHash: _hash, ...rest } = config;
+  return rest;
+}
