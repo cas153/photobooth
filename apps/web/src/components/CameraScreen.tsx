@@ -3,6 +3,7 @@ import type { BackgroundItem, PublicConfig } from '@photobooth/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
 import { captureFrame, openCamera, type CameraSession } from '../lib/camera';
+import { computeMask, composePhoto, loadImageCached } from '../lib/process';
 import { playBeep, playShutter, unlockAudio } from '../lib/sound';
 
 interface Props {
@@ -17,6 +18,10 @@ interface Props {
  * Live camera screen: preview, background picker, countdown with two beeps
  * then shutter, capture → editor. The camera source itself is configured by
  * the host in the admin page (guests never pick devices).
+ *
+ * While a background-replacement mode is active the preview runs the guest
+ * pipeline live, so guests see the composite (and the countdown) over their
+ * chosen background instead of only after the photo is taken.
  */
 export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -27,6 +32,14 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(true);
   const countdownTimers = useRef<number[]>([]);
+
+  // Live processed preview (background replacement shown before capture).
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const scratchRef = useRef<HTMLCanvasElement | null>(null);
+  const bgImageRef = useRef<HTMLImageElement | null>(null);
+  const previewRun = useRef(0);
+  const aiFails = useRef(0);
+  const [aiUnavailable, setAiUnavailable] = useState(false);
 
   const mirror = config.camera.mirror;
   const countdownSeconds = Math.max(1, config.behavior.countdownSeconds);
@@ -65,6 +78,108 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   useEffect(() => {
     api.getBackgrounds().then(setBackgrounds).catch(() => undefined);
   }, []);
+
+  // Load the selected background image so the live preview can composite it.
+  useEffect(() => {
+    let cancelled = false;
+    const bg = backgrounds.find((b) => b.id === booth.backgroundId);
+    if (!bg) {
+      bgImageRef.current = null;
+      return;
+    }
+    loadImageCached(bg.url)
+      .then((img) => {
+        if (!cancelled) bgImageRef.current = img;
+      })
+      .catch(() => {
+        if (!cancelled) bgImageRef.current = null;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [booth.backgroundId, backgrounds]);
+
+  // Guest re-enabled AI cutout after a failure — reset the retry budget.
+  useEffect(() => {
+    if (booth.mode === 'ai') {
+      aiFails.current = 0;
+      setAiUnavailable(false);
+    }
+  }, [booth.mode]);
+
+  // ---- Live processed preview ------------------------------------------------
+  // While a replacement mode is active, run the guest pipeline over the camera
+  // feed so guests see the composite live (including during the countdown)
+  // instead of only after capture. Chroma key runs at ~30fps; AI segmentation
+  // is much heavier, so it is throttled to ~4fps and stops after three failed
+  // attempts (otherwise the segmenter would re-download the model every frame).
+  useEffect(() => {
+    if (booth.mode === 'none' || aiUnavailable) return;
+    const run = ++previewRun.current;
+    const isAi = booth.mode === 'ai';
+    const interval = isAi ? 250 : 33;
+    const maxDim = isAi ? 480 : 854;
+    const behavior = config.behavior;
+    let timer = 0;
+    let rendering = false;
+
+    const frame = async (): Promise<void> => {
+      const video = videoRef.current;
+      const canvas = previewCanvasRef.current;
+      if (!video || !canvas || video.readyState < 2) return;
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const scale = Math.min(1, maxDim / Math.max(vw, vh));
+      const pw = Math.max(2, Math.round(vw * scale));
+      const ph = Math.max(2, Math.round(vh * scale));
+      if (!scratchRef.current) scratchRef.current = document.createElement('canvas');
+      const scratch = scratchRef.current;
+      if (scratch.width !== pw || scratch.height !== ph) {
+        scratch.width = pw;
+        scratch.height = ph;
+      }
+      scratch.getContext('2d')!.drawImage(video, 0, 0, pw, ph);
+
+      const opts = {
+        mode: booth.mode,
+        background: bgImageRef.current,
+        keyColor: behavior.chromaKeyColor ?? '#00b140',
+        tolerance: behavior.chromaTolerance ?? 0.35,
+        softness: behavior.chromaSoftness ?? 0.15,
+        filter: 'none' as const,
+        brightness: behavior.brightness ?? 0,
+      };
+      const mask = await computeMask(scratch, opts);
+      if (run !== previewRun.current) return; // superseded by a newer setting
+      if (isAi && !mask) {
+        if (++aiFails.current >= 3) setAiUnavailable(true);
+        return;
+      }
+      aiFails.current = 0;
+      const out = composePhoto(scratch, mask, mask ? opts : { ...opts, mode: 'none' as const });
+      if (run !== previewRun.current) return;
+      if (canvas.width !== out.width || canvas.height !== out.height) {
+        canvas.width = out.width;
+        canvas.height = out.height;
+      }
+      canvas.getContext('2d')!.drawImage(out, 0, 0);
+    };
+
+    const tick = (): void => {
+      timer = window.setTimeout(() => {
+        if (!rendering) {
+          rendering = true;
+          void frame().finally(() => {
+            rendering = false;
+          });
+        }
+        tick();
+      }, interval);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booth.mode, booth.backgroundId, aiUnavailable, config.behavior]);
 
   // ---- Countdown + capture --------------------------------------------------
   const clearTimers = () => {
@@ -136,6 +251,22 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
         playsInline
         muted
       />
+
+      {/* Live processed preview: opaque once the first composited frame lands,
+          so it simply covers the raw video underneath (seamless hand-off). */}
+      <canvas
+        ref={previewCanvasRef}
+        className={`camera-preview${mirror ? ' mirrored' : ''}`}
+        style={{ display: booth.mode !== 'none' && !aiUnavailable ? undefined : 'none' }}
+        aria-hidden="true"
+      />
+
+      {aiUnavailable && booth.mode === 'ai' && (
+        <div className="camera-ai-note" role="status">
+          AI cutout model couldn’t load — showing the original feed. Chroma key
+          still works.
+        </div>
+      )}
 
       {flash && <div className="flash" />}
 
