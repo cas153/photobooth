@@ -220,22 +220,27 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
 
   // ---- Transformer binding ---------------------------------------------------
   const selected = stickers.find((s) => s.id === selectedId) ?? null;
+  // Re-attach only when the selection (or photo) changes — NOT on every
+  // sticker-state update. Depending on the `selected` object re-ran this on
+  // every drag frame (onTransform → updateSticker → fresh object identity),
+  // re-attaching the Transformer mid-drag. selectedId is a primitive, so
+  // dragging doesn't re-trigger it.
   useEffect(() => {
     const tr = transformerRef.current;
     if (!tr) return;
-    if (selected) {
+    if (selectedId) {
       // Konva selectors: '#' matches node.id(), '.' matches node.name().
-      // The sticker Group sets name={s.id}, so select by NAME (dot) — and
+      // The sticker Group sets name={s.id}, so select by name (dot) — and
       // search the STAGE, not the Transformer (findOne only searches the
       // receiver's descendants; the Transformer has none, which silently
       // detached the border/handles).
-      const node = stageRef.current?.findOne(`.${selected.id}`);
+      const node = stageRef.current?.findOne(`.${selectedId}`);
       tr.nodes(node ? [node] : []);
     } else {
       tr.nodes([]);
     }
     tr.getLayer()?.batchDraw();
-  }, [selected, photo]);
+  }, [selectedId, photo]);
 
   const addSticker = (url: string) => {
     if (!photo) return;
@@ -422,8 +427,13 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                           x: node.x(),
                           y: node.y(),
                           rotation: node.rotation(),
-                          width: Math.max(24, (node.width() as number) * scaleX),
-                          height: Math.max(24, (node.height() as number) * scaleY),
+                          // A Konva Group has no width/height of its own —
+                          // node.width() is 0 (size comes from children) and
+                          // the Transformer resizes via scaleX/Y. Bake the
+                          // scale into the sticker's base size from state
+                          // instead, or every resize collapses to the minimum.
+                          width: Math.max(24, selected.width * scaleX),
+                          height: Math.max(24, selected.height * scaleY),
                         });
                       }}
                     />
