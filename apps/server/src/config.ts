@@ -2,7 +2,6 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
-  DEFAULT_ADMIN_CODE,
   defaultConfig,
   type AppConfig,
 } from '@photobooth/shared';
@@ -29,22 +28,22 @@ export class ConfigStore {
   private readonly file: string;
   private config: AppConfig;
 
-  constructor(dataDir: string, seedAdminCode?: string) {
+  constructor(dataDir: string) {
     this.file = resolve(dataDir, 'config.json');
-    this.config = this.load(seedAdminCode);
+    this.config = this.load();
   }
 
-  private load(seedAdminCode?: string): AppConfig {
+  private load(): AppConfig {
     if (existsSync(this.file)) {
       try {
         const parsed = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<AppConfig>;
-        return mergeConfig(defaultConfig(parsed.adminCodeHash ?? hashAdminCode(seedAdminCode ?? DEFAULT_ADMIN_CODE)), parsed);
+        // adminCodeHash is booth-global (data/state.json) now — never seeded here.
+        return mergeConfig(defaultConfig(), parsed);
       } catch (err) {
         console.error('[config] failed to read config.json, using defaults:', err);
       }
     }
-    const code = seedAdminCode && seedAdminCode.length > 0 ? seedAdminCode : DEFAULT_ADMIN_CODE;
-    const cfg = defaultConfig(hashAdminCode(code));
+    const cfg = defaultConfig();
     writeJsonAtomic(this.file, cfg);
     return cfg;
   }
@@ -58,11 +57,6 @@ export class ConfigStore {
     this.config = mergeConfig(this.config, patch);
     writeJsonAtomic(this.file, this.config);
     return this.config;
-  }
-
-  setAdminCode(newCode: string): void {
-    this.config = { ...this.config, adminCodeHash: hashAdminCode(newCode) };
-    writeJsonAtomic(this.file, this.config);
   }
 
   path(): string {

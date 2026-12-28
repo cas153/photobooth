@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, existsSync, mkdirSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { ConfigStore, hashAdminCode, verifyAdminCode } from '../src/config.js';
+import { EventStore } from '../src/events.js';
 import { EmailQueue } from '../src/email-queue.js';
 import { PhotoStore } from '../src/store.js';
 import { ContentCatalog } from '../src/catalog.js';
@@ -20,13 +21,11 @@ afterEach(() => {
 });
 
 describe('ConfigStore', () => {
-  it('creates default config with seeded admin code hash', () => {
-    const store = new ConfigStore(dir, '0000');
+  it('creates default config and persists it (admin code is booth-global now)', () => {
+    const store = new ConfigStore(dir);
     const cfg = store.get();
     expect(cfg.title).toBe('Photobooth');
-    expect(cfg.adminCodeHash).toBe(hashAdminCode('0000'));
-    expect(verifyAdminCode('0000', cfg.adminCodeHash)).toBe(true);
-    expect(verifyAdminCode('9999', cfg.adminCodeHash)).toBe(false);
+    expect(cfg.adminCodeHash).toBeUndefined(); // lives in data/state.json via EventStore
     expect(existsSync(join(dir, 'config.json'))).toBe(true);
     // Look settings default (admin visual editor controls these globally).
     expect(cfg.behavior.brightness).toBe(0);
@@ -51,18 +50,94 @@ describe('ConfigStore', () => {
   });
 
   it('persists and reloads across instances', () => {
-    const store = new ConfigStore(dir, '1234');
+    const store = new ConfigStore(dir);
     store.update({ title: 'Party Booth', behavior: { ...store.get().behavior, countdownSeconds: 5 } });
     const reloaded = new ConfigStore(dir);
     expect(reloaded.get().title).toBe('Party Booth');
     expect(reloaded.get().behavior.countdownSeconds).toBe(5);
   });
 
-  it('ignores unknown keys and never clobbers hash via mergeConfig', () => {
-    const store = new ConfigStore(dir, '0000');
-    const hashBefore = store.get().adminCodeHash;
-    store.update({ bogusKey: 'x' } as never);
-    expect(store.get().adminCodeHash).toBe(hashBefore);
+  it('merges patches while preserving other fields', () => {
+    const store = new ConfigStore(dir);
+    store.update({ title: 'Updated' });
+    expect(store.get().title).toBe('Updated');
+    expect(store.get().behavior.brightness).toBe(0); // preserved from defaults
+  });
+});
+
+describe('EventStore', () => {
+  it('creates a first event + state.json on a fresh data dir', () => {
+    const events = new EventStore(dir, '0000');
+    expect(events.count()).toBe(1);
+    const list = events.list();
+    expect(list).toHaveLength(1);
+    expect(list[0].active).toBe(true);
+    expect(list[0].name).toBe('Photobooth'); // default title
+    expect(events.activeId()).toBe(list[0].id);
+    expect(existsSync(join(dir, 'state.json'))).toBe(true);
+    expect(existsSync(join(events.eventDir(list[0].id), 'config.json'))).toBe(true);
+    expect(events.adminCodeHash()).toBe(hashAdminCode('0000'));
+  });
+
+  it('migrates legacy config.json + photos into a first event', () => {
+    writeFileSync(
+      join(dir, 'config.json'),
+      JSON.stringify({ title: 'Legacy Party', adminCodeHash: hashAdminCode('9999'), behavior: { brightness: 42 } }),
+    );
+    mkdirSync(join(dir, 'photos'), { recursive: true });
+    writeFileSync(join(dir, 'photos', 'index.json'), JSON.stringify([{ id: 'p1' }, { id: 'p2' }]));
+    const events = new EventStore(dir);
+    expect(events.count()).toBe(1);
+    const ev = events.list()[0];
+    expect(ev.name).toBe('Legacy Party');
+    expect(ev.photoCount).toBe(2);
+    expect(events.activeId()).toBe(ev.id);
+    // Admin code moved to state.json; the legacy files are gone.
+    expect(events.adminCodeHash()).toBe(hashAdminCode('9999'));
+    expect(existsSync(join(dir, 'config.json'))).toBe(false);
+    expect(existsSync(join(dir, 'photos'))).toBe(false);
+    // The event's config kept the behavior and dropped the hash.
+    const cfg = new ConfigStore(events.eventDir(ev.id)).get();
+    expect(cfg.title).toBe('Legacy Party');
+    expect(cfg.behavior.brightness).toBe(42);
+    expect(cfg.adminCodeHash).toBeUndefined();
+  });
+
+  it('create inherits the active config, renames, and activates', () => {
+    const events = new EventStore(dir, '0000');
+    const first = events.list()[0];
+    new ConfigStore(events.eventDir(first.id)).update({ title: 'First Event' });
+    const created = events.create('Second Event');
+    expect(created.name).toBe('Second Event');
+    expect(created.active).toBe(true);
+    expect(events.activeId()).toBe(created.id);
+    expect(events.count()).toBe(2);
+    const cfg = new ConfigStore(events.eventDir(created.id)).get();
+    expect(cfg.title).toBe('Second Event');
+    expect(events.list().map((e) => e.name).sort()).toEqual(['First Event', 'Second Event']);
+  });
+
+  it('activate switches; remove deletes but always keeps one event', () => {
+    const events = new EventStore(dir, '0000');
+    const a = events.list()[0];
+    const b = events.create('B').id; // B is active now
+    expect(events.activate(a.id)).toBe(true);
+    expect(events.activeId()).toBe(a.id);
+    expect(events.activate('nonexistent')).toBe(false);
+    expect(events.remove(a.id)).toBe(true); // A was active → falls back to B
+    expect(events.activeId()).toBe(b);
+    expect(events.count()).toBe(1);
+    expect(events.remove(b)).toBe(false); // last event cannot be deleted
+    expect(events.count()).toBe(1);
+  });
+
+  it('setAdminCode updates the global hash and persists', () => {
+    const events = new EventStore(dir, '0000');
+    expect(events.adminCodeHash()).toBe(hashAdminCode('0000'));
+    events.setAdminCode('4321');
+    expect(verifyAdminCode('4321', events.adminCodeHash())).toBe(true);
+    const reloaded = new EventStore(dir);
+    expect(reloaded.adminCodeHash()).toBe(hashAdminCode('4321'));
   });
 });
 
@@ -261,7 +336,7 @@ describe('HTTP API (app.inject)', () => {
     const body = cfg.json();
     expect(body.title).toBe('Photobooth');
     expect(body.adminCodeHash).toBeUndefined();
-    expect(cfg.body).not.toContain(services.config.get().adminCodeHash);
+    expect(cfg.body).not.toContain(services.events.adminCodeHash());
   });
 
   it('stores a photo via binary POST and returns metadata', async () => {
@@ -375,13 +450,14 @@ describe('HTTP API (app.inject)', () => {
     expect(ok.statusCode).toBe(200);
     expect(ok.json().title).toBe('New Title');
     expect(ok.json().theme.primary).toBe('#ff0000');
-    // persisted
+    // persisted to the ACTIVE event's config.json
     expect(basename(services.config.path())).toBe('config.json');
-    const reloaded = new ConfigStore(dir);
+    const reloaded = new ConfigStore(services.events.eventDir(services.events.activeId()));
     expect(reloaded.get().title).toBe('New Title');
   });
 
-  it('admin cannot overwrite the hash through the config route', async () => {
+  it('admin cannot overwrite the global admin code through the config route', async () => {
+    const hashBefore = services.events.adminCodeHash();
     const res = await app.inject({
       method: 'PUT',
       url: '/api/admin/config',
@@ -389,7 +465,53 @@ describe('HTTP API (app.inject)', () => {
       payload: { adminCodeHash: 'hacker' },
     });
     expect(res.statusCode).toBe(200);
-    expect(services.config.get().adminCodeHash).toBe(hashAdminCode('0000'));
+    // The route strips adminCodeHash; the booth-global code (state.json) is untouched.
+    expect(services.config.get().adminCodeHash).toBeUndefined();
+    expect(services.events.adminCodeHash()).toBe(hashBefore);
+  });
+
+  it('event routes require the admin code', async () => {
+    const denied = await app.inject({ method: 'GET', url: '/api/admin/events' });
+    expect(denied.statusCode).toBe(401);
+  });
+
+  it('event routes: list, create, activate, delete (admin)', async () => {
+    const H = { 'x-admin-code': '0000' };
+    type Ev = { id: string; name: string; active: boolean; photoCount: number };
+
+    const list0 = await app.inject({ method: 'GET', url: '/api/admin/events', headers: H });
+    expect(list0.statusCode).toBe(200);
+    expect(list0.json() as Ev[]).toHaveLength(1);
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events',
+      headers: { ...H, 'Content-Type': 'application/json' },
+      payload: { name: 'Wedding' },
+    });
+    expect(created.statusCode).toBe(201);
+    const createdBody = created.json() as { event: Ev; config: { title: string } };
+    expect(createdBody.event.name).toBe('Wedding');
+    expect(createdBody.config.title).toBe('Wedding'); // new event is active; its config is returned
+
+    const list1 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
+    expect(list1).toHaveLength(2);
+    const wedding = list1.find((e) => e.name === 'Wedding')!;
+    expect(wedding.active).toBe(true);
+
+    const first = list1.find((e) => e.name !== 'Wedding')!;
+    const act = await app.inject({ method: 'POST', url: `/api/admin/events/${first.id}/activate`, headers: H });
+    expect(act.statusCode).toBe(200);
+    expect((act.json() as { config: { title: string } }).config.title).not.toBe('Wedding');
+
+    const del = await app.inject({ method: 'DELETE', url: `/api/admin/events/${wedding.id}`, headers: H });
+    expect(del.statusCode).toBe(200);
+    const list2 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
+    expect(list2).toHaveLength(1);
+
+    // The last event cannot be deleted.
+    const delLast = await app.inject({ method: 'DELETE', url: `/api/admin/events/${list2[0].id}`, headers: H });
+    expect(delLast.statusCode).toBe(400);
   });
 
   it('lists backgrounds and stickers publicly', async () => {

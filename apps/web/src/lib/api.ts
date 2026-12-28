@@ -3,6 +3,7 @@
 import type {
   BackgroundItem,
   EmailQueueEntry,
+  EventMeta,
   PublicConfig,
   StickerPack,
   StoredPhoto,
@@ -127,6 +128,45 @@ export const api = {
   adminExportImmich: async (code: string): Promise<{ uploaded: number; duplicates: number; failed: unknown[]; albumAdded: number }> => {
     const res = await fetch('/api/admin/immich/export', {
       method: 'POST',
+      headers: { 'x-admin-code': code },
+    });
+    return json(res);
+  },
+
+  // ---- Events ----
+  // Each event is an isolated booth setup (its own config + photo library).
+  // These use explicit headers (not this.adminHeaders) because arrow-function
+  // object properties don't get the object as `this`.
+
+  adminListEvents: (code: string) =>
+    fetch('/api/admin/events', { headers: { 'x-admin-code': code } }).then((r) => json<EventMeta[]>(r)),
+
+  adminCreateEvent: async (
+    code: string,
+    name: string,
+  ): Promise<{ event: EventMeta; config: PublicConfig }> => {
+    const res = await fetch('/api/admin/events', {
+      method: 'POST',
+      headers: { 'x-admin-code': code, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    return json(res);
+  },
+
+  adminActivateEvent: async (code: string, id: string): Promise<{ ok: boolean; config: PublicConfig }> => {
+    const res = await fetch(`/api/admin/events/${id}/activate`, {
+      method: 'POST',
+      headers: { 'x-admin-code': code },
+    });
+    return json(res);
+  },
+
+  adminDeleteEvent: async (
+    code: string,
+    id: string,
+  ): Promise<{ ok: boolean; activeId?: string; config?: PublicConfig }> => {
+    const res = await fetch(`/api/admin/events/${id}`, {
+      method: 'DELETE',
       headers: { 'x-admin-code': code },
     });
     return json(res);

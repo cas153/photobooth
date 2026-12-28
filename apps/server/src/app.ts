@@ -1,10 +1,11 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { toPublicConfig, type ImmichConfig, type PhotoMime } from '@photobooth/shared';
 import { ConfigStore, verifyAdminCode } from './config.js';
+import { EventStore } from './events.js';
 import { PhotoStore } from './store.js';
 import { EmailQueue } from './email-queue.js';
 import { ContentCatalog } from './catalog.js';
@@ -24,6 +25,9 @@ export interface AppOptions {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface AppServices {
+  /** Event registry + booth-global state (active event, admin code). */
+  events: EventStore;
+  /** Active event's stores — these rebind when the active event changes. */
   config: ConfigStore;
   photos: PhotoStore;
   emails: EmailQueue;
@@ -35,14 +39,13 @@ export interface AppServices {
 export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance; services: AppServices }> {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 * 1024 });
 
-  const config = new ConfigStore(opts.dataDir, opts.adminCodeSeed);
-  const photos = new PhotoStore(opts.dataDir);
-  const emails = new EmailQueue(opts.dataDir);
+  const events = new EventStore(opts.dataDir, opts.adminCodeSeed);
   const catalog = new ContentCatalog(opts.backgroundsDir, opts.stickersDir);
 
   // Env overrides for the Immich connection: a non-empty env value wins over
   // the stored config, so a .env / Docker environment can fully configure
   // export without touching the admin page. Unset/empty → config.json value.
+  // Booth-global: the same override applies to every event.
   const immichConfig = (cfg: ImmichConfig): ImmichConfig => {
     const enabledEnv = process.env.IMMICH_ENABLED?.trim();
     return {
@@ -51,10 +54,44 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
       albumId: process.env.IMMICH_ALBUM_ID || cfg.albumId,
     };
   };
-  const immich = new ImmichClient(immichConfig(config.get().immich), opts.immichApiKey ?? '', photos.directory());
-  const smtp = new SmtpSender(config.get().smtp, opts.smtpEnv ?? {}, photos.directory());
 
-  const services: AppServices = { config, photos, emails, catalog, immich, smtp };
+  // Per-event services bound to the ACTIVE event. Reassigned on event
+  // switch/create/delete so every route (and the services handle) always
+  // operates on the active event's data.
+  let config: ConfigStore;
+  let photos: PhotoStore;
+  let emails: EmailQueue;
+  let immich: ImmichClient;
+  let smtp: SmtpSender;
+  function bindActive(): void {
+    const dir = events.eventDir(events.activeId());
+    config = new ConfigStore(dir);
+    photos = new PhotoStore(dir);
+    emails = new EmailQueue(dir);
+    immich = new ImmichClient(immichConfig(config.get().immich), opts.immichApiKey ?? '', photos.directory());
+    smtp = new SmtpSender(config.get().smtp, opts.smtpEnv ?? {}, photos.directory());
+  }
+  bindActive();
+
+  const services: AppServices = {
+    events,
+    get config() {
+      return config;
+    },
+    get photos() {
+      return photos;
+    },
+    get emails() {
+      return emails;
+    },
+    catalog,
+    get immich() {
+      return immich;
+    },
+    get smtp() {
+      return smtp;
+    },
+  };
 
   // Raw binary photo uploads (canvas.toBlob → fetch). Query params carry metadata.
   app.addContentTypeParser(
@@ -81,7 +118,8 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   // ---- Admin auth ---------------------------------------------------------
   function requireAdmin(req: { headers: Record<string, unknown> }): boolean {
     const code = req.headers['x-admin-code'];
-    return typeof code === 'string' && verifyAdminCode(code, config.get().adminCodeHash);
+    // Admin code is booth-global (data/state.json), shared across events.
+    return typeof code === 'string' && verifyAdminCode(code, events.adminCodeHash());
   }
 
   app.addHook('preHandler', async (req, reply) => {
@@ -159,8 +197,45 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     if (typeof code !== 'string' || code.length < 4 || code.length > 12 || !/^\d+$/.test(code)) {
       return reply.code(400).send({ error: 'code must be 4–12 digits' });
     }
-    config.setAdminCode(code);
+    events.setAdminCode(code); // booth-global (state.json), not per-event
     return { ok: true };
+  });
+
+  // ---- Events (admin) ------------------------------------------------------
+  // Each event is an isolated booth setup (config + photos + email queue).
+  // Switching rebinds the active stores; create inherits the current settings.
+
+  app.get('/api/admin/events', async () => events.list());
+
+  app.post<{ Body: { name?: string } }>('/api/admin/events', async (req, reply) => {
+    const name = (req.body?.name ?? '').trim().slice(0, 80) || 'New event';
+    const event = events.create(name);
+    bindActive(); // the new event is active now
+    return reply.code(201).send({ event, config: toPublicConfig(config.get()) });
+  });
+
+  app.post<{ Params: { id: string } }>('/api/admin/events/:id/activate', async (req, reply) => {
+    if (!events.activate(req.params.id)) {
+      return reply.code(404).send({ error: 'event not found' });
+    }
+    bindActive();
+    return { ok: true, config: toPublicConfig(config.get()) };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/admin/events/:id', async (req, reply) => {
+    if (events.count() <= 1) {
+      return reply.code(400).send({ error: 'cannot delete the last event' });
+    }
+    const wasActive = events.activeId() === req.params.id;
+    if (!events.remove(req.params.id)) {
+      return reply.code(404).send({ error: 'event not found' });
+    }
+    if (wasActive) bindActive(); // active event changed
+    return {
+      ok: true,
+      activeId: events.activeId(),
+      ...(wasActive ? { config: toPublicConfig(config.get()) } : {}),
+    };
   });
 
   app.get('/api/admin/photos', async () => photos.list());
@@ -227,7 +302,18 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
 
   void mountStatic(opts.backgroundsDir, '/backgrounds/', '1h');
   void mountStatic(opts.stickersDir, '/stickers/', '1h');
-  void mountStatic(photos.directory(), '/photos/');
+  // Photos are served from the ACTIVE event's directory. A static mount can't
+  // follow event switches, so resolve the file per-request instead.
+  void app.get<{ Params: { file: string } }>('/photos/:file', async (req, reply) => {
+    const file = req.params.file;
+    if (!/^[\w.-]+$/.test(file) || file.includes('..')) {
+      return reply.code(400).send({ error: 'invalid file name' });
+    }
+    const filePath = join(photos.directory(), file);
+    if (!existsSync(filePath)) return reply.code(404).send({ error: 'photo not found' });
+    const type = file.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    return reply.type(type).header('Cache-Control', 'no-cache').send(readFileSync(filePath));
+  });
   if (existsSync(opts.webDistDir)) {
     void mountStatic(opts.webDistDir, '/', undefined, ['index.html']);
   } else {

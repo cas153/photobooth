@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundItem, PublicConfig, StoredPhoto } from '@photobooth/shared';
+import type { BackgroundItem, EventMeta, PublicConfig, StoredPhoto } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { FILTERS } from '../lib/pipeline';
@@ -42,6 +42,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
   const [queue, setQueue] = useState<Awaited<ReturnType<typeof api.adminEmailQueue>>>([]);
   const [immichStatus, setImmichStatus] = useState<{ ok: boolean; message?: string; configured: boolean } | null>(null);
+  // Events (booth-global list; the active one's config is what `draft` edits).
+  const [events, setEvents] = useState<EventMeta[]>([]);
+  const [newEventName, setNewEventName] = useState('');
+  const [eventBusy, setEventBusy] = useState(false);
 
   const requireCode = useCallback(async (c: string): Promise<boolean> => {
     try {
@@ -68,18 +72,20 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const refreshData = useCallback(async () => {
     if (!code) return;
-    const [cams, bgs, ph, q, imm] = await Promise.allSettled([
+    const [cams, bgs, ph, q, imm, ev] = await Promise.allSettled([
       listCameras(),
       api.getBackgrounds(),
       api.adminListPhotos(code),
       api.adminEmailQueue(code),
       api.adminImmichStatus(code),
+      api.adminListEvents(code),
     ]);
     if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
     if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
     if (ph.status === 'fulfilled') setPhotos(ph.value);
     if (q.status === 'fulfilled') setQueue(q.value);
     if (imm.status === 'fulfilled') setImmichStatus(imm.value);
+    if (ev.status === 'fulfilled') setEvents(ev.value);
   }, [code]);
 
   useEffect(() => {
@@ -112,6 +118,65 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Save failed' });
     } finally {
       setBusy(null);
+    }
+  };
+
+  // ---- Event management (switch / create / delete) ----
+  const flashSave = (kind: 'ok' | 'err', text: string) => {
+    setSave({ kind, text });
+    window.setTimeout(() => setSave(null), 2500);
+  };
+
+  const switchEvent = async (id: string) => {
+    setEventBusy(true);
+    try {
+      const res = await api.adminActivateEvent(code, id);
+      setDraft(res.config);
+      onConfigChanged(res.config);
+      await refreshData(); // photos/queue/immich belong to the new active event
+      flashSave('ok', 'Switched event ✓');
+    } catch (err) {
+      flashSave('err', err instanceof Error ? err.message : 'Switch failed');
+    } finally {
+      setEventBusy(false);
+    }
+  };
+
+  const createEvent = async () => {
+    const name = newEventName.trim();
+    if (!name) return;
+    setEventBusy(true);
+    try {
+      const res = await api.adminCreateEvent(code, name);
+      setDraft(res.config);
+      onConfigChanged(res.config);
+      setNewEventName('');
+      await refreshData();
+      flashSave('ok', `Created "${name}" ✓`);
+    } catch (err) {
+      flashSave('err', err instanceof Error ? err.message : 'Create failed');
+    } finally {
+      setEventBusy(false);
+    }
+  };
+
+  const deleteEvent = async (ev: EventMeta) => {
+    const photoLabel = ev.photoCount === 1 ? '1 photo' : `${ev.photoCount} photos`;
+    if (!window.confirm(`Delete event "${ev.name}" and its ${photoLabel}? This cannot be undone.`)) return;
+    setEventBusy(true);
+    try {
+      const res = await api.adminDeleteEvent(code, ev.id);
+      if (res.config) {
+        // The deleted event was the active one — the booth moved to another.
+        setDraft(res.config);
+        onConfigChanged(res.config);
+      }
+      await refreshData();
+      flashSave('ok', 'Event deleted ✓');
+    } catch (err) {
+      flashSave('err', err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setEventBusy(false);
     }
   };
 
@@ -182,6 +247,65 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
       {activeTab === 'event' && (
         <>
+      {/* ---- Events (switch / create / delete) ---- */}
+      <div className="admin-card">
+        <h2>Events</h2>
+        <p className="small">
+          Each event keeps its own appearance, behaviour and photo library. The
+          active event is what the booth uses right now.
+        </p>
+        <ul className="event-list">
+          {events.map((ev) => (
+            <li key={ev.id} className={`event-row${ev.active ? ' active' : ''}`}>
+              <div className="event-info">
+                <span className="event-name">{ev.name}</span>
+                <span className="small">
+                  {ev.photoCount} photo{ev.photoCount === 1 ? '' : 's'}
+                </span>
+              </div>
+              {ev.active ? (
+                <span className="event-badge">Active</span>
+              ) : (
+                <button className="btn btn-ghost" disabled={eventBusy} onClick={() => void switchEvent(ev.id)}>
+                  Switch
+                </button>
+              )}
+              <button
+                className="btn btn-ghost event-delete"
+                disabled={eventBusy || events.length <= 1}
+                onClick={() => void deleteEvent(ev)}
+                title={events.length <= 1 ? 'Cannot delete the last event' : 'Delete this event and its photos'}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="admin-field">
+          <label htmlFor="a-newevent">New event</label>
+          <div className="event-create">
+            <input
+              id="a-newevent"
+              type="text"
+              placeholder="e.g. Sarah's Wedding"
+              value={newEventName}
+              onChange={(e) => setNewEventName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void createEvent();
+              }}
+            />
+            <button
+              className="btn btn-primary"
+              disabled={eventBusy || !newEventName.trim()}
+              onClick={() => void createEvent()}
+            >
+              Create
+            </button>
+          </div>
+          <p className="small">Copies the current settings under a new name and becomes active.</p>
+        </div>
+      </div>
+
       {/* ---- Event & appearance ---- */}
       <div className="admin-card">
         <h2>Event & appearance</h2>

@@ -1,0 +1,289 @@
+import { randomBytes } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  renameSync,
+} from 'node:fs';
+import { join, resolve } from 'node:path';
+import {
+  DEFAULT_ADMIN_CODE,
+  defaultConfig,
+  type AppConfig,
+  type EventMeta,
+} from '@photobooth/shared';
+import { hashAdminCode, mergeConfig } from './config.js';
+
+/** Booth-global state shared across events (data/state.json). */
+interface BoothState {
+  activeEventId: string;
+  adminCodeHash: string;
+}
+
+const STATE_FILE = 'state.json';
+const EVENTS_DIR = 'events';
+
+function writeJsonAtomic(file: string, value: unknown): void {
+  mkdirSync(resolve(file, '..'), { recursive: true });
+  const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
+  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
+  renameSync(tmp, file);
+}
+
+function newEventId(): string {
+  return `evt_${Date.now().toString(36)}_${randomBytes(4).toString('hex')}`;
+}
+
+/**
+ * Manages the booth's multiple "events". Each event is a directory under
+ * `data/events/<id>/` holding its own `config.json`, `photos/` and
+ * `email-queue.json`. Booth-global state — which event is active and the admin
+ * code hash — lives in `data/state.json`, so the admin code is shared across
+ * events while every event keeps its own appearance, behaviour and photo
+ * library.
+ *
+ * On first boot with pre-events data (`data/config.json` + `data/photos/`), the
+ * legacy files are migrated into a first event automatically (copy → verify →
+ * remove, so a failure never loses data).
+ */
+export class EventStore {
+  private readonly dataDir: string;
+  private readonly eventsDir: string;
+  private readonly stateFile: string;
+  private state: BoothState;
+
+  constructor(dataDir: string, adminCodeSeed?: string) {
+    this.dataDir = resolve(dataDir);
+    this.eventsDir = resolve(dataDir, EVENTS_DIR);
+    this.stateFile = resolve(dataDir, STATE_FILE);
+    mkdirSync(this.eventsDir, { recursive: true });
+    const migrated = this.migrateLegacyIfNeeded();
+    this.state = this.loadOrCreateState(migrated, adminCodeSeed);
+  }
+
+  // ---- Legacy migration ---------------------------------------------------
+
+  private listEventDirs(): string[] {
+    if (!existsSync(this.eventsDir)) return [];
+    return readdirSync(this.eventsDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+  }
+
+  /**
+   * Move a pre-events `data/` (config.json + photos/ + email-queue.json) into a
+   * first event directory. Each copy is tracked; the originals are only removed
+   * after every copy succeeded, so a failure never loses data. An empty photos
+   * directory is valid (a booth that hasn't captured yet) — success is whether
+   * the copy threw, not whether it produced files.
+   */
+  private migrateLegacyIfNeeded(): { id: string; adminCodeHash?: string } | null {
+    if (this.listEventDirs().length > 0) return null; // events already exist
+    const legacyConfig = resolve(this.dataDir, 'config.json');
+    const legacyPhotos = resolve(this.dataDir, 'photos');
+    const legacyQueue = resolve(this.dataDir, 'email-queue.json');
+    if (!existsSync(legacyConfig) && !existsSync(legacyPhotos)) return null;
+
+    const id = newEventId();
+    const dir = resolve(this.eventsDir, id);
+    mkdirSync(join(dir, 'photos'), { recursive: true });
+
+    let adminCodeHash: string | undefined;
+    let ok = true;
+    if (existsSync(legacyConfig)) {
+      try {
+        const cfg = JSON.parse(readFileSync(legacyConfig, 'utf8')) as Partial<AppConfig>;
+        adminCodeHash = cfg.adminCodeHash;
+        delete cfg.adminCodeHash; // admin code is booth-global now (state.json)
+        writeJsonAtomic(join(dir, 'config.json'), cfg);
+      } catch (err) {
+        ok = false;
+        console.error('[events] could not copy legacy config.json during migration:', err);
+      }
+    }
+    if (existsSync(legacyPhotos)) {
+      try {
+        cpSync(legacyPhotos, join(dir, 'photos'), { recursive: true });
+      } catch (err) {
+        ok = false;
+        console.error('[events] could not copy legacy photos during migration:', err);
+      }
+    }
+    if (existsSync(legacyQueue)) {
+      try {
+        writeFileSync(join(dir, 'email-queue.json'), readFileSync(legacyQueue));
+      } catch (err) {
+        ok = false;
+        console.error('[events] could not copy legacy email-queue.json:', err);
+      }
+    }
+
+    if (!ok) {
+      console.error('[events] migration copy failed — leaving legacy data untouched');
+      rmSync(dir, { recursive: true, force: true });
+      return null;
+    }
+
+    // Every copy succeeded — safe to remove the originals.
+    try {
+      if (existsSync(legacyConfig)) rmSync(legacyConfig);
+      if (existsSync(legacyPhotos)) rmSync(legacyPhotos, { recursive: true, force: true });
+      if (existsSync(legacyQueue)) rmSync(legacyQueue);
+    } catch (err) {
+      console.error('[events] migration copied data but failed to remove legacy files:', err);
+    }
+    console.log(`[events] migrated legacy data into event ${id}`);
+    return { id, adminCodeHash };
+  }
+
+  // ---- State ---------------------------------------------------------------
+
+  private loadOrCreateState(
+    migrated: { id: string; adminCodeHash?: string } | null,
+    adminCodeSeed?: string,
+  ): BoothState {
+    const dirs = this.listEventDirs();
+    const seedHash = hashAdminCode(adminCodeSeed ?? DEFAULT_ADMIN_CODE);
+    if (existsSync(this.stateFile)) {
+      try {
+        const s = JSON.parse(readFileSync(this.stateFile, 'utf8')) as Partial<BoothState>;
+        const activeId = dirs.includes(s.activeEventId ?? '') ? (s.activeEventId as string) : dirs[0];
+        if (activeId) {
+          return { activeEventId: activeId, adminCodeHash: s.adminCodeHash ?? seedHash };
+        }
+      } catch (err) {
+        console.error('[events] corrupt state.json, recreating:', err);
+      }
+    }
+    // No valid state: use the migrated event, the first existing one, or make one.
+    let activeId = migrated?.id ?? dirs[0];
+    const adminCodeHash = migrated?.adminCodeHash ?? seedHash;
+    if (!activeId || !dirs.includes(activeId)) {
+      activeId = this.createEventDir(defaultConfig());
+    }
+    const state: BoothState = { activeEventId: activeId, adminCodeHash };
+    writeJsonAtomic(this.stateFile, state);
+    return state;
+  }
+
+  private persistState(): void {
+    writeJsonAtomic(this.stateFile, this.state);
+  }
+
+  /** Create an event directory with the given config (does not activate it). */
+  private createEventDir(cfg: AppConfig, nameOverride?: string): string {
+    const id = newEventId();
+    const dir = resolve(this.eventsDir, id);
+    mkdirSync(join(dir, 'photos'), { recursive: true });
+    const clean: AppConfig = { ...cfg };
+    if (nameOverride) clean.title = nameOverride;
+    delete clean.adminCodeHash; // admin code is booth-global
+    writeJsonAtomic(join(dir, 'config.json'), clean);
+    return id;
+  }
+
+  // ---- Public API ----------------------------------------------------------
+
+  activeId(): string {
+    return this.state.activeEventId;
+  }
+
+  eventDir(id: string): string {
+    return resolve(this.eventsDir, id);
+  }
+
+  count(): number {
+    return this.listEventDirs().length;
+  }
+
+  adminCodeHash(): string {
+    return this.state.adminCodeHash;
+  }
+
+  setAdminCode(code: string): void {
+    this.state.adminCodeHash = hashAdminCode(code);
+    this.persistState();
+  }
+
+  private eventMeta(id: string): EventMeta {
+    const dir = this.eventDir(id);
+    let name = 'Untitled event';
+    let createdAt = new Date().toISOString();
+    try {
+      createdAt = statSync(dir).mtime.toISOString();
+    } catch {
+      /* keep now */
+    }
+    try {
+      const cfgFile = join(dir, 'config.json');
+      if (existsSync(cfgFile)) {
+        const cfg = JSON.parse(readFileSync(cfgFile, 'utf8')) as Partial<AppConfig>;
+        if (cfg.title) name = cfg.title;
+      }
+    } catch {
+      /* fall back to placeholder */
+    }
+    let photoCount = 0;
+    try {
+      const indexFile = join(dir, 'photos', 'index.json');
+      if (existsSync(indexFile)) {
+        const idx = JSON.parse(readFileSync(indexFile, 'utf8')) as unknown[];
+        if (Array.isArray(idx)) photoCount = idx.length;
+      }
+    } catch {
+      /* corrupt index → 0 */
+    }
+    return { id, name, createdAt, photoCount, active: id === this.state.activeEventId };
+  }
+
+  list(): EventMeta[] {
+    return this.listEventDirs().map((id) => this.eventMeta(id));
+  }
+
+  /**
+   * Create a new event inheriting the active event's settings (renamed to
+   * `name`) and make it active, so the booth lands in the fresh event ready to
+   * customise.
+   */
+  create(name: string): EventMeta {
+    let cfg = defaultConfig();
+    try {
+      const cfgFile = join(this.eventDir(this.state.activeEventId), 'config.json');
+      if (existsSync(cfgFile)) {
+        cfg = mergeConfig(defaultConfig(), JSON.parse(readFileSync(cfgFile, 'utf8')) as Partial<AppConfig>);
+      }
+    } catch (err) {
+      console.error('[events] could not inherit active config, using defaults:', err);
+    }
+    const id = this.createEventDir(cfg, name);
+    this.state.activeEventId = id;
+    this.persistState();
+    return this.eventMeta(id);
+  }
+
+  activate(id: string): boolean {
+    if (!this.listEventDirs().includes(id)) return false;
+    this.state.activeEventId = id;
+    this.persistState();
+    return true;
+  }
+
+  /** Delete an event + its photos. The last remaining event cannot be deleted. */
+  remove(id: string): boolean {
+    const dirs = this.listEventDirs();
+    if (dirs.length <= 1) return false; // always keep at least one event
+    if (!dirs.includes(id)) return false;
+    rmSync(this.eventDir(id), { recursive: true, force: true });
+    if (this.state.activeEventId === id) {
+      this.state.activeEventId = this.listEventDirs()[0];
+      this.persistState();
+    }
+    return true;
+  }
+}

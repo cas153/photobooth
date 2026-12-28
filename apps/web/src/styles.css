@@ -676,6 +676,74 @@ body {
   font-size: 1.2rem;
 }
 
+/* ---------- Event management ---------- */
+
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.event-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.event-row.active {
+  border-color: var(--accent, #f59e0b);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.event-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.event-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-badge {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0f172a;
+  background: var(--accent, #f59e0b);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+}
+
+.event-delete {
+  flex: 0 0 auto;
+  color: #fca5a5;
+}
+
+.event-create {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.event-create input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .admin-field {
   display: flex;
   flex-direction: column;

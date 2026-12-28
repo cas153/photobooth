@@ -153,8 +153,12 @@ export interface SmtpConfig {
 }
 
 export interface AppConfig {
-  /** Admin code (default "0000"). Stored hashed in production deployments. */
-  adminCodeHash: string;
+  /**
+   * Admin code hash. Booth-global now: the live value lives in data/state.json
+   * (shared across events), so per-event configs normally omit it. Optional for
+   * backward compatibility with pre-events config.json files.
+   */
+  adminCodeHash?: string;
   title: string;
   theme: ThemeConfig;
   behavior: BehaviorConfig;
@@ -163,9 +167,21 @@ export interface AppConfig {
   smtp: SmtpConfig;
 }
 
+/** One booth event: its own config + photo library, listed in the admin menu. */
+export interface EventMeta {
+  id: string;
+  /** Display name (the event's config title). */
+  name: string;
+  createdAt: string;
+  /** Stored photos in this event (from its photos index). */
+  photoCount: number;
+  /** Whether this is the event the booth currently uses. */
+  active: boolean;
+}
+
 export const DEFAULT_ADMIN_CODE = '0000';
 
-export function defaultConfig(adminCodeHash: string): AppConfig {
+export function defaultConfig(adminCodeHash?: string): AppConfig {
   return {
     adminCodeHash,
     title: 'Photobooth',
