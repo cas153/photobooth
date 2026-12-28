@@ -96,11 +96,25 @@ export function App() {
   }, []);
 
   const startSession = useCallback(() => {
+    // Keep the default background and cutout mode consistent — the same rule
+    // the in-session background picker (selectBackground) applies: a background
+    // implies a cutout method, and no background means no masking. Reading the
+    // two config fields independently would let a configured background sit
+    // "selected" while mode stayed 'none' (the default cutout method), so the
+    // preview never composited it.
+    const defaultBgId = config?.behavior.defaultBackgroundId ?? 'none';
+    const defaultMode: BoothState['mode'] =
+      defaultBgId === 'none'
+        ? 'none'
+        : config?.behavior.aiSegmentationEnabled &&
+            config?.behavior.defaultBackgroundMode === 'ai'
+          ? 'ai'
+          : 'chroma';
     setBooth({
       ...initialBooth,
       sessionId: crypto.randomUUID(),
-      backgroundId: config?.behavior.defaultBackgroundId ?? 'none',
-      mode: config?.behavior.defaultBackgroundMode ?? 'none',
+      backgroundId: defaultBgId,
+      mode: defaultMode,
     });
     setBooth((b) => ({ ...b, stage: 'camera' }));
   }, [config]);
