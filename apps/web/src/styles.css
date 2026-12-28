@@ -734,6 +734,22 @@ body {
   color: #fca5a5;
 }
 
+/* Click-to-copy tinyurl-style event link (/e/<code>). */
+.event-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-dim);
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.event-code:hover {
+  color: var(--accent, #f59e0b);
+}
+
 .event-create {
   display: flex;
   gap: 0.5rem;

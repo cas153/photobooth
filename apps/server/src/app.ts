@@ -238,6 +238,24 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     };
   });
 
+  // ---- Event short URLs (/e/<code>) ----------------------------------------
+  // A tinyurl-style link per event: visiting it activates that event and loads
+  // the booth, so a host can jump straight to an event (or share the link).
+  // Public by design — it only selects which event the booth uses.
+  app.get<{ Params: { code: string } }>('/e/:code', async (req, reply) => {
+    const id = events.idForCode(req.params.code);
+    if (!id) return reply.code(404).send({ error: 'unknown event link' });
+    events.activate(id);
+    bindActive();
+    const shell = join(opts.webDistDir, 'index.html');
+    if (!existsSync(shell)) {
+      return reply
+        .type('text/html')
+        .send('<h1>Photobooth</h1><p>Web bundle not built yet — run <code>npm run build</code>.</p>');
+    }
+    return reply.type('text/html').header('Cache-Control', 'no-cache').send(readFileSync(shell));
+  });
+
   app.get('/api/admin/photos', async () => photos.list());
 
   app.delete<{ Params: { id: string } }>('/api/admin/photos/:id', async (req, reply) => {

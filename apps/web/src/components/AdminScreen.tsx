@@ -46,6 +46,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [events, setEvents] = useState<EventMeta[]>([]);
   const [newEventName, setNewEventName] = useState('');
   const [eventBusy, setEventBusy] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const requireCode = useCallback(async (c: string): Promise<boolean> => {
     try {
@@ -180,6 +181,16 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
     }
   };
 
+  const copyEventLink = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/e/${code}`);
+      setCopiedCode(code);
+      window.setTimeout(() => setCopiedCode(null), 1500);
+    } catch {
+      /* clipboard unavailable (non-secure context) — nothing to do */
+    }
+  };
+
   if (!unlocked) {
     return (
       <div className="screen admin-screen">
@@ -261,6 +272,15 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                 <span className="event-name">{ev.name}</span>
                 <span className="small">
                   {ev.photoCount} photo{ev.photoCount === 1 ? '' : 's'}
+                  {' · '}
+                  <button
+                    className="event-code"
+                    onClick={() => void copyEventLink(ev.code)}
+                    title="Copy this event's link"
+                  >
+                    /e/{ev.code}
+                    {copiedCode === ev.code ? ' ✓' : ''}
+                  </button>
                 </span>
               </div>
               {ev.active ? (

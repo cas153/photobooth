@@ -25,8 +25,17 @@ interface BoothState {
   adminCodeHash: string;
 }
 
+/** Per-event metadata stored in <event>/meta.json. */
+interface EventMetaFile {
+  /** Unique tinyurl-style short code (6 chars, a-z0-9) for the /e/<code> URL. */
+  code: string;
+  createdAt: string;
+}
+
 const STATE_FILE = 'state.json';
 const EVENTS_DIR = 'events';
+const CODE_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const CODE_LENGTH = 6;
 
 function writeJsonAtomic(file: string, value: unknown): void {
   mkdirSync(resolve(file, '..'), { recursive: true });
@@ -64,6 +73,7 @@ export class EventStore {
     mkdirSync(this.eventsDir, { recursive: true });
     const migrated = this.migrateLegacyIfNeeded();
     this.state = this.loadOrCreateState(migrated, adminCodeSeed);
+    this.ensureMeta(); // every event gets a unique /e/<code> short code
   }
 
   // ---- Legacy migration ---------------------------------------------------
@@ -188,6 +198,80 @@ export class EventStore {
     return id;
   }
 
+  // ---- Event short codes (/e/<code>) ---------------------------------------
+
+  private metaFile(id: string): string {
+    return join(this.eventDir(id), 'meta.json');
+  }
+
+  private readMeta(id: string): EventMetaFile | null {
+    try {
+      return JSON.parse(readFileSync(this.metaFile(id), 'utf8')) as EventMetaFile;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeMeta(id: string, meta: EventMetaFile): void {
+    writeJsonAtomic(this.metaFile(id), meta);
+  }
+
+  private dirMtime(id: string): string {
+    try {
+      return statSync(this.eventDir(id)).mtime.toISOString();
+    } catch {
+      return new Date().toISOString();
+    }
+  }
+
+  private existingCodes(): Set<string> {
+    const codes = new Set<string>();
+    for (const id of this.listEventDirs()) {
+      const code = this.readMeta(id)?.code;
+      if (code) codes.add(code);
+    }
+    return codes;
+  }
+
+  /** Random 6-char [a-z0-9] code, retried until it doesn't collide. */
+  private generateCode(taken: Set<string>): string {
+    for (let attempt = 0; attempt < 64; attempt++) {
+      const bytes = randomBytes(CODE_LENGTH);
+      let code = '';
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        code += CODE_ALPHABET.charAt(bytes[i]! % CODE_ALPHABET.length);
+      }
+      if (!taken.has(code)) return code;
+    }
+    // Astronomically unlikely fallback: base36 timestamp tail.
+    return Date.now().toString(36).slice(-CODE_LENGTH).padStart(CODE_LENGTH, '0');
+  }
+
+  /** Ensure every event has a meta.json with a unique short code. */
+  private ensureMeta(): void {
+    const taken = this.existingCodes();
+    for (const id of this.listEventDirs()) {
+      const meta = this.readMeta(id);
+      const createdAt = meta?.createdAt ?? this.dirMtime(id);
+      if (!meta?.code) {
+        const code = this.generateCode(taken);
+        taken.add(code);
+        this.writeMeta(id, { code, createdAt });
+      } else if (!meta.createdAt) {
+        this.writeMeta(id, { code: meta.code, createdAt });
+      }
+    }
+  }
+
+  /** Resolve a /e/<code> short code to its event id (null if unknown). */
+  idForCode(code: string): string | null {
+    if (!/^[a-z0-9]{6}$/.test(code)) return null;
+    for (const id of this.listEventDirs()) {
+      if (this.readMeta(id)?.code === code) return id;
+    }
+    return null;
+  }
+
   // ---- Public API ----------------------------------------------------------
 
   activeId(): string {
@@ -214,12 +298,8 @@ export class EventStore {
   private eventMeta(id: string): EventMeta {
     const dir = this.eventDir(id);
     let name = 'Untitled event';
-    let createdAt = new Date().toISOString();
-    try {
-      createdAt = statSync(dir).mtime.toISOString();
-    } catch {
-      /* keep now */
-    }
+    const meta = this.readMeta(id);
+    const createdAt = meta?.createdAt ?? this.dirMtime(id);
     try {
       const cfgFile = join(dir, 'config.json');
       if (existsSync(cfgFile)) {
@@ -239,7 +319,14 @@ export class EventStore {
     } catch {
       /* corrupt index → 0 */
     }
-    return { id, name, createdAt, photoCount, active: id === this.state.activeEventId };
+    return {
+      id,
+      name,
+      createdAt,
+      code: meta?.code ?? '',
+      photoCount,
+      active: id === this.state.activeEventId,
+    };
   }
 
   list(): EventMeta[] {
@@ -262,6 +349,10 @@ export class EventStore {
       console.error('[events] could not inherit active config, using defaults:', err);
     }
     const id = this.createEventDir(cfg, name);
+    this.writeMeta(id, {
+      code: this.generateCode(this.existingCodes()),
+      createdAt: new Date().toISOString(),
+    });
     this.state.activeEventId = id;
     this.persistState();
     return this.eventMeta(id);

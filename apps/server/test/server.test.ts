@@ -139,6 +139,29 @@ describe('EventStore', () => {
     const reloaded = new EventStore(dir);
     expect(reloaded.adminCodeHash()).toBe(hashAdminCode('4321'));
   });
+
+  it('assigns a unique 6-char code per event and resolves it', () => {
+    const events = new EventStore(dir, '0000');
+    const first = events.list()[0];
+    expect(first.code).toMatch(/^[a-z0-9]{6}$/);
+    const second = events.create('Second');
+    expect(second.code).toMatch(/^[a-z0-9]{6}$/);
+    expect(second.code).not.toBe(first.code);
+    expect(events.idForCode(second.code)).toBe(second.id);
+    expect(events.idForCode(first.code)).toBe(first.id);
+    expect(events.idForCode('zzzzzz')).toBeNull(); // unused but well-formed
+    expect(events.idForCode('AB12')).toBeNull(); // wrong format → null
+  });
+
+  it('backfills codes for events that predate short links', () => {
+    const events = new EventStore(dir, '0000');
+    const id = events.list()[0].id;
+    rmSync(join(events.eventDir(id), 'meta.json')); // simulate a pre-feature event
+    const reloaded = new EventStore(dir);
+    const meta = reloaded.list().find((e) => e.id === id);
+    expect(meta?.code).toMatch(/^[a-z0-9]{6}$/);
+    expect(reloaded.idForCode(meta!.code)).toBe(id);
+  });
 });
 
 describe('EmailQueue', () => {
@@ -512,6 +535,34 @@ describe('HTTP API (app.inject)', () => {
     // The last event cannot be deleted.
     const delLast = await app.inject({ method: 'DELETE', url: `/api/admin/events/${list2[0].id}`, headers: H });
     expect(delLast.statusCode).toBe(400);
+  });
+
+  it('event short URL /e/<code> activates the event and serves the app', async () => {
+    const H = { 'x-admin-code': '0000' };
+    const list = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as {
+      id: string;
+      code: string;
+    }[];
+    const first = list[0];
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events',
+      headers: { ...H, 'Content-Type': 'application/json' },
+      payload: { name: 'Second' },
+    });
+    const second = (created.json() as { event: { id: string } }).event;
+    expect(services.events.activeId()).toBe(second.id); // create activates it
+
+    // Visiting the first event's short URL makes it the active event.
+    const res = await app.inject({ method: 'GET', url: `/e/${first.code}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(services.events.activeId()).toBe(first.id);
+  });
+
+  it('event short URL with an unknown code 404s', async () => {
+    const res = await app.inject({ method: 'GET', url: '/e/zzzzzz' });
+    expect(res.statusCode).toBe(404);
   });
 
   it('lists backgrounds and stickers publicly', async () => {

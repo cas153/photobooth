@@ -173,6 +173,8 @@ export interface EventMeta {
   /** Display name (the event's config title). */
   name: string;
   createdAt: string;
+  /** Unique tinyurl-style short code (6 chars, a-z0-9) for the /e/<code> URL. */
+  code: string;
   /** Stored photos in this event (from its photos index). */
   photoCount: number;
   /** Whether this is the event the booth currently uses. */
