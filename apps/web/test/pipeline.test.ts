@@ -4,6 +4,7 @@ import {
   applyFilter,
   compositeOver,
   coverFitRect,
+  shapeAiMask,
   type FilterId,
   type PixelBuf,
 } from '../src/lib/pipeline';
@@ -173,5 +174,43 @@ describe('coverFitRect', () => {
     expect(r.sy).toBeGreaterThanOrEqual(0);
     expect(r.sx + r.sw).toBeLessThanOrEqual(100.001);
     expect(r.sy + r.sh).toBeLessThanOrEqual(500.001);
+  });
+});
+
+describe('shapeAiMask', () => {
+  const mask = (...alphas: number[]) => {
+    const data = new Uint8ClampedArray(alphas.length * 4);
+    alphas.forEach((a, i) => (data[i * 4 + 3] = a));
+    return data;
+  };
+
+  it('preserves the 0 and 255 endpoints at any settings', () => {
+    const d = mask(0, 255);
+    shapeAiMask(d, 100, 0);
+    expect(d[3]).toBe(0);
+    expect(d[7]).toBe(255);
+  });
+
+  it('strength 0 tightens: low-confidence pixels drop out', () => {
+    const d = mask(64); // uncertain region
+    shapeAiMask(d, 50, 0);
+    // gamma p=3: (64/255)³ ≈ 0.016 → contrast k=2.75 → 0.5 + (0.016−0.5)×2.75 < 0 → 0
+    expect(d[3]).toBe(0);
+  });
+
+  it('strength 100 solidifies: mid-confidence pixels become opaque', () => {
+    const d = mask(128);
+    shapeAiMask(d, 50, 100);
+    // gamma p=⅓: (128/255)^⅓ ≈ 0.79 → contrast k=2.75 → 0.5 + 0.29×2.75 > 1 → 255
+    expect(d[3]).toBe(255);
+  });
+
+  it('sharpness 0 keeps a soft mid-band; sharpness 100 pushes values apart', () => {
+    const soft = mask(96);
+    shapeAiMask(soft, 0, 50); // k = 1 → mask untouched (raw softness kept)
+    const crisp = mask(96);
+    shapeAiMask(crisp, 100, 50); // k = 4.5 → hard contrast
+    expect(crisp[3]).toBeLessThan(soft[3]);
+    expect(soft[3]).toBe(96); // sharpness 0 is a no-op at neutral strength
   });
 });

@@ -360,6 +360,12 @@ body {
   max-height: 100%;
 }
 
+/* Keep browser pan/zoom off the photo canvas so the rotate-knob gesture
+   (and Konva's own touch dragging) never get cancelled by page scrolling. */
+.editor-stage-wrap canvas {
+  touch-action: none;
+}
+
 .editor-toolbar {
   display: flex;
   flex-direction: column;

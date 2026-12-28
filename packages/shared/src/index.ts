@@ -114,6 +114,17 @@ export interface BehaviorConfig {
   brightness: number;
   /** MediaPipe AI segmentation available (requires model load). */
   aiSegmentationEnabled: boolean;
+  /**
+   * AI cutout edge sharpness (0..100, default 50): hardness of the
+   * segmentation-mask edge. Admin-tuned in the look editor; applied to
+   * every AI-cutout photo.
+   */
+  aiEdgeSharpness: number;
+  /**
+   * AI cutout strength (0..100, default 70): how solidly uncertain,
+   * low-confidence mask regions are kept (halo vs. tight cutout).
+   */
+  aiEdgeStrength: number;
   /** Seconds for the countdown before capture. */
   countdownSeconds: number;
 }
@@ -174,6 +185,8 @@ export function defaultConfig(adminCodeHash: string): AppConfig {
       chromaSoftness: 0.15,
       brightness: 0,
       aiSegmentationEnabled: true,
+      aiEdgeSharpness: 50,
+      aiEdgeStrength: 70,
       countdownSeconds: 3,
     },
     camera: {

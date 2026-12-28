@@ -16,6 +16,7 @@ import {
   applyFilter,
   compositeOver,
   coverFitRect,
+  shapeAiMask,
   type FilterId,
   type PixelBuf,
 } from './pipeline';
@@ -32,6 +33,10 @@ export interface ProcessOptions {
   tolerance: number;
   /** 0..1 chroma edge softness (feathered cutouts). Default 0.15. */
   softness?: number;
+  /** 0..100 AI mask edge sharpness (default 50). See shapeAiMask. */
+  aiSharpness?: number;
+  /** 0..100 AI mask strength (default 70). See shapeAiMask. */
+  aiStrength?: number;
   /** Artistic color filter. */
   filter: FilterId;
   /** -100..100; applied to foreground (masked) pixels when a mask exists. */
@@ -136,6 +141,8 @@ export async function computeMask(
   const scaled = scaleMask(mask, raw.width, raw.height);
   const out = new Uint8ClampedArray(n * 4);
   for (let i = 3; i < out.length; i += 4) out[i] = scaled[i]!;
+  // Admin-tuned edge shaping (sharpness/strength) applied to every AI mask.
+  shapeAiMask(out, opts.aiSharpness, opts.aiStrength);
   return out;
 }
 

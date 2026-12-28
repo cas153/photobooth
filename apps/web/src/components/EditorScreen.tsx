@@ -48,6 +48,8 @@ async function getMask(
   keyColor: string,
   tolerance: number,
   softness: number,
+  aiSharpness: number,
+  aiStrength: number,
 ): Promise<Uint8ClampedArray | null> {
   if (mode === 'none') return null;
   let perCanvas = maskCache.get(raw);
@@ -55,7 +57,7 @@ async function getMask(
     perCanvas = new Map();
     maskCache.set(raw, perCanvas);
   }
-  const cacheKey = `${mode}|${keyColor}|${tolerance}|${softness}`;
+  const cacheKey = `${mode}|${keyColor}|${tolerance}|${softness}|${aiSharpness}|${aiStrength}`;
   if (perCanvas.has(cacheKey)) return perCanvas.get(cacheKey) ?? null;
   const mask = await computeMask(raw, {
     mode,
@@ -63,6 +65,8 @@ async function getMask(
     keyColor,
     tolerance,
     softness,
+    aiSharpness,
+    aiStrength,
     filter: 'none',
     brightness: 0,
   });
@@ -72,11 +76,12 @@ async function getMask(
 
 /**
  * Post-capture editor: processed photo on a Konva stage with draggable,
- * pinch-scalable stickers. The selection carries big tap-target controls
- * that follow the sticker's bounding box: a red ✕ (delete) at the top-right
- * and ↺/↻ rotate buttons at the top-left (tap-to-rotate, for laptops where
- * drag-rotating is awkward). Filter chips and background re-pick are in the
- * toolbar; brightness/chroma are global admin settings.
+ * pinch-scalable stickers. The selection shows a visible border (scaled to
+ * the display) plus tap-target controls that follow the sticker's bounding
+ * box: a red ✕ (delete) at the top-right and a drag-to-rotate knob at the
+ * bottom-right (grab and orbit around the sticker). Filter chips and
+ * background re-pick are in the toolbar; brightness/chroma are global admin
+ * settings.
  */
 export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Props) {
   const raw = booth.rawCanvas;
@@ -127,6 +132,8 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
           behavior.chromaKeyColor ?? '#00b140',
           behavior.chromaTolerance ?? 0.35,
           behavior.chromaSoftness ?? 0.15,
+          behavior.aiEdgeSharpness ?? 50,
+          behavior.aiEdgeStrength ?? 70,
         );
         if (cancelled) return;
         setAiUnavailable(booth.mode === 'ai' && mask === null);
@@ -159,6 +166,8 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     behavior.chromaKeyColor,
     behavior.chromaTolerance,
     behavior.chromaSoftness,
+    behavior.aiEdgeSharpness,
+    behavior.aiEdgeStrength,
     behavior.brightness,
   ]);
 
@@ -181,6 +190,9 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
   }, [photo]);
 
   const fitScale = photo && stageSize.w > 0 ? stageSize.w / photo.width : 1;
+  // Inverse display scale: control sizes divided by this render at a constant
+  // on-screen size (borders, ✕, rotate knob) on any screen.
+  const ui = 1 / Math.max(fitScale, 0.0001);
 
   // ---- Sticker images -------------------------------------------------------
   useEffect(() => {
@@ -212,8 +224,12 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     const tr = transformerRef.current;
     if (!tr) return;
     if (selected) {
-      // Konva's findOne('#x') matches by node *name*.
-      const node = tr.findOne(`#${selected.id}`);
+      // Konva selectors: '#' matches node.id(), '.' matches node.name().
+      // The sticker Group sets name={s.id}, so select by NAME (dot) — and
+      // search the STAGE, not the Transformer (findOne only searches the
+      // receiver's descendants; the Transformer has none, which silently
+      // detached the border/handles).
+      const node = stageRef.current?.findOne(`.${selected.id}`);
       tr.nodes(node ? [node] : []);
     } else {
       tr.nodes([]);
@@ -242,6 +258,53 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
   const removeSticker = useCallback((id: string) => {
     setStickers((prev) => prev.filter((s) => s.id !== id));
     setSelectedId((cur) => (cur === id ? null : cur));
+  }, []);
+
+  // ---- Rotate knob: drag-to-rotate gesture ---------------------------------
+  // Window-level pointer tracking (no Konva drag) so the knob's React-driven
+  // corner position never fights the gesture. Incremental angle deltas make
+  // multi-turn orbits safe (atan2 wrapping can't snap the rotation back).
+  // The gesture starts from Konva's stage-coords pointer position (set on
+  // mousedown/touchstart); later moves convert client → stage manually.
+  const gestureCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => gestureCleanup.current?.(), []);
+
+  const startRotateGesture = useCallback((startX: number, startY: number, sticker: StickerItem) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.container().getBoundingClientRect();
+    const sw = stage.width();
+    const sh = stage.height();
+    const toStage = (cx: number, cy: number) => ({
+      x: ((cx - rect.left) / rect.width) * sw,
+      y: ((cy - rect.top) / rect.height) * sh,
+    });
+    const centerX = sticker.x;
+    const centerY = sticker.y;
+    let lastA = Math.atan2(startY - centerY, startX - centerX);
+    let acc = 0;
+    const rot0 = sticker.rotation;
+    const onMove = (ev: PointerEvent) => {
+      const p = toStage(ev.clientX, ev.clientY);
+      const a = Math.atan2(p.y - centerY, p.x - centerX);
+      let d = a - lastA;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      acc += d;
+      lastA = a;
+      const rot = (((rot0 + (acc * 180) / Math.PI) % 360) + 360) % 360;
+      setStickers((prev) => prev.map((s) => (s.id === sticker.id ? { ...s, rotation: rot } : s)));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      gestureCleanup.current = null;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    gestureCleanup.current = onUp;
   }, []);
 
   // ---- Finish: flatten stage → canvas ---------------------------------------
@@ -329,11 +392,14 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                   <>
                     <Transformer
                       ref={transformerRef}
-                      rotateEnabled
-                      anchorSize={18}
+                      rotateEnabled={false}
                       borderStroke={config.theme.accent}
+                      borderStrokeWidth={3 * ui}
+                      anchorSize={16 * ui}
                       anchorStroke={config.theme.accent}
+                      anchorStrokeWidth={2 * ui}
                       anchorFill="#ffffff"
+                      anchorCornerRadius={3 * ui}
                       keepRatio
                       boundBoxFunc={(_old, newBox) => {
                         // Minimum size guard.
@@ -364,58 +430,51 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                     {/* Selection controls follow the sticker's rotation-aware
                         bounding box (AABB of the rotated rect). Sizes are
                         divided by the display fit-scale so on-screen tap
-                        targets stay ~constant (visible ~40px, hit ~54px) on
-                        any screen; finish() hides this group before export. */}
+                        targets stay ~constant on any screen; finish() hides
+                        this group before export. */}
                     {(() => {
-                      const ui = 1 / Math.max(fitScale, 0.0001);
                       const rad = (selected.rotation * Math.PI) / 180;
                       const ac = Math.abs(Math.cos(rad));
                       const as = Math.abs(Math.sin(rad));
                       const halfW = (selected.width * ac + selected.height * as) / 2;
                       const halfH = (selected.width * as + selected.height * ac) / 2;
                       const closeR = 20 * ui;
-                      const rotR = 17 * ui;
+                      const knobR = 19 * ui;
                       const out = 16 * ui; // gap from the bounding-box corner
-                      const gap = 2 * rotR + 6 * ui;
                       const clampX = (v: number, r: number) => Math.max(r + 2, Math.min(photo.width - r - 2, v));
                       const clampY = (v: number, r: number) => Math.max(r + 2, Math.min(photo.height - r - 2, v));
-                      const rowY = clampY(selected.y - halfH - out, closeR);
                       const closeX = clampX(selected.x + halfW + out, closeR);
-                      const rotBX = clampX(selected.x - halfW - out - rotR, rotR); // ↻ (near sticker)
-                      const rotAX = clampX(rotBX - gap, rotR); // ↺
-                      const rotate = (delta: number) =>
-                        setStickers((prev) =>
-                          prev.map((st) =>
-                            st.id === selected.id
-                              ? { ...st, rotation: (((st.rotation + delta) % 360) + 360) % 360 }
-                              : st,
-                          ),
-                        );
+                      const closeY = clampY(selected.y - halfH - out, closeR);
+                      const knobX = clampX(selected.x + halfW + out, knobR);
+                      const knobY = clampY(selected.y + halfH + out, knobR);
                       return (
                         <Group ref={controlsRef}>
-                          <Group x={rotAX} y={rowY} onClick={() => rotate(-15)} onTap={() => rotate(-15)}>
+                          {/* Drag-to-rotate knob — bottom-right corner. Grab it
+                              and orbit around the sticker; rotation follows
+                              the pointer angle (window-level tracking, so the
+                              React-positioned knob never fights the gesture). */}
+                          <Group
+                            x={knobX}
+                            y={knobY}
+                            onMouseDown={() => {
+                              const pp = stageRef.current?.getPointerPosition();
+                              if (pp) startRotateGesture(pp.x, pp.y, selected);
+                            }}
+                            onTouchStart={() => {
+                              const pp = stageRef.current?.getPointerPosition();
+                              if (pp) startRotateGesture(pp.x, pp.y, selected);
+                            }}
+                            onMouseEnter={(e) => {
+                              const c = (e.target as Konva.Node).getStage()?.container();
+                              if (c) c.style.cursor = 'grab';
+                            }}
+                            onMouseLeave={(e) => {
+                              const c = (e.target as Konva.Node).getStage()?.container();
+                              if (c) c.style.cursor = '';
+                            }}
+                          >
                             <Circle
-                              radius={rotR}
-                              fill={config.theme.accent}
-                              stroke="#ffffff"
-                              strokeWidth={3 * ui}
-                              hitStrokeWidth={14 * ui}
-                            />
-                            <Text
-                              text="↺"
-                              fontSize={20 * ui}
-                              fill="#ffffff"
-                              align="center"
-                              width={rotR * 2}
-                              height={rotR * 2}
-                              offsetX={rotR}
-                              offsetY={rotR}
-                              listening={false}
-                            />
-                          </Group>
-                          <Group x={rotBX} y={rowY} onClick={() => rotate(15)} onTap={() => rotate(15)}>
-                            <Circle
-                              radius={rotR}
+                              radius={knobR}
                               fill={config.theme.accent}
                               stroke="#ffffff"
                               strokeWidth={3 * ui}
@@ -423,19 +482,19 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                             />
                             <Text
                               text="↻"
-                              fontSize={20 * ui}
+                              fontSize={22 * ui}
                               fill="#ffffff"
                               align="center"
-                              width={rotR * 2}
-                              height={rotR * 2}
-                              offsetX={rotR}
-                              offsetY={rotR}
+                              width={knobR * 2}
+                              height={knobR * 2}
+                              offsetX={knobR}
+                              offsetY={knobR}
                               listening={false}
                             />
                           </Group>
                           <Group
                             x={closeX}
-                            y={rowY}
+                            y={closeY}
                             onClick={() => removeSticker(selected.id)}
                             onTap={() => removeSticker(selected.id)}
                           >

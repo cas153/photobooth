@@ -168,3 +168,31 @@ export function coverFitRect(
   const sh = dstH / scale;
   return { sx: (srcW - sw) / 2, sy: (srcH - sh) / 2, sw, sh };
 }
+
+/**
+ * Shape an AI segmentation mask in place (alpha channel, 0..255 per pixel).
+ * Both curves are endpoint-preserving: fully transparent stays transparent,
+ * fully opaque stays opaque, at any settings.
+ *
+ * - `strength` (0..100) is a gamma around the 0/1 endpoints: low values push
+ *   uncertain, low-confidence pixels toward "cut" (tight cutout, no halo);
+ *   high values lift them toward "keep" (solid cutout, keeps soft hair/motion).
+ *   50 = neutral (raw mask).
+ * - `sharpness` (0..100) is contrast around the 50% midpoint: 0 leaves the
+ *   mask's own (soft) transition untouched; high values make the edge crisp.
+ *
+ * Both are admin-tuned in the look editor and applied to every AI-cutout
+ * photo (and previewed live there).
+ */
+export function shapeAiMask(data: Uint8ClampedArray, sharpness = 50, strength = 70): void {
+  const s = Math.min(100, Math.max(0, strength)) / 100;
+  const h = Math.min(100, Math.max(0, sharpness)) / 100;
+  const p = Math.pow(3, 1 - 2 * s); // strength 0 → 3 (tight), 50 → 1, 100 → ⅓ (solid)
+  const k = 1 + h * 3.5; // sharpness 0 → 1 (raw), 50 → 2.75, 100 → 4.5 (crisp)
+  for (let i = 3; i < data.length; i += 4) {
+    const a = data[i] / 255;
+    const g = Math.pow(a, p); // strength: gamma (endpoints preserved)
+    const v = 0.5 + (g - 0.5) * k; // sharpness: contrast (endpoints preserved, k ≥ 1)
+    data[i] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+  }
+}

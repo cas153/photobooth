@@ -31,6 +31,8 @@ describe('ConfigStore', () => {
     // Look settings default (admin visual editor controls these globally).
     expect(cfg.behavior.brightness).toBe(0);
     expect(cfg.behavior.chromaSoftness).toBe(0.15);
+    expect(cfg.behavior.aiEdgeSharpness).toBe(50);
+    expect(cfg.behavior.aiEdgeStrength).toBe(70);
   });
 
   it('migrates configs written before the look settings existed', () => {
@@ -44,6 +46,8 @@ describe('ConfigStore', () => {
     expect(store.get().behavior.brightness).toBe(0); // filled from defaults
     expect(store.get().behavior.chromaSoftness).toBe(0.15);
     expect(store.get().behavior.chromaTolerance).toBe(0.4); // kept from file
+    expect(store.get().behavior.aiEdgeSharpness).toBe(50); // filled from defaults
+    expect(store.get().behavior.aiEdgeStrength).toBe(70);
   });
 
   it('persists and reloads across instances', () => {

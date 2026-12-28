@@ -19,6 +19,8 @@ interface LookDraft {
   chromaKeyColor: string;
   chromaTolerance: number;
   chromaSoftness: number;
+  aiEdgeSharpness: number;
+  aiEdgeStrength: number;
 }
 
 interface Props {
@@ -32,11 +34,14 @@ interface Props {
 
 const PREVIEW_MAX = 640; // long-edge cap for the live preview (keeps tablets fast)
 const FRAME_INTERVAL_MS = 33; // ~30fps cap; rendering is serialized anyway
+const AI_FRAME_INTERVAL_MS = 500; // segmentation is heavy — ~2fps while tuning AI edges
 const DEFAULTS: LookDraft = {
   brightness: 0,
   chromaKeyColor: '#00b140',
   chromaTolerance: 0.35,
   chromaSoftness: 0.15,
+  aiEdgeSharpness: 50,
+  aiEdgeStrength: 70,
 };
 
 /** Sample subject: a person on a chroma-green backdrop, drawn at runtime. */
@@ -124,6 +129,8 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     chromaKeyColor: behavior.chromaKeyColor ?? DEFAULTS.chromaKeyColor,
     chromaTolerance: behavior.chromaTolerance ?? DEFAULTS.chromaTolerance,
     chromaSoftness: behavior.chromaSoftness ?? DEFAULTS.chromaSoftness,
+    aiEdgeSharpness: behavior.aiEdgeSharpness ?? DEFAULTS.aiEdgeSharpness,
+    aiEdgeStrength: behavior.aiEdgeStrength ?? DEFAULTS.aiEdgeStrength,
   });
   const [previewBgId, setPreviewBgId] = useState('none');
   const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
@@ -131,6 +138,12 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   const [camError, setCamError] = useState<string | null>(null);
   const [camLabel, setCamLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Which mask tier the preview (and its sliders) target. Preview-only —
+  // guests' mode still comes from the session defaults / their chip.
+  const [previewMode, setPreviewMode] = useState<'chroma' | 'ai'>('chroma');
+  // Set when the AI segmenter fails once: stop retrying every frame (each
+  // attempt re-downloads the model) and show the raw feed + a Retry button.
+  const [aiFailed, setAiFailed] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -149,6 +162,10 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   bgImageRef.current = bgImage;
   const mirrorRef = useRef(camera.mirror);
   mirrorRef.current = camera.mirror;
+  const previewModeRef = useRef(previewMode);
+  previewModeRef.current = previewMode;
+  const aiFailedRef = useRef(aiFailed);
+  aiFailedRef.current = aiFailed;
 
   // Pick a sensible default preview background once the catalog arrives.
   useEffect(() => {
@@ -223,6 +240,9 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     if (camState !== 'live') return;
     let timer = 0;
     let rendering = false;
+    // AI segmentation is ~50-100× slower than chroma keying; throttle the
+    // loop while previewing it so the UI stays responsive.
+    const interval = previewMode === 'ai' ? AI_FRAME_INTERVAL_MS : FRAME_INTERVAL_MS;
     const tick = () => {
       timer = window.setTimeout(() => {
         if (!rendering) {
@@ -232,21 +252,22 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
           });
         }
         tick();
-      }, FRAME_INTERVAL_MS);
+      }, interval);
     };
     tick();
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camState]);
+  }, [camState, previewMode]);
 
   // ---- Sample fallback: re-render on control changes when no live camera ----
   // NOTE: deliberately not rAF-gated — the loop above handles live mode; this
   // path must also work in hidden tabs (control changes still redraw once).
+  // aiFailed is a dep so "Retry AI" (and the failure itself) redraw the sample.
   useEffect(() => {
     if (camState === 'live') return;
     void renderSource(getSampleCanvas());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camState, draft, bgImage]);
+  }, [camState, draft, bgImage, previewMode, aiFailed]);
 
   /** Grab the current camera frame (mirror-aware, downscaled) into scratch. */
   async function renderLiveFrame(): Promise<void> {
@@ -289,17 +310,31 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     ctx.drawImage(source, 0, 0);
     try {
       const d = draftRef.current;
+      // AI mode: once the segmenter has failed, stop retrying every frame
+      // (each attempt re-downloads the model) — show the raw feed instead;
+      // the admin can retry via the note's button or by re-picking the mode.
+      const mode = aiFailedRef.current ? ('none' as const) : previewModeRef.current;
       const opts = {
-        mode: 'chroma' as const,
+        mode,
         background: bgImageRef.current,
         keyColor: d.chromaKeyColor,
         tolerance: d.chromaTolerance,
         softness: d.chromaSoftness,
+        aiSharpness: d.aiEdgeSharpness,
+        aiStrength: d.aiEdgeStrength,
         filter: 'none' as const,
         brightness: d.brightness,
       };
       const mask = await computeMask(source, opts);
       if (token !== renderToken.current) return; // superseded by a newer frame
+      if (mode === 'ai' && !mask) {
+        if (!aiFailedRef.current) setAiFailed(true);
+        const raw = composePhoto(source, null, { ...opts, mode: 'none' });
+        if (token !== renderToken.current) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(raw, 0, 0);
+        return;
+      }
       const out = composePhoto(source, mask, opts);
       if (token !== renderToken.current) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -321,6 +356,8 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
         chromaKeyColor: draft.chromaKeyColor,
         chromaTolerance: draft.chromaTolerance,
         chromaSoftness: draft.chromaSoftness,
+        aiEdgeSharpness: draft.aiEdgeSharpness,
+        aiEdgeStrength: draft.aiEdgeStrength,
       });
     }, 350);
     return () => window.clearTimeout(t);
@@ -328,11 +365,17 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
 
   const set = (patch: Partial<LookDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reset = () => setDraft({ ...DEFAULTS });
+  const switchMode = (m: 'chroma' | 'ai') => {
+    setPreviewMode(m);
+    setAiFailed(false); // give the segmenter another chance on switch
+  };
   const isDirty =
     draft.brightness !== DEFAULTS.brightness ||
     draft.chromaKeyColor.toLowerCase() !== DEFAULTS.chromaKeyColor ||
     draft.chromaTolerance !== DEFAULTS.chromaTolerance ||
-    draft.chromaSoftness !== DEFAULTS.chromaSoftness;
+    draft.chromaSoftness !== DEFAULTS.chromaSoftness ||
+    draft.aiEdgeSharpness !== DEFAULTS.aiEdgeSharpness ||
+    draft.aiEdgeStrength !== DEFAULTS.aiEdgeStrength;
 
   return (
     <div className="look-editor">
@@ -373,9 +416,43 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
             </button>
           </div>
         )}
+        {previewMode === 'ai' && aiFailed && (
+          <div className="look-cam-error">
+            <span className="small">
+              AI model couldn't load here — preview shows the raw feed. Settings still
+              save and apply to photos once the model is available.
+            </span>
+            <button className="btn btn-ghost" onClick={() => setAiFailed(false)}>
+              Retry AI
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="look-controls">
+        <div className="admin-field">
+          <label>Preview mask</label>
+          <div className="chip-row">
+            <button
+              className={`chip${previewMode === 'chroma' ? ' active' : ''}`}
+              onClick={() => switchMode('chroma')}
+            >
+              Chroma key
+            </button>
+            <button
+              className={`chip${previewMode === 'ai' ? ' active' : ''}`}
+              onClick={() => switchMode('ai')}
+            >
+              AI cutout
+            </button>
+          </div>
+          <p className="small">
+            {previewMode === 'ai'
+              ? 'Tuning the MediaPipe person segmentation behind AI-cutout photos.'
+              : 'Tuning the color keying behind green-screen photos.'}
+          </p>
+        </div>
+
         <div className="admin-field">
           <label htmlFor="look-brightness">
             Foreground brightness: {draft.brightness > 0 ? `+${draft.brightness}` : draft.brightness}
@@ -391,45 +468,81 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
           />
         </div>
 
-        <div className="admin-field">
-          <label htmlFor="look-keycolor">Chroma key color</label>
-          <input
-            id="look-keycolor"
-            type="color"
-            value={draft.chromaKeyColor}
-            onChange={(e) => set({ chromaKeyColor: e.target.value })}
-          />
-        </div>
+        {previewMode === 'chroma' ? (
+          <>
+            <div className="admin-field">
+              <label htmlFor="look-keycolor">Chroma key color</label>
+              <input
+                id="look-keycolor"
+                type="color"
+                value={draft.chromaKeyColor}
+                onChange={(e) => set({ chromaKeyColor: e.target.value })}
+              />
+            </div>
 
-        <div className="admin-field">
-          <label htmlFor="look-tolerance">
-            Key tolerance: {draft.chromaTolerance.toFixed(2)}
-          </label>
-          <input
-            id="look-tolerance"
-            type="range"
-            min={0.05}
-            max={0.9}
-            step={0.05}
-            value={draft.chromaTolerance}
-            onChange={(e) => set({ chromaTolerance: Number(e.target.value) })}
-          />
-        </div>
+            <div className="admin-field">
+              <label htmlFor="look-tolerance">
+                Key tolerance: {draft.chromaTolerance.toFixed(2)}
+              </label>
+              <input
+                id="look-tolerance"
+                type="range"
+                min={0.05}
+                max={0.9}
+                step={0.05}
+                value={draft.chromaTolerance}
+                onChange={(e) => set({ chromaTolerance: Number(e.target.value) })}
+              />
+            </div>
 
-        <div className="admin-field">
-          <label htmlFor="look-softness">
-            Edge softness: {draft.chromaSoftness.toFixed(2)}
-          </label>
-          <input
-            id="look-softness"
-            type="range"
-            min={0}
-            max={0.5}
-            step={0.05}
-            value={draft.chromaSoftness}
-            onChange={(e) => set({ chromaSoftness: Number(e.target.value) })}
-          />
-        </div>
+            <div className="admin-field">
+              <label htmlFor="look-softness">
+                Edge softness: {draft.chromaSoftness.toFixed(2)}
+              </label>
+              <input
+                id="look-softness"
+                type="range"
+                min={0}
+                max={0.5}
+                step={0.05}
+                value={draft.chromaSoftness}
+                onChange={(e) => set({ chromaSoftness: Number(e.target.value) })}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="admin-field">
+              <label htmlFor="look-aisharp">
+                Border sharpness: {draft.aiEdgeSharpness}
+              </label>
+              <input
+                id="look-aisharp"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={draft.aiEdgeSharpness}
+                onChange={(e) => set({ aiEdgeSharpness: Number(e.target.value) })}
+              />
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="look-aistrength">
+                Cutout strength: {draft.aiEdgeStrength}
+              </label>
+              <input
+                id="look-aistrength"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={draft.aiEdgeStrength}
+                onChange={(e) => set({ aiEdgeStrength: Number(e.target.value) })}
+              />
+            </div>
+          </>
+        )}
 
         <div className="admin-field">
           <label htmlFor="look-bg">Preview over</label>

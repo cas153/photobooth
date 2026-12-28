@@ -135,6 +135,8 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       keyColor: behavior.chromaKeyColor ?? '#00b140',
       tolerance: behavior.chromaTolerance ?? 0.35,
       softness: behavior.chromaSoftness ?? 0.15,
+      aiSharpness: behavior.aiEdgeSharpness ?? 50,
+      aiStrength: behavior.aiEdgeStrength ?? 70,
       filter: 'none' as const,
       brightness: behavior.brightness ?? 0,
     });
