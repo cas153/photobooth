@@ -4,7 +4,7 @@ import { buildApp } from './app.js';
 
 // Load `.env` (if present) BEFORE reading any process.env values below.
 // Shell/Docker-provided variables always win — loadEnvFile never overrides.
-loadEnvFile();
+const loadedEnv = loadEnvFile();
 
 // Paths resolve against the repo root, not the launch cwd, so `npm start`,
 // workspace dev scripts, and Docker all agree on where data lives.
@@ -33,7 +33,19 @@ async function main(): Promise<void> {
   });
 
   await app.listen({ port: PORT, host: '0.0.0.0' });
-  app.log.info(`Photobooth server listening on http://0.0.0.0:${PORT} (data: ${DATA_DIR})`);
+  // NOTE: console.log, not app.log — the app runs with Fastify's logger
+  // disabled, so app.log.* would be a silent no-op.
+  console.log(`Photobooth server listening on http://0.0.0.0:${PORT} (data: ${DATA_DIR})`);
+  if (loadedEnv) console.log(`Environment loaded from ${loadedEnv}`);
+  // Startup summary of env-provided integration config (secrets masked) —
+  // makes "is my .env being picked up?" answerable from the log alone.
+  const env = process.env;
+  console.log(
+    `Integrations — Immich base URL: ${env.IMMICH_BASE_URL || '(unset — admin page)'} · ` +
+      `album: ${env.IMMICH_ALBUM_ID || '(unset)'} · api key: ${env.IMMICH_API_KEY ? 'set' : 'unset'} · ` +
+      `enabled(env): ${env.IMMICH_ENABLED ?? '(admin page)'} | ` +
+      `SMTP: ${env.SMTP_HOST ? `${env.SMTP_HOST}:${env.SMTP_PORT || 587}` : 'unset (emails queue locally)'}`,
+  );
 }
 
 main().catch((err) => {
