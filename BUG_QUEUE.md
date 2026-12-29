@@ -24,6 +24,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-015 | done | P2 | 2026-12-29 | Tabbed admin settings layout |
 | BUG-016 | done | P2 | 2026-12-29 | Photo Templates tab and active Sticker Packs |
 | BUG-017 | done | P2 | 2026-12-29 | Attract theme colors and labels |
+| BUG-018 | done | P2 | 2026-12-29 | Sticker drag selects background instead of sticker |
 
 ## Entry template
 
@@ -493,4 +494,18 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the color mapping and labels; verification gates pass.
 - **Resolution:** Added a `text` field to the shared `ThemeConfig` (default `#f8fafc`) and wired the three colors into the attract theme: `primary` = Button Color (tap-hint background), `accent` = Highlight Color (tap-hint border and phone-QR button border), and `text` = Text Color (attract title, tap hint, and phone-QR button text). Renamed the admin labels to **Button Color**, **Text Color**, and **Highlight Color** in a three-column color grid. The attract preview now applies the draft colors live, and the saved attract screen applies them via the config props; `App.tsx` also re-applies `--primary`, `--accent`, and `--theme-text` whenever config changes. Updated tests, README, and requirements.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 137 passed (server 54, web 83); `npm run build` — exit 0. Browser check on a scratch admin: labels are Button Color / Text Color / Highlight Color; changing the inputs live-updated the attract preview to text `rgb(171, 205, 239)`, button `rgb(18, 52, 86)`, and highlight border `rgb(101, 67, 33)`. Blurring Text Color persisted `theme.primary=#123456`, `theme.text=#abcdef`, `theme.accent=#654321`; reloading the guest attract screen showed the same colors and root CSS variables.
+
+### BUG-018 — Sticker drag selects background instead of sticker
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "There is a bug dragging stickers placed on the captured photo in my web browser. It is selecting the background image instead of the sticker which makes it very difficult to resize or rotate."
+- **Repro / context:** On the photo editor screen, clicking/dragging a placed sticker selects the background image instead of the sticker, so the resize/rotate transformer targets the background.
+- **Acceptance criteria:**
+  - Clicking a sticker selects that sticker, not the background image.
+  - Dragging a sticker moves the sticker; the transformer attaches to the sticker for resize/rotate.
+  - Background image does not intercept sticker hits; clicking outside stickers deselects.
+  - Tests cover sticker hit areas; verification gates pass.
+- **Resolution:** Konva hit-tests `Image` nodes against the PNG alpha channel, so clicks on transparent pixels of a sticker fell through to the captured photo beneath and never reached the sticker Group. Fixed by (1) making the captured-photo `KonvaImage` `listening={false}` so it cannot intercept sticker clicks, and (2) adding a transparent `Rect` hit area covering each sticker's full bounding box inside the sticker `Group`. The photo click now falls through to the Stage and deselects; clicks anywhere inside a sticker (opaque or transparent) hit the sticker and drive the Transformer/drag. Added `editor-stickers.test.ts` covering the non-listening photo and full-box transparent hit rect.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 138 passed (server 54, web 84); `npm run build` — exit 0. Browser check in the demo editor: the photo `Image` reports `listening=false`; each sticker `Group` has an `Image` plus a transparent `Rect` hit area; clicking the background deselects the Transformer; clicking the transparent center of the Balloons sticker re-selects it (`Transformer.nodes()` contains the sticker Group).
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Stage, Layer, Image as KonvaImage, Group, Circle, Text, Transformer } from 'react-konva';
+import { Stage, Layer, Image as KonvaImage, Group, Circle, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { BackgroundItem, PublicConfig, StickerPack } from '@photobooth/shared';
 import type { BoothState } from '../App';
@@ -367,7 +367,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
               }}
             >
               <Layer>
-                <KonvaImage image={photo} width={photo.width} height={photo.height} />
+                <KonvaImage image={photo} width={photo.width} height={photo.height} listening={false} />
                 {stickers.map((s) => {
                   const img = stickerImages.get(s.url);
                   return (
@@ -392,6 +392,17 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                           offsetY={s.height / 2}
                         />
                       )}
+                      {/* Transparent hit area so clicks anywhere in the sticker's
+                          bounding box select/drag it, even where the PNG is transparent
+                          (Konva's Image hit-test follows the alpha channel and would
+                          otherwise fall through to the photo/background beneath). */}
+                      <Rect
+                        width={s.width}
+                        height={s.height}
+                        offsetX={s.width / 2}
+                        offsetY={s.height / 2}
+                        fill="transparent"
+                      />
                     </Group>
                   );
                 })}
