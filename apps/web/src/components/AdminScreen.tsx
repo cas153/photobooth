@@ -134,7 +134,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       const res = await api.adminActivateEvent(code, id);
       setDraft(res.config);
       onConfigChanged(res.config);
-      await refreshData(); // photos/queue/immich belong to the new active event
+      await refreshData(); // photos/queue/immich belong to the newly selected event
       flashSave('ok', 'Switched event ✓');
     } catch (err) {
       flashSave('err', err instanceof Error ? err.message : 'Switch failed');
@@ -263,7 +263,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         <h2>Events</h2>
         <p className="small">
           Each event keeps its own appearance, behaviour and photo library. The
-          active event is what the booth uses right now.
+          active event is the one selected in this browser right now.
         </p>
         <ul className="event-list">
           {events.map((ev) => (

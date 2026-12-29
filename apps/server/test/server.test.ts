@@ -74,7 +74,9 @@ describe('EventStore', () => {
     expect(list).toHaveLength(1);
     expect(list[0].active).toBe(true);
     expect(list[0].name).toBe('Photobooth'); // default title
-    expect(events.activeId()).toBe(list[0].id);
+    expect(events.defaultId()).toBe(list[0].id);
+    expect(events.has(list[0].id)).toBe(true);
+    expect(events.has('nope')).toBe(false);
     expect(existsSync(join(dir, 'state.json'))).toBe(true);
     expect(existsSync(join(events.eventDir(list[0].id), 'config.json'))).toBe(true);
     expect(events.adminCodeHash()).toBe(hashAdminCode('0000'));
@@ -92,7 +94,7 @@ describe('EventStore', () => {
     const ev = events.list()[0];
     expect(ev.name).toBe('Legacy Party');
     expect(ev.photoCount).toBe(2);
-    expect(events.activeId()).toBe(ev.id);
+    expect(events.defaultId()).toBe(ev.id);
     // Admin code moved to state.json; the legacy files are gone.
     expect(events.adminCodeHash()).toBe(hashAdminCode('9999'));
     expect(existsSync(join(dir, 'config.json'))).toBe(false);
@@ -104,29 +106,32 @@ describe('EventStore', () => {
     expect(cfg.adminCodeHash).toBeUndefined();
   });
 
-  it('create inherits the active config, renames, and activates', () => {
+  it('create inherits the default config, renames, and leaves the server default unchanged', () => {
     const events = new EventStore(dir, '0000');
     const first = events.list()[0];
     new ConfigStore(events.eventDir(first.id)).update({ title: 'First Event' });
     const created = events.create('Second Event');
     expect(created.name).toBe('Second Event');
-    expect(created.active).toBe(true);
-    expect(events.activeId()).toBe(created.id);
+    expect(created.active).toBe(true); // active for the requesting user
+    expect(events.defaultId()).toBe(first.id); // server-wide default unchanged
     expect(events.count()).toBe(2);
+    expect(events.has(created.id)).toBe(true);
+    expect(events.has('nope')).toBe(false);
     const cfg = new ConfigStore(events.eventDir(created.id)).get();
     expect(cfg.title).toBe('Second Event');
     expect(events.list().map((e) => e.name).sort()).toEqual(['First Event', 'Second Event']);
+    expect(events.list(first.id).find((e) => e.id === first.id)!.active).toBe(true);
+    expect(events.list(first.id).find((e) => e.id === created.id)!.active).toBe(false);
+    expect(events.list(created.id).find((e) => e.id === created.id)!.active).toBe(true);
   });
 
-  it('activate switches; remove deletes but always keeps one event', () => {
+  it('remove deletes but always keeps one event; deleting the default falls back', () => {
     const events = new EventStore(dir, '0000');
     const a = events.list()[0];
-    const b = events.create('B').id; // B is active now
-    expect(events.activate(a.id)).toBe(true);
-    expect(events.activeId()).toBe(a.id);
-    expect(events.activate('nonexistent')).toBe(false);
-    expect(events.remove(a.id)).toBe(true); // A was active → falls back to B
-    expect(events.activeId()).toBe(b);
+    const b = events.create('B').id;
+    expect(events.defaultId()).toBe(a.id); // create does not change the server default
+    expect(events.remove(a.id)).toBe(true); // A was the default → falls back to B
+    expect(events.defaultId()).toBe(b);
     expect(events.count()).toBe(1);
     expect(events.remove(b)).toBe(false); // last event cannot be deleted
     expect(events.count()).toBe(1);
@@ -352,6 +357,14 @@ describe('HTTP API (app.inject)', () => {
     await app.close();
   });
 
+  function eventCookie(res: { headers: Record<string, string | string[] | undefined> }): string {
+    const raw = res.headers['set-cookie'];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    const match = value?.match(/pb_event=([^;]+)/);
+    if (!match) throw new Error('missing pb_event cookie');
+    return `pb_event=${match[1]}`;
+  }
+
   it('health + public config never leak the admin hash', async () => {
     const health = await app.inject({ method: 'GET', url: '/api/health' });
     expect(health.statusCode).toBe(200);
@@ -476,7 +489,7 @@ describe('HTTP API (app.inject)', () => {
     expect(ok.json().theme.primary).toBe('#ff0000');
     // persisted to the ACTIVE event's config.json
     expect(basename(services.config.path())).toBe('config.json');
-    const reloaded = new ConfigStore(services.events.eventDir(services.events.activeId()));
+    const reloaded = new ConfigStore(services.events.eventDir(services.events.defaultId()));
     expect(reloaded.get().title).toBe('New Title');
   });
 
@@ -506,6 +519,8 @@ describe('HTTP API (app.inject)', () => {
     const list0 = await app.inject({ method: 'GET', url: '/api/admin/events', headers: H });
     expect(list0.statusCode).toBe(200);
     expect(list0.json() as Ev[]).toHaveLength(1);
+    const first = (list0.json() as Ev[])[0];
+    expect(first.active).toBe(true);
 
     const created = await app.inject({
       method: 'POST',
@@ -516,20 +531,58 @@ describe('HTTP API (app.inject)', () => {
     expect(created.statusCode).toBe(201);
     const createdBody = created.json() as { event: Ev; config: { title: string } };
     expect(createdBody.event.name).toBe('Wedding');
-    expect(createdBody.config.title).toBe('Wedding'); // new event is active; its config is returned
+    expect(createdBody.event.active).toBe(true); // active for the creator
+    expect(createdBody.config.title).toBe('Wedding');
+    const weddingCookie = eventCookie(created);
+    // Create does not change the server-wide default event.
+    expect(services.events.defaultId()).toBe(first.id);
 
-    const list1 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
-    expect(list1).toHaveLength(2);
-    const wedding = list1.find((e) => e.name === 'Wedding')!;
-    expect(wedding.active).toBe(true);
+    // The creator's list marks Wedding active; a fresh user still sees the default.
+    const listWithCookie = (await app.inject({
+      method: 'GET',
+      url: '/api/admin/events',
+      headers: { ...H, Cookie: weddingCookie },
+    })).json() as Ev[];
+    expect(listWithCookie.find((e) => e.id === createdBody.event.id)!.active).toBe(true);
+    expect(listWithCookie.find((e) => e.id === first.id)!.active).toBe(false);
 
-    const first = list1.find((e) => e.name !== 'Wedding')!;
-    const act = await app.inject({ method: 'POST', url: `/api/admin/events/${first.id}/activate`, headers: H });
+    const listFresh = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
+    expect(listFresh.find((e) => e.id === first.id)!.active).toBe(true);
+    expect(listFresh.find((e) => e.id === createdBody.event.id)!.active).toBe(false);
+
+    // Activating the first event sets the admin's cookie, not the server default.
+    const act = await app.inject({
+      method: 'POST',
+      url: `/api/admin/events/${first.id}/activate`,
+      headers: { ...H, Cookie: weddingCookie },
+    });
     expect(act.statusCode).toBe(200);
     expect((act.json() as { config: { title: string } }).config.title).not.toBe('Wedding');
+    expect(services.events.defaultId()).toBe(first.id);
+    const firstCookie = eventCookie(act);
 
-    const del = await app.inject({ method: 'DELETE', url: `/api/admin/events/${wedding.id}`, headers: H });
+    // A fresh user's config still comes from the default event; the admin's
+    // config comes from the event they switched to.
+    const freshConfig = await app.inject({ method: 'GET', url: '/api/config' });
+    expect(freshConfig.json().title).toBe(first.name);
+    const adminConfig = await app.inject({
+      method: 'GET',
+      url: '/api/config',
+      headers: { Cookie: firstCookie },
+    });
+    expect(adminConfig.json().title).toBe(first.name);
+
+    // Delete the non-default Wedding event while the admin is on it.
+    const del = await app.inject({
+      method: 'DELETE',
+      url: `/api/admin/events/${createdBody.event.id}`,
+      headers: { ...H, Cookie: weddingCookie },
+    });
     expect(del.statusCode).toBe(200);
+    expect(services.events.defaultId()).toBe(first.id);
+    const delBody = del.json() as { activeId: string; config?: { title: string } };
+    expect(delBody.activeId).toBe(first.id); // Wedding was the admin's active event
+    expect(delBody.config?.title).toBe(first.name);
     const list2 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
     expect(list2).toHaveLength(1);
 
@@ -538,7 +591,64 @@ describe('HTTP API (app.inject)', () => {
     expect(delLast.statusCode).toBe(400);
   });
 
-  it('event short URL /e/<code> activates the event and serves the app', async () => {
+  it('event short URL /e/<code> selects the event for that user without changing the server default', async () => {
+    const H = { 'x-admin-code': '0000' };
+    const list = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as {
+      id: string;
+      code: string;
+      name: string;
+    }[];
+    const first = list[0];
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events',
+      headers: { ...H, 'Content-Type': 'application/json' },
+      payload: { name: 'Second' },
+    });
+    const second = (created.json() as { event: { id: string; code: string } }).event;
+    // Create does not change the server-wide default.
+    expect(services.events.defaultId()).toBe(first.id);
+
+    // Visiting the second event's short URL selects it for this user only.
+    const res = await app.inject({ method: 'GET', url: `/e/${second.code}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(eventCookie(res)).toBe(`pb_event=${second.id}`);
+    expect(services.events.defaultId()).toBe(first.id);
+
+    // A fresh user (no cookie) still gets the default event's config.
+    const fresh = await app.inject({ method: 'GET', url: '/api/config' });
+    expect(fresh.json().title).toBe(first.name);
+    // The user who visited the short URL gets the second event's config.
+    const selected = await app.inject({
+      method: 'GET',
+      url: '/api/config',
+      headers: { Cookie: eventCookie(res) },
+    });
+    expect(selected.json().title).toBe('Second');
+
+    // Admin switching also only changes the admin's cookie, not the default.
+    const adminSwitch = await app.inject({
+      method: 'POST',
+      url: `/api/admin/events/${second.id}/activate`,
+      headers: { ...H, Cookie: eventCookie(res) },
+    });
+    expect(adminSwitch.statusCode).toBe(200);
+    expect(eventCookie(adminSwitch)).toBe(`pb_event=${second.id}`);
+    expect(services.events.defaultId()).toBe(first.id);
+    const freshAfterSwitch = await app.inject({ method: 'GET', url: '/api/config' });
+    expect(freshAfterSwitch.json().title).toBe(first.name);
+
+    // An unknown/removed event cookie falls back to the default.
+    const unknown = await app.inject({
+      method: 'GET',
+      url: '/api/config',
+      headers: { Cookie: 'pb_event=does-not-exist' },
+    });
+    expect(unknown.json().title).toBe(first.name);
+  });
+
+  it('per-user event selection isolates photo libraries and static photo files', async () => {
     const H = { 'x-admin-code': '0000' };
     const list = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as {
       id: string;
@@ -551,14 +661,65 @@ describe('HTTP API (app.inject)', () => {
       headers: { ...H, 'Content-Type': 'application/json' },
       payload: { name: 'Second' },
     });
-    const second = (created.json() as { event: { id: string } }).event;
-    expect(services.events.activeId()).toBe(second.id); // create activates it
+    const second = (created.json() as { event: { id: string; code: string } }).event;
+    const firstCookie = `pb_event=${first.id}`;
+    const secondCookie = `pb_event=${second.id}`;
 
-    // Visiting the first event's short URL makes it the active event.
-    const res = await app.inject({ method: 'GET', url: `/e/${first.code}` });
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['content-type']).toContain('text/html');
-    expect(services.events.activeId()).toBe(first.id);
+    const upFirst = await app.inject({
+      method: 'POST',
+      url: '/api/photos?sessionId=s&seq=0',
+      headers: { 'content-type': 'image/jpeg', Cookie: firstCookie },
+      payload: Buffer.from('first-event-photo'),
+    });
+    expect(upFirst.statusCode).toBe(201);
+    const upSecond = await app.inject({
+      method: 'POST',
+      url: '/api/photos?sessionId=s&seq=0',
+      headers: { 'content-type': 'image/jpeg', Cookie: secondCookie },
+      payload: Buffer.from('second-event-photo'),
+    });
+    expect(upSecond.statusCode).toBe(201);
+
+    // Each event's admin photo list only contains its own upload.
+    const firstPhotos = (await app.inject({
+      method: 'GET',
+      url: '/api/admin/photos',
+      headers: { ...H, Cookie: firstCookie },
+    })).json() as { id: string }[];
+    expect(firstPhotos).toHaveLength(1);
+    expect(firstPhotos[0].id).toBe(upFirst.json().photo.id);
+    const secondPhotos = (await app.inject({
+      method: 'GET',
+      url: '/api/admin/photos',
+      headers: { ...H, Cookie: secondCookie },
+    })).json() as { id: string }[];
+    expect(secondPhotos).toHaveLength(1);
+    expect(secondPhotos[0].id).toBe(upSecond.json().photo.id);
+
+    // Static /photos/:file resolves from the user's event directory.
+    const firstFile = upFirst.json().photo.file.split('/').pop()!;
+    const secondFile = upSecond.json().photo.file.split('/').pop()!;
+    const firstRes = await app.inject({
+      method: 'GET',
+      url: `/photos/${firstFile}`,
+      headers: { Cookie: firstCookie },
+    });
+    expect(firstRes.statusCode).toBe(200);
+    expect(firstRes.body).toBe('first-event-photo');
+    const secondRes = await app.inject({
+      method: 'GET',
+      url: `/photos/${secondFile}`,
+      headers: { Cookie: secondCookie },
+    });
+    expect(secondRes.statusCode).toBe(200);
+    expect(secondRes.body).toBe('second-event-photo');
+    // A user on the first event cannot fetch the second event's file.
+    const cross = await app.inject({
+      method: 'GET',
+      url: `/photos/${secondFile}`,
+      headers: { Cookie: firstCookie },
+    });
+    expect(cross.statusCode).toBe(404);
   });
 
   it('event short URL with an unknown code 404s', async () => {

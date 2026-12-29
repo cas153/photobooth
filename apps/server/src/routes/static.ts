@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
+import { eventIdFromRequest } from '../lib/request-event.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
 export interface StaticRouteDeps {
@@ -13,8 +14,8 @@ export interface StaticRouteDeps {
 
 /**
  * Static content mounts: backgrounds/, stickers/, the built SPA shell, and
- * per-request photo files from the ACTIVE event's directory (a static mount
- * can't follow event switches, so /photos/:file resolves per request).
+ * per-request photo files from the user-selected event's directory (a static
+ * mount can't follow event switches, so /photos/:file resolves per request).
  */
 export function registerStaticRoutes(app: FastifyInstance, deps: StaticRouteDeps): void {
   const { runtime, backgroundsDir, stickersDir, webDistDir } = deps;
@@ -45,7 +46,7 @@ export function registerStaticRoutes(app: FastifyInstance, deps: StaticRouteDeps
     if (!/^[\w.-]+$/.test(file) || file.includes('..')) {
       return reply.code(400).send({ error: 'invalid file name' });
     }
-    const filePath = join(runtime.current.photos.directory(), file);
+    const filePath = join(runtime.forEvent(eventIdFromRequest(req)).photos.directory(), file);
     if (!existsSync(filePath)) return reply.code(404).send({ error: 'photo not found' });
     const type = file.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
     return reply.type(type).header('Cache-Control', 'no-cache').send(readFileSync(filePath));

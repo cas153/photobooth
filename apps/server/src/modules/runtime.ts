@@ -13,7 +13,7 @@ export interface RuntimeOptions {
   env?: NodeJS.ProcessEnv;
 }
 
-/** The per-event services currently bound to the active event. */
+/** The per-event services bound to a specific event. */
 export interface ActiveEventServices {
   eventId: string;
   config: ConfigStore;
@@ -24,25 +24,23 @@ export interface ActiveEventServices {
 }
 
 /**
- * Owns the stores bound to the ACTIVE event and rebinds them whenever the
- * active event changes (switch/create/delete). Routes always read
- * `runtime.current`, so they never hold a stale store reference.
+ * Owns a cache of per-event services. Routes resolve the event for the current
+ * user (cookie) through `runtime.forEvent(eventId)`. `runtime.current` remains
+ * the default event for callers that don't carry a user selection.
  */
 export class EventRuntime {
   readonly events: EventStore;
   private readonly opts: RuntimeOptions;
   private readonly env: NodeJS.ProcessEnv;
-  private active: ActiveEventServices;
+  private readonly cache = new Map<string, ActiveEventServices>();
 
   constructor(events: EventStore, opts: RuntimeOptions) {
     this.events = events;
     this.opts = opts;
     this.env = opts.env ?? process.env;
-    this.active = this.buildActive();
   }
 
-  private buildActive(): ActiveEventServices {
-    const eventId = this.events.activeId();
+  private build(eventId: string): ActiveEventServices {
     const dir = this.events.eventDir(eventId);
     const config = new ConfigStore(dir);
     const photos = new PhotoStore(dir);
@@ -52,32 +50,45 @@ export class EventRuntime {
     return { eventId, config, photos, emails, immich, smtp };
   }
 
-  /** Re-read the active event and rebuild its stores. */
-  rebind(): ActiveEventServices {
-    this.active = this.buildActive();
-    return this.active;
+  /**
+   * Resolve the stores for a user-selected event. Unknown/missing ids fall
+   * back to the server-wide default event.
+   */
+  forEvent(eventId?: string | null): ActiveEventServices {
+    const id = eventId && this.events.has(eventId) ? eventId : this.events.defaultId();
+    let svc = this.cache.get(id);
+    if (!svc) {
+      svc = this.build(id);
+      this.cache.set(id, svc);
+    }
+    return svc;
+  }
+
+  /** Remove cached stores for a deleted event. */
+  forget(eventId: string): void {
+    this.cache.delete(eventId);
   }
 
   get current(): ActiveEventServices {
-    return this.active;
+    return this.forEvent(null);
   }
 
   /** Resolved Immich config (stored config merged with env overrides). */
-  immichConfig(): ImmichConfig {
-    return resolveImmichConfig(this.active.config.get().immich, this.env);
+  immichConfig(eventId?: string | null): ImmichConfig {
+    return resolveImmichConfig(this.forEvent(eventId).config.get().immich, this.env);
   }
 
-  /** Apply current Immich config/env overrides to the active client and return it. */
-  syncImmich(): ImmichClient {
-    const client = this.active.immich;
-    client.updateConfig(this.immichConfig());
-    return client;
+  /** Apply current Immich config/env overrides to the event's client and return it. */
+  syncImmich(eventId?: string | null): ImmichClient {
+    const svc = this.forEvent(eventId);
+    svc.immich.updateConfig(this.immichConfig(eventId));
+    return svc.immich;
   }
 
-  /** Apply the active event's latest SMTP admin settings and return the sender. */
-  syncSmtp(): SmtpSender {
-    const sender = this.active.smtp;
-    sender.updateConfig(this.active.config.get().smtp);
-    return sender;
+  /** Apply the event's latest SMTP admin settings and return the sender. */
+  syncSmtp(eventId?: string | null): SmtpSender {
+    const svc = this.forEvent(eventId);
+    svc.smtp.updateConfig(svc.config.get().smtp);
+    return svc.smtp;
   }
 }

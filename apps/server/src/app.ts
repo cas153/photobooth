@@ -26,11 +26,11 @@ export interface AppOptions {
 }
 
 export interface AppServices {
-  /** Event registry + booth-global state (active event, admin code). */
+  /** Event registry + booth-global state (default event, admin code). */
   events: EventStore;
-  /** Active-event runtime; routes resolve the current stores through it. */
+  /** Per-event runtime; routes resolve the user's event through it. */
   runtime: EventRuntime;
-  /** Active event's stores — these rebind when the active event changes. */
+  /** Default event's stores — use `runtime.forEvent(id)` for per-user state. */
   config: ConfigStore;
   photos: PhotoStore;
   emails: EmailQueue;

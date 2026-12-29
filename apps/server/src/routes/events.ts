@@ -7,6 +7,7 @@ import {
   type EventCreateResult,
   type EventDeleteResult,
 } from '@photobooth/shared';
+import { eventIdFromRequest, setEventCookie } from '../lib/request-event.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
 export interface EventRouteDeps {
@@ -16,29 +17,37 @@ export interface EventRouteDeps {
 
 /**
  * Event management (admin) and tinyurl-style event links (/e/<code>).
- * Switching/creating/deleting an event rebinds the runtime so every other
- * route immediately operates on the active event's stores.
+ * The active event is per-user state: routes resolve the requesting user's
+ * event from the `pb_event` cookie. Loading an event URL or switching events
+ * only updates that user's cookie — it never mutates the server-wide default.
  */
 export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps): void {
   const { runtime, webDistDir } = deps;
   const events = runtime.events;
 
-  app.get('/api/admin/events', async () => events.list());
+  app.get('/api/admin/events', async (req) => events.list(eventIdFromRequest(req)));
 
   app.post<{ Body: { name?: string } }>('/api/admin/events', async (req, reply) => {
     const name = (req.body?.name ?? '').trim().slice(0, 80) || 'New event';
-    const event = events.create(name);
-    runtime.rebind(); // the new event is active now
-    const response: EventCreateResult = { event, config: toPublicConfig(runtime.current.config.get()) };
+    const baseId = eventIdFromRequest(req) ?? events.defaultId();
+    const event = events.create(name, baseId);
+    setEventCookie(reply, event.id);
+    const response: EventCreateResult = {
+      event,
+      config: toPublicConfig(runtime.forEvent(event.id).config.get()),
+    };
     return reply.code(201).send(response);
   });
 
   app.post<{ Params: { id: string } }>('/api/admin/events/:id/activate', async (req, reply) => {
-    if (!events.activate(req.params.id)) {
+    if (!events.has(req.params.id)) {
       return reply.code(404).send({ error: 'event not found' });
     }
-    runtime.rebind();
-    const response: EventActivateResult = { ok: true, config: toPublicConfig(runtime.current.config.get()) };
+    setEventCookie(reply, req.params.id);
+    const response: EventActivateResult = {
+      ok: true,
+      config: toPublicConfig(runtime.forEvent(req.params.id).config.get()),
+    };
     return response;
   });
 
@@ -46,28 +55,30 @@ export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps):
     if (events.count() <= 1) {
       return reply.code(400).send({ error: 'cannot delete the last event' });
     }
-    const wasActive = events.activeId() === req.params.id;
+    const currentActive = eventIdFromRequest(req) ?? events.defaultId();
+    const wasActive = currentActive === req.params.id;
     if (!events.remove(req.params.id)) {
       return reply.code(404).send({ error: 'event not found' });
     }
-    if (wasActive) runtime.rebind(); // active event changed
+    runtime.forget(req.params.id);
+    const fallbackId = events.defaultId();
+    if (wasActive) setEventCookie(reply, fallbackId);
     const response: EventDeleteResult = {
       ok: true,
-      activeId: events.activeId(),
-      ...(wasActive ? { config: toPublicConfig(runtime.current.config.get()) } : {}),
+      activeId: wasActive ? fallbackId : currentActive,
+      ...(wasActive ? { config: toPublicConfig(runtime.forEvent(fallbackId).config.get()) } : {}),
     };
     return response;
   });
 
   // ---- Event short URLs (/e/<code>) ----------------------------------------
-  // A tinyurl-style link per event: visiting it activates that event and loads
-  // the booth, so a host can jump straight to an event (or share the link).
-  // Public by design — it only selects which event the booth uses.
+  // A tinyurl-style link per event: visiting it selects that event for the
+  // current user (cookie) and loads the booth. Other users' selections and the
+  // server-wide default event are untouched.
   app.get<{ Params: { code: string } }>('/e/:code', async (req, reply) => {
     const id = events.idForCode(req.params.code);
     if (!id) return reply.code(404).send({ error: 'unknown event link' });
-    events.activate(id);
-    runtime.rebind();
+    setEventCookie(reply, id);
     const shell = join(webDistDir, 'index.html');
     if (!existsSync(shell)) {
       return reply

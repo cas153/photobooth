@@ -9,7 +9,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 |----|--------|----------|----------|-------|
 | BUG-001 | done | P1 | 2026-12-29 | Missing beep on "1" in 3-2-1 countdown |
 | BUG-002 | done | P2 | 2026-12-29 | AI segmentation live preview lag and props disappearing |
-| BUG-003 | in_progress | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
+| BUG-003 | done | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
 | BUG-004 | queued | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
 | BUG-005 | queued | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
@@ -102,7 +102,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
     chroma alpha 255, AI alpha 0, union alpha 255 — prop preserved.
 
 ### BUG-003 — Event URL loading mutates active event; active event should be per-user
-- **Status:** in_progress
+- **Status:** done
 - **Priority:** P1
 - **Reported:** 2026-12-29
 - **Request:** Refine event functionality. Loading an event URL changes the
@@ -120,8 +120,32 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover event URL loading, per-user active event, and admin-switching
     isolation.
   - `npm run typecheck`, `npm run test`, `npm run build` pass.
-- **Resolution:** _pending_
-- **Verified:** _pending_
+- **Resolution:**
+  - Added `apps/server/src/lib/request-event.ts` with a `pb_event` cookie
+    (`eventIdFromRequest` / `setEventCookie`) and an `x-event-id` header
+    fallback.
+  - `EventStore` no longer mutates the server-wide active event on create or
+    switch: `activate()` was removed, `defaultId()` is now only the fallback for
+    users without a cookie, `list(activeId?)` marks the active event for the
+    requesting user, and `has()` validates event ids.
+  - `EventRuntime` caches services per event (`forEvent(eventId)`, `forget()`);
+    `runtime.current` remains the default fallback. Public, admin and static
+    routes resolve the user's event from the request cookie.
+  - `/e/:code` now sets the user's `pb_event` cookie and serves the app without
+    activating the event server-wide. Admin create/switch routes update only the
+    requesting user's cookie; delete updates the cookie to the fallback only when
+    the deleted event was the user's active one.
+  - Updated server tests for EventStore semantics and added HTTP coverage for
+    event URL cookie selection, admin-switch isolation, fresh-user fallback,
+    unknown-cookie fallback, and per-event photo libraries/static files.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 77 passed (server 38, web 39)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+  - Real HTTP cookie check against a temp-data server on `:8093`: creator cookie
+    gets `Second`, fresh user without cookie gets `Photobooth`; `/e/<first>`
+    cookie gets `Photobooth`; `/e/<second>` cookie gets `Second`; fresh user
+    without cookie still gets `Photobooth`.
 
 ### BUG-004 — Crowd collaboration: "Open On Your Phone" QR button/dialog
 - **Status:** queued

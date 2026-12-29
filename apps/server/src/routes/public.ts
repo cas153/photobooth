@@ -7,6 +7,7 @@ import {
   type PhotoMime,
   type PhotoUploadResult,
 } from '@photobooth/shared';
+import { eventIdFromRequest } from '../lib/request-event.js';
 import type { ContentCatalog } from '../modules/catalog.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
@@ -17,15 +18,15 @@ export interface PublicRouteDeps {
 
 /**
  * Guest-facing API: health, public config, content catalogs, photo upload,
- * guest-side delete (delete token), and email delivery. Each handler reads
- * the active event's stores from `runtime.current` at request time.
+ * guest-side delete (delete token), and email delivery. Each handler resolves
+ * the user-selected event's stores from the request cookie at request time.
  */
 export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps): void {
   const { runtime, catalog } = deps;
 
   app.get('/api/health', async () => ({ ok: true, ts: new Date().toISOString() }));
 
-  app.get('/api/config', async () => toPublicConfig(runtime.current.config.get()));
+  app.get('/api/config', async (req) => toPublicConfig(runtime.forEvent(eventIdFromRequest(req)).config.get()));
 
   app.get('/api/backgrounds', async () => catalog.backgrounds());
 
@@ -43,7 +44,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     const cameraLabel = (q.camera ?? 'unknown').slice(0, 120);
     const cameraId = (q.cameraId ?? '').slice(0, 120);
 
-    const svc = runtime.current;
+    const svc = runtime.forEvent(eventIdFromRequest(req));
     const { photo, duplicate, deleteToken } = svc.photos.save({
       buffer: req.body,
       mime,
@@ -59,7 +60,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
   /** Guest-side delete: requires the delete token issued at upload time. */
   app.delete<{ Params: { id: string } }>('/api/photos/:id', async (req, reply) => {
     const token = req.headers['x-delete-token'];
-    const svc = runtime.current;
+    const svc = runtime.forEvent(eventIdFromRequest(req));
     const photo = svc.photos.get(req.params.id);
     if (!photo || typeof token !== 'string' || photo.deleteToken !== token) {
       return reply.code(403).send({ error: 'invalid or missing x-delete-token' });
@@ -69,7 +70,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
   });
 
   app.post<{ Params: { id: string }; Body: { email?: string } }>('/api/photos/:id/email', async (req, reply) => {
-    const svc = runtime.current;
+    const eventId = eventIdFromRequest(req);
+    const svc = runtime.forEvent(eventId);
     const photo = svc.photos.get(req.params.id);
     if (!photo) return reply.code(404).send({ error: 'photo not found' });
     const email = (req.body?.email ?? '').trim().toLowerCase();
@@ -77,7 +79,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
 
     // Durable-first: persist the mapping before attempting delivery.
     const entry = svc.emails.enqueue(photo.id, photo.file, email);
-    const result = await runtime.syncSmtp().deliver(entry);
+    const result = await runtime.syncSmtp(eventId).deliver(entry);
     const updated = svc.emails.mark(entry.id, result.ok ? 'sent' : 'queued', result.reason);
     const response: EmailPhotoResult = {
       queued: true,

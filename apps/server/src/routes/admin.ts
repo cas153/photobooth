@@ -6,6 +6,7 @@ import {
   type ImmichExportResult,
   type ImmichStatusResult,
 } from '@photobooth/shared';
+import { eventIdFromRequest } from '../lib/request-event.js';
 import { exportToImmich } from '../modules/immich.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
@@ -15,8 +16,8 @@ export interface AdminRouteDeps {
 
 /**
  * Admin API (protected by the global x-admin-code hook): config edits, admin
- * code, photo library, email queue, and Immich export. All data routes operate
- * on the active event through `runtime.current`.
+ * code, photo library, email queue, and Immich export. All data routes resolve
+ * the user-selected event through `runtime.forEvent(eventId)`.
  */
 export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps): void {
   const { runtime } = deps;
@@ -27,7 +28,8 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps):
     const body = req.body ?? {};
     // Never let the client rewrite the hash directly; use the dedicated route.
     delete body.adminCodeHash;
-    const next = runtime.current.config.update(body as never);
+    const svc = runtime.forEvent(eventIdFromRequest(req));
+    const next = svc.config.update(body as never);
     return toPublicConfig(next);
   });
 
@@ -40,23 +42,24 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps):
     return { ok: true };
   });
 
-  app.get('/api/admin/photos', async () => runtime.current.photos.list());
+  app.get('/api/admin/photos', async (req) => runtime.forEvent(eventIdFromRequest(req)).photos.list());
 
   app.delete<{ Params: { id: string } }>('/api/admin/photos/:id', async (req, reply) => {
-    const ok = runtime.current.photos.remove(req.params.id);
+    const ok = runtime.forEvent(eventIdFromRequest(req)).photos.remove(req.params.id);
     if (!ok) return reply.code(404).send({ error: 'photo not found' });
     return { ok: true };
   });
 
-  app.get('/api/admin/email-queue', async () => runtime.current.emails.list());
+  app.get('/api/admin/email-queue', async (req) => runtime.forEvent(eventIdFromRequest(req)).emails.list());
 
-  app.post('/api/admin/email-queue/flush', async () => {
-    const svc = runtime.current;
+  app.post('/api/admin/email-queue/flush', async (req) => {
+    const eventId = eventIdFromRequest(req);
+    const svc = runtime.forEvent(eventId);
     const results: EmailFlushResult['results'] = [];
     for (const entry of svc.emails.pending()) {
       svc.emails.mark(entry.id, 'sending');
       const fresh = svc.emails.list().find((e) => e.id === entry.id) ?? entry;
-      const result = await runtime.syncSmtp().deliver(fresh);
+      const result = await runtime.syncSmtp(eventId).deliver(fresh);
       svc.emails.mark(entry.id, result.ok ? 'sent' : 'failed', result.reason);
       results.push({ id: entry.id, ok: result.ok, reason: result.reason });
     }
@@ -64,21 +67,23 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps):
     return response;
   });
 
-  app.get('/api/admin/immich/status', async () => {
+  app.get('/api/admin/immich/status', async (req) => {
+    const eventId = eventIdFromRequest(req);
     // Re-read config in case it changed since boot (env overrides applied).
-    const client = runtime.syncImmich();
+    const client = runtime.syncImmich(eventId);
     const ping = await client.ping();
     const response: ImmichStatusResult = {
       ...ping,
       configured: client.enabled,
-      albumId: runtime.immichConfig().albumId,
+      albumId: runtime.immichConfig(eventId).albumId,
     };
     return response;
   });
 
-  app.post('/api/admin/immich/export', async (_req, reply) => {
-    const svc = runtime.current;
-    const client = runtime.syncImmich();
+  app.post('/api/admin/immich/export', async (req, reply) => {
+    const eventId = eventIdFromRequest(req);
+    const svc = runtime.forEvent(eventId);
+    const client = runtime.syncImmich(eventId);
     if (!client.enabled) {
       return reply.code(400).send({ error: 'Immich not configured/enabled (set IMMICH_BASE_URL, IMMICH_API_KEY, and enable in settings)' });
     }

@@ -22,6 +22,7 @@ import { mergeConfig } from './config.js';
 
 /** Booth-global state shared across events (data/state.json). */
 interface BoothState {
+  /** Default event for users without a `pb_event` cookie (server-wide fallback). */
   activeEventId: string;
   adminCodeHash: string;
 }
@@ -44,14 +45,15 @@ function newEventId(): string {
 
 /** Input/output contract for the event registry module. */
 export interface EventRegistry {
-  activeId(): string;
+  /** Default event for users who have not selected one (server-wide fallback). */
+  defaultId(): string;
   eventDir(id: string): string;
   count(): number;
+  has(id: string): boolean;
   adminCodeHash(): string;
   setAdminCode(code: string): void;
-  list(): EventMeta[];
-  create(name: string): EventMeta;
-  activate(id: string): boolean;
+  list(activeId?: string): EventMeta[];
+  create(name: string, baseEventId?: string): EventMeta;
   remove(id: string): boolean;
   idForCode(code: string): string | null;
 }
@@ -59,10 +61,10 @@ export interface EventRegistry {
 /**
  * Manages the booth's multiple "events". Each event is a directory under
  * `data/events/<id>/` holding its own `config.json`, `photos/` and
- * `email-queue.json`. Booth-global state — which event is active and the admin
- * code hash — lives in `data/state.json`, so the admin code is shared across
- * events while every event keeps its own appearance, behaviour and photo
- * library.
+ * `email-queue.json`. Booth-global state — the default event fallback and the
+ * admin code hash — lives in `data/state.json`, so the admin code is shared
+ * across events while every event keeps its own appearance, behaviour and
+ * photo library. The active event is per-user state (cookie), not server-wide.
  *
  * On first boot with pre-events data (`data/config.json` + `data/photos/`), the
  * legacy files are migrated into a first event automatically (copy → verify →
@@ -282,7 +284,7 @@ export class EventStore implements EventRegistry {
 
   // ---- Public API ----------------------------------------------------------
 
-  activeId(): string {
+  defaultId(): string {
     return this.state.activeEventId;
   }
 
@@ -294,6 +296,10 @@ export class EventStore implements EventRegistry {
     return this.listEventDirs().length;
   }
 
+  has(id: string): boolean {
+    return this.listEventDirs().includes(id);
+  }
+
   adminCodeHash(): string {
     return this.state.adminCodeHash;
   }
@@ -303,7 +309,7 @@ export class EventStore implements EventRegistry {
     this.persistState();
   }
 
-  private eventMeta(id: string): EventMeta {
+  private eventMeta(id: string, activeId: string = this.state.activeEventId): EventMeta {
     const dir = this.eventDir(id);
     let name = 'Untitled event';
     const meta = this.readMeta(id);
@@ -333,44 +339,36 @@ export class EventStore implements EventRegistry {
       createdAt,
       code: meta?.code ?? '',
       photoCount,
-      active: id === this.state.activeEventId,
+      active: id === activeId,
     };
   }
 
-  list(): EventMeta[] {
-    return this.listEventDirs().map((id) => this.eventMeta(id));
+  list(activeId?: string): EventMeta[] {
+    return this.listEventDirs().map((id) => this.eventMeta(id, activeId ?? this.state.activeEventId));
   }
 
   /**
-   * Create a new event inheriting the active event's settings (renamed to
-   * `name`) and make it active, so the booth lands in the fresh event ready to
-   * customise.
+   * Create a new event inheriting the settings of the user's current event (or
+   * the default event). The new event is returned as active for the requesting
+   * user; the server-wide default event is not changed.
    */
-  create(name: string): EventMeta {
+  create(name: string, baseEventId?: string): EventMeta {
+    const baseId = baseEventId && this.has(baseEventId) ? baseEventId : this.state.activeEventId;
     let cfg = defaultConfig();
     try {
-      const cfgFile = join(this.eventDir(this.state.activeEventId), 'config.json');
+      const cfgFile = join(this.eventDir(baseId), 'config.json');
       if (existsSync(cfgFile)) {
         cfg = mergeConfig(defaultConfig(), JSON.parse(readFileSync(cfgFile, 'utf8')) as Partial<AppConfig>);
       }
     } catch (err) {
-      console.error('[events] could not inherit active config, using defaults:', err);
+      console.error('[events] could not inherit event config, using defaults:', err);
     }
     const id = this.createEventDir(cfg, name);
     this.writeMeta(id, {
       code: this.generateCode(this.existingCodes()),
       createdAt: new Date().toISOString(),
     });
-    this.state.activeEventId = id;
-    this.persistState();
-    return this.eventMeta(id);
-  }
-
-  activate(id: string): boolean {
-    if (!this.listEventDirs().includes(id)) return false;
-    this.state.activeEventId = id;
-    this.persistState();
-    return true;
+    return this.eventMeta(id, id);
   }
 
   /** Delete an event + its photos. The last remaining event cannot be deleted. */
