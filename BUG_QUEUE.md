@@ -17,6 +17,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-008 | done | P2 | 2026-12-29 | Reorganize admin panel: split event config from global settings |
 | BUG-009 | done | P1 | 2026-12-29 | Overhaul asset system: theme packs + photo collage templates |
 | BUG-010 | done | P1 | 2026-12-29 | Collage template preview in guest picker and admin |
+| BUG-011 | done | P2 | 2026-12-29 | Apply GNU GPLv3 license to the project |
 
 ## Entry template
 
@@ -382,4 +383,18 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - `npm run typecheck`, `npm run test`, `npm run build` pass.
 - **Resolution:** Added a reusable `CollagePreview` component (`apps/web/src/components/CollagePreview.tsx`) that renders the template background, foreground frame overlays at their template rectangles, and a numbered box for each photo slot in capture order (percentages scale with the background aspect ratio). The guest `TemplateScreen` now uses the preview in each template card, and the admin Photo collages section renders the same preview beside each template’s enable/disable toggle. Added preview styles and tests covering background/frame/numbered-box rendering, 1–5 photo slots, and guest/admin integration.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 121 passed (server 54, web 67); `npm run build` — exit 0. Manual browser check: the guest template picker on the demo server showed both active templates with background, frame overlay, and numbered photo boxes (1,2,3 and 1); the admin Photo collages section on a scratch server showed the same previews beside the enable/disable toggles.
+
+### BUG-011 — Apply GNU GPLv3 license to the project
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Apply GNU GPLv3 license to the project"
+- **Repro / context:** The repository had no `LICENSE` file and no license field in `package.json`, so the project's licensing terms were not declared.
+- **Acceptance criteria:**
+  - Add the full GNU GPLv3 license text to `LICENSE` at the repository root.
+  - Declare `GPL-3.0-only` in the root and workspace `package.json` manifests.
+  - Document the license and copyright notice in `README.md`.
+  - Verification gates pass.
+- **Resolution:** Added the full GNU GPLv3 text (674 lines) to `LICENSE`, set `"license": "GPL-3.0-only"` in `package.json`, `apps/web/package.json`, `apps/server/package.json`, and `packages/shared/package.json`, and added a License section to `README.md` with the copyright notice.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 121 passed (server 54, web 67); `npm run build` — exit 0. `LICENSE` contains the full GPLv3 text (674 lines).
 

@@ -215,3 +215,10 @@ Agent bug-fix requests are queued asynchronously in `BUG_QUEUE.md`; see
 - Single-booth, single-event: no multi-event history or retention policies yet.
 - Email images are attached at full resolution; thumbnails would be friendlier
   on mobile data.
+
+## License
+
+This project is licensed under the **GNU General Public License v3.0 only**
+(GPL-3.0-only). See [`LICENSE`](LICENSE) for the full license text.
+
+Copyright (C) 2026 Photobooth contributors.
