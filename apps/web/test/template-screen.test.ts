@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { defaultConfig, toPublicConfig, type CollageTemplate, type ThemePack } from '@photobooth/shared';
+import { TemplateScreen } from '../src/components/TemplateScreen';
+import { api } from '../src/lib/api';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function flush() {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function collage(id: string, name: string, photoCount: number): CollageTemplate {
+  return {
+    id,
+    name,
+    description: `${name} description`,
+    packId: 'wedding',
+    background: {
+      id: 'wedding-bg',
+      file: 'backgrounds/wedding-bg.svg',
+      url: '/themes/wedding/backgrounds/wedding-bg.svg',
+      width: 1200,
+      height: 1800,
+    },
+    photos: Array.from({ length: photoCount }, (_, i) => ({
+      x1: 100,
+      y1: i * 200,
+      x2: 500,
+      y2: i * 200 + 150,
+      fit: 'cover' as const,
+    })),
+    foregrounds: [],
+  };
+}
+
+function weddingTheme(): ThemePack {
+  return {
+    id: 'wedding',
+    name: 'Wedding',
+    description: 'Soft florals',
+    version: '1.0.0',
+    backgrounds: [],
+    frames: [],
+    stickers: [],
+    collages: [
+      collage('wedding-classic-3', 'Wedding Classic 3-Photo', 3),
+      collage('wedding-portrait-1', 'Wedding Portrait', 1),
+    ],
+  };
+}
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+});
+
+describe('TemplateScreen', () => {
+  it('shows active templates and selects one', async () => {
+    vi.spyOn(api, 'getThemes').mockResolvedValue([weddingTheme()]);
+    const config = toPublicConfig(defaultConfig());
+    const onSelect = vi.fn();
+    const onFallback = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(TemplateScreen, {
+          config,
+          onSelect,
+          onBack: () => {},
+          onFallback,
+        }),
+      );
+    });
+    await flush();
+
+    const cards = container.querySelectorAll('.template-card');
+    expect(cards).toHaveLength(2);
+    expect(container.textContent).toContain('Wedding Classic 3-Photo');
+    expect(container.textContent).toContain('Wedding Portrait');
+
+    await act(async () => {
+      (cards[0] as HTMLButtonElement).click();
+    });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0][0].id).toBe('wedding-classic-3');
+    expect(onFallback).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the legacy flow when no active templates exist', async () => {
+    vi.spyOn(api, 'getThemes').mockResolvedValue([]);
+    const config = toPublicConfig(defaultConfig());
+    config.collage.activeTemplateIds = [];
+    config.collage.activeThemePackId = '';
+    const onFallback = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(TemplateScreen, {
+          config,
+          onSelect: () => {},
+          onBack: () => {},
+          onFallback,
+        }),
+      );
+    });
+    await flush();
+
+    expect(onFallback).toHaveBeenCalledTimes(1);
+  });
+});

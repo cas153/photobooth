@@ -1,0 +1,30 @@
+{
+  "id": "birthday",
+  "name": "Birthday",
+  "description": "Bright balloons, cake, and party hats.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "birthday-bg",
+      "name": "Birthday Background",
+      "file": "backgrounds/birthday-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "birthday-frame",
+      "name": "Birthday Frame",
+      "file": "frames/birthday-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "birthday-sticker",
+      "name": "Birthday Sticker",
+      "file": "stickers/birthday-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/birthday-classic-3.json"
+  ]
+}

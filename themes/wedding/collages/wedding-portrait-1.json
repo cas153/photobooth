@@ -1,0 +1,30 @@
+{
+  "id": "wedding-portrait-1",
+  "name": "Single Wedding Portrait",
+  "description": "One large portrait with a lace border.",
+  "background": {
+    "id": "wedding-bg",
+    "file": "backgrounds/wedding-bg.svg",
+    "width": 1200,
+    "height": 1800
+  },
+  "photos": [
+    {
+      "x1": 200,
+      "y1": 300,
+      "x2": 1000,
+      "y2": 1500,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "wedding-frame",
+      "file": "frames/wedding-frame.svg",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ]
+}

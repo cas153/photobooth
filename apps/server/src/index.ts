@@ -13,6 +13,7 @@ const PORT = Number.parseInt(process.env.PORT || '8080', 10);
 const DATA_DIR = process.env.DATA_DIR || resolve(root, 'data');
 const BACKGROUNDS_DIR = process.env.BACKGROUNDS_DIR || resolve(root, 'backgrounds');
 const STICKERS_DIR = process.env.STICKERS_DIR || resolve(root, 'stickers');
+const THEMES_DIR = process.env.THEMES_DIR || resolve(root, 'themes');
 const WEB_DIST = process.env.WEB_DIST || resolve(root, 'apps/web/dist');
 
 async function main(): Promise<void> {
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
     dataDir: DATA_DIR,
     backgroundsDir: BACKGROUNDS_DIR,
     stickersDir: STICKERS_DIR,
+    themesDir: THEMES_DIR,
     webDistDir: WEB_DIST,
     adminCodeSeed: process.env.ADMIN_CODE,
     immichApiKey: process.env.IMMICH_API_KEY ?? '',

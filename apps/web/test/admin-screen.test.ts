@@ -2,7 +2,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig } from '@photobooth/shared';
+import {
+  defaultConfig,
+  toPublicConfig,
+  type CollageTemplate,
+  type ThemePack,
+} from '@photobooth/shared';
 import { AdminScreen } from '../src/components/AdminScreen';
 import { api } from '../src/lib/api';
 
@@ -39,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mockAdminData(serverHostname = '') {
+function mockAdminData(serverHostname = '', themes: ThemePack[] = []) {
   vi.spyOn(api, 'adminVerify').mockResolvedValue(true);
   vi.spyOn(api, 'adminListEvents').mockResolvedValue([
     { id: 'evt1', name: 'Event One', createdAt: '2026-01-01', code: 'abc123', photoCount: 2, active: true },
@@ -50,6 +55,7 @@ function mockAdminData(serverHostname = '') {
   vi.spyOn(api, 'adminEmailQueue').mockResolvedValue([]);
   vi.spyOn(api, 'adminImmichStatus').mockResolvedValue({ ok: false, configured: false, albumId: '' });
   vi.spyOn(api, 'adminServerHostname').mockResolvedValue({ hostname: serverHostname });
+  vi.spyOn(api, 'getThemes').mockResolvedValue(themes);
 }
 
 describe('AdminScreen layout', () => {
@@ -109,5 +115,63 @@ describe('AdminScreen layout', () => {
       await flush();
     });
     expect(setSpy).toHaveBeenCalledWith('0000', 'new.example.com');
+  });
+
+  it('shows theme pack collage templates and toggles active templates', async () => {
+    const collage: CollageTemplate = {
+      id: 'wedding-classic-3',
+      name: 'Wedding Classic 3-Photo',
+      description: 'Three portraits',
+      packId: 'wedding',
+      background: {
+        id: 'wedding-bg',
+        file: 'backgrounds/wedding-bg.svg',
+        url: '/themes/wedding/backgrounds/wedding-bg.svg',
+        width: 1200,
+        height: 1800,
+      },
+      photos: [
+        { x1: 0, y1: 0, x2: 600, y2: 900 },
+        { x1: 600, y1: 0, x2: 1200, y2: 900 },
+        { x1: 0, y1: 900, x2: 1200, y2: 1800 },
+      ],
+      foregrounds: [],
+    };
+    const theme: ThemePack = {
+      id: 'wedding',
+      name: 'Wedding',
+      description: 'Soft florals',
+      version: '1.0.0',
+      backgrounds: [],
+      frames: [],
+      stickers: [],
+      collages: [collage],
+    };
+    mockAdminData('', [theme]);
+    const updateSpy = vi
+      .spyOn(api, 'adminUpdateConfig')
+      .mockResolvedValue(toPublicConfig(defaultConfig()));
+
+    await act(async () => {
+      root.render(
+        createElement(AdminScreen, {
+          config: toPublicConfig(defaultConfig()),
+          onConfigChanged: () => {},
+          onExit: () => {},
+        }),
+      );
+      await flush();
+    });
+
+    expect(container.textContent).toContain('Photo collages');
+    expect(container.textContent).toContain('Wedding Classic 3-Photo');
+
+    const toggle = container.querySelector('.collage-pack .toggle') as HTMLButtonElement | null;
+    expect(toggle).not.toBeNull();
+    await act(async () => {
+      toggle!.click();
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalled();
   });
 });

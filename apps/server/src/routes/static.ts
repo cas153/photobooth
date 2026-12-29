@@ -9,6 +9,7 @@ export interface StaticRouteDeps {
   runtime: EventRuntime;
   backgroundsDir: string;
   stickersDir: string;
+  themesDir?: string;
   webDistDir: string;
 }
 
@@ -18,7 +19,7 @@ export interface StaticRouteDeps {
  * mount can't follow event switches, so /photos/:file resolves per request).
  */
 export function registerStaticRoutes(app: FastifyInstance, deps: StaticRouteDeps): void {
-  const { runtime, backgroundsDir, stickersDir, webDistDir } = deps;
+  const { runtime, backgroundsDir, stickersDir, themesDir, webDistDir } = deps;
 
   // Each @fastify/static registration must live in its own encapsulated
   // scope, otherwise reply decorators (sendFile) collide across mounts.
@@ -40,6 +41,9 @@ export function registerStaticRoutes(app: FastifyInstance, deps: StaticRouteDeps
 
   void mountStatic(backgroundsDir, '/backgrounds/', '1h');
   void mountStatic(stickersDir, '/stickers/', '1h');
+  if (themesDir && existsSync(themesDir)) {
+    void mountStatic(themesDir, '/themes/', '1h');
+  }
 
   void app.get<{ Params: { file: string } }>('/photos/:file', async (req, reply) => {
     const file = req.params.file;

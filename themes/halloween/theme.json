@@ -1,0 +1,30 @@
+{
+  "id": "halloween",
+  "name": "Halloween",
+  "description": "Spooky orange, purple, and candlelight.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "halloween-bg",
+      "name": "Halloween Background",
+      "file": "backgrounds/halloween-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "halloween-frame",
+      "name": "Halloween Frame",
+      "file": "frames/halloween-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "halloween-sticker",
+      "name": "Halloween Sticker",
+      "file": "stickers/halloween-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/halloween-classic-3.json"
+  ]
+}

@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PublicConfig, StoredPhoto } from '@photobooth/shared';
+import type { CollageTemplate, PublicConfig, StoredPhoto } from '@photobooth/shared';
 import { api } from './lib/api';
+import { resolveBackgroundMode } from './lib/background';
+import { collageProgress, composeCollage } from './lib/collage';
 import type { FilterId } from './lib/pipeline';
 import { AttractScreen } from './components/AttractScreen';
+import { TemplateScreen } from './components/TemplateScreen';
 import { CameraScreen } from './components/CameraScreen';
 import { EditorScreen } from './components/EditorScreen';
 import { SaveScreen } from './components/SaveScreen';
 import { AdminScreen } from './components/AdminScreen';
 
-export type BoothStage = 'attract' | 'camera' | 'editor' | 'save';
+export type BoothStage = 'attract' | 'template' | 'camera' | 'editor' | 'save';
 
 export interface BoothState {
   stage: BoothStage;
@@ -25,6 +28,10 @@ export interface BoothState {
   filter: FilterId;
   cameraLabel: string;
   cameraId: string;
+  /** Selected collage template (null = legacy single-photo flow). */
+  template: CollageTemplate | null;
+  /** Raw frames captured while filling a collage template. */
+  rawPhotos: HTMLCanvasElement[];
 }
 
 const initialBooth: BoothState = {
@@ -39,6 +46,8 @@ const initialBooth: BoothState = {
   filter: 'none',
   cameraLabel: '',
   cameraId: '',
+  template: null,
+  rawPhotos: [],
 };
 
 const IDLE_TIMEOUT_MS = 120_000;
@@ -48,6 +57,7 @@ export function App() {
   const [configError, setConfigError] = useState<string | null>(null);
   const [booth, setBooth] = useState<BoothState>(initialBooth);
   const [adminRoute, setAdminRoute] = useState(() => location.hash === '#/admin');
+  const [composing, setComposing] = useState(false);
   const idleTimer = useRef<number | null>(null);
 
   // Load config + apply theme CSS variables.
@@ -95,29 +105,130 @@ export function App() {
     setBooth((b) => ({ ...b, ...patch }));
   }, []);
 
-  const startSession = useCallback(() => {
-    // Keep the default background and cutout mode consistent — the same rule
-    // the in-session background picker (selectBackground) applies: a background
-    // implies a cutout method, and no background means no masking. Reading the
-    // two config fields independently would let a configured background sit
-    // "selected" while mode stayed 'none' (the default cutout method), so the
-    // preview never composited it.
-    const defaultBgId = config?.behavior.defaultBackgroundId ?? 'none';
-    const defaultMode: BoothState['mode'] =
-      defaultBgId === 'none'
-        ? 'none'
-        : config?.behavior.aiSegmentationEnabled &&
-            config?.behavior.defaultBackgroundMode === 'ai'
-          ? 'ai'
-          : 'chroma';
+  const startLegacyCamera = useCallback(() => {
+    if (!config) return;
+    const defaultBgId = config.behavior.defaultBackgroundId ?? 'none';
+    const defaultMode: BoothState['mode'] = resolveBackgroundMode(config.behavior, defaultBgId);
     setBooth({
       ...initialBooth,
       sessionId: crypto.randomUUID(),
       backgroundId: defaultBgId,
       mode: defaultMode,
+      stage: 'camera',
     });
-    setBooth((b) => ({ ...b, stage: 'camera' }));
   }, [config]);
+
+  const startSession = useCallback(() => {
+    if (!config) return;
+    const hasCollage =
+      config.collage.activeTemplateIds.length > 0 || config.collage.activeThemePackId !== '';
+    if (hasCollage) {
+      setBooth({ ...initialBooth, sessionId: crypto.randomUUID(), stage: 'template' });
+    } else {
+      startLegacyCamera();
+    }
+  }, [config, startLegacyCamera]);
+
+  const selectTemplate = useCallback(
+    (template: CollageTemplate) => {
+      if (!config) return;
+      const mode = resolveBackgroundMode(config.behavior, template.background.id);
+      setBooth((prev) => ({
+        ...initialBooth,
+        sessionId: prev.sessionId,
+        stage: 'camera',
+        template,
+        backgroundId: template.background.id,
+        mode,
+      }));
+    },
+    [config],
+  );
+
+  const handleCaptured = useCallback((raw: HTMLCanvasElement, cameraLabel: string, cameraId: string) => {
+    setBooth((prev) => {
+      if (prev.template) {
+        return {
+          ...prev,
+          rawPhotos: [...prev.rawPhotos, raw],
+          seq: prev.seq + 1,
+          cameraLabel,
+          cameraId,
+        };
+      }
+      return {
+        ...prev,
+        stage: 'editor',
+        rawCanvas: raw,
+        seq: prev.seq + 1,
+        cameraLabel,
+        cameraId,
+      };
+    });
+  }, []);
+
+  // Once every slot in the collage template is filled, compose the final
+  // canvas and hand it to the editor as the base image.
+  useEffect(() => {
+    if (!booth.template || booth.stage !== 'camera' || !config) return;
+    const progress = collageProgress(booth.template, booth.rawPhotos.length);
+    if (!progress.complete) return;
+    let cancelled = false;
+    setComposing(true);
+    const behavior = config.behavior;
+    void composeCollage(booth.template, booth.rawPhotos, {
+      mode: booth.mode === 'none' ? 'chroma' : booth.mode,
+      keyColor: behavior.chromaKeyColor ?? '#00b140',
+      tolerance: behavior.chromaTolerance ?? 0.35,
+      softness: behavior.chromaSoftness ?? 0.15,
+      aiSharpness: behavior.aiEdgeSharpness ?? 50,
+      aiStrength: behavior.aiEdgeStrength ?? 70,
+    })
+      .then((collage) => {
+        if (cancelled) return;
+        setBooth((prev) => ({
+          ...prev,
+          stage: 'editor',
+          rawCanvas: collage,
+          rawPhotos: [],
+          processedCanvas: null,
+          backgroundId: 'none',
+          mode: 'none',
+        }));
+      })
+      .catch((err) => {
+        console.error('[app] collage composition failed:', err);
+        if (!cancelled) setBooth((prev) => ({ ...prev, stage: 'attract', rawPhotos: [] }));
+      })
+      .finally(() => {
+        setComposing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booth.stage, booth.template, booth.rawPhotos.length, booth.mode, config?.behavior]);
+
+  const retakeSession = useCallback(() => {
+    if (booth.template && config) {
+      const template = booth.template;
+      const mode = resolveBackgroundMode(config.behavior, template.background.id);
+      setBooth((prev) => ({
+        ...initialBooth,
+        sessionId: prev.sessionId,
+        stage: 'camera',
+        template,
+        backgroundId: template.background.id,
+        mode,
+      }));
+    } else {
+      setBooth((prev) => ({
+        ...initialBooth,
+        sessionId: prev.sessionId,
+        stage: 'camera',
+      }));
+    }
+  }, [booth.template, config]);
 
   if (configError) {
     return (
@@ -148,9 +259,27 @@ export function App() {
     );
   }
 
+  if (composing) {
+    return (
+      <div className="screen loading-screen">
+        <div className="spinner" /> Building collage…
+      </div>
+    );
+  }
+
   switch (booth.stage) {
     case 'attract':
       return <AttractScreen config={config} onStart={startSession} onAdmin={() => (location.hash = '#/admin')} />;
+
+    case 'template':
+      return (
+        <TemplateScreen
+          config={config}
+          onSelect={selectTemplate}
+          onBack={() => setBooth({ ...initialBooth, sessionId: crypto.randomUUID() })}
+          onFallback={startLegacyCamera}
+        />
+      );
 
     case 'camera':
       return (
@@ -159,9 +288,7 @@ export function App() {
           booth={booth}
           patchBooth={patchBooth}
           onBack={() => patchBooth({ stage: 'attract' })}
-          onCaptured={(raw, cameraLabel, cameraId) =>
-            setBooth((b) => ({ ...b, stage: 'editor', rawCanvas: raw, seq: b.seq + 1, cameraLabel, cameraId }))
-          }
+          onCaptured={handleCaptured}
         />
       );
 
@@ -171,7 +298,7 @@ export function App() {
           config={config}
           booth={booth}
           patchBooth={patchBooth}
-          onRetake={() => setBooth((b) => ({ ...initialBooth, sessionId: b.sessionId, stage: 'camera' }))}
+          onRetake={retakeSession}
           onDone={(finalCanvas) =>
             setBooth((b) => ({ ...b, stage: 'save', processedCanvas: finalCanvas }))
           }
@@ -185,7 +312,7 @@ export function App() {
           booth={booth}
           patchBooth={patchBooth}
           onRestart={() => setBooth({ ...initialBooth, sessionId: crypto.randomUUID() })}
-          onRetake={() => setBooth((b) => ({ ...initialBooth, sessionId: b.sessionId, stage: 'camera' }))}
+          onRetake={retakeSession}
         />
       );
   }

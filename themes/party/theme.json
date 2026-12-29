@@ -1,0 +1,31 @@
+{
+  "id": "party",
+  "name": "Party",
+  "description": "Bold colors, confetti, and celebration.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "party-bg",
+      "name": "Party Background",
+      "file": "backgrounds/party-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "party-frame",
+      "name": "Party Frame",
+      "file": "frames/party-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "party-sticker",
+      "name": "Party Sticker",
+      "file": "stickers/party-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/party-classic-3.json",
+    "collages/party-collage-5.json"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "graduation",
+  "name": "Graduation",
+  "description": "Navy, gold, and cap-and-gown accents.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "graduation-bg",
+      "name": "Graduation Background",
+      "file": "backgrounds/graduation-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "graduation-frame",
+      "name": "Graduation Frame",
+      "file": "frames/graduation-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "graduation-sticker",
+      "name": "Graduation Sticker",
+      "file": "stickers/graduation-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/graduation-classic-3.json"
+  ]
+}

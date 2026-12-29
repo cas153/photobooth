@@ -17,6 +17,7 @@ export interface AppOptions {
   dataDir: string;
   backgroundsDir: string;
   stickersDir: string;
+  themesDir?: string;
   webDistDir: string;
   adminCodeSeed?: string;
   smtpEnv?: SmtpEnv;
@@ -48,7 +49,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 * 1024 });
 
   const events = new EventStore(opts.dataDir, opts.adminCodeSeed);
-  const catalog = new ContentCatalog(opts.backgroundsDir, opts.stickersDir);
+  const catalog = new ContentCatalog(opts.backgroundsDir, opts.stickersDir, opts.themesDir);
   const runtime = new EventRuntime(events, {
     immichApiKey: opts.immichApiKey ?? '',
     smtpEnv: opts.smtpEnv ?? {},
@@ -86,6 +87,7 @@ export async function buildApp(opts: AppOptions): Promise<{ app: FastifyInstance
     runtime,
     backgroundsDir: opts.backgroundsDir,
     stickersDir: opts.stickersDir,
+    themesDir: opts.themesDir,
     webDistDir: opts.webDistDir,
   });
 

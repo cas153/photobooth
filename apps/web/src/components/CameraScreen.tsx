@@ -41,6 +41,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   const previewRun = useRef(0);
   const aiFails = useRef(0);
   const [aiUnavailable, setAiUnavailable] = useState(false);
+  const [bgVersion, setBgVersion] = useState(0);
 
   const mirror = config.camera.mirror;
   const countdownSeconds = Math.max(1, config.behavior.countdownSeconds);
@@ -81,16 +82,22 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   }, []);
 
   // Load the selected background image so the live preview can composite it.
+  // Collage templates supply their own background URL, so guest background
+  // selection is bypassed entirely.
   useEffect(() => {
     let cancelled = false;
     const bg = backgrounds.find((b) => b.id === booth.backgroundId);
-    if (!bg) {
+    const url = booth.template?.background.url ?? bg?.url;
+    if (!url) {
       bgImageRef.current = null;
       return;
     }
-    loadImageCached(bg.url)
+    loadImageCached(url)
       .then((img) => {
-        if (!cancelled) bgImageRef.current = img;
+        if (!cancelled) {
+          bgImageRef.current = img;
+          setBgVersion((v) => v + 1);
+        }
       })
       .catch(() => {
         if (!cancelled) bgImageRef.current = null;
@@ -98,7 +105,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
     return () => {
       cancelled = true;
     };
-  }, [booth.backgroundId, backgrounds]);
+  }, [booth.backgroundId, backgrounds, booth.template]);
 
   // Guest re-enabled AI cutout after a failure — reset the retry budget.
   useEffect(() => {
@@ -260,7 +267,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       window.clearTimeout(displayTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booth.mode, booth.backgroundId, aiUnavailable, config.behavior]);
+  }, [booth.mode, booth.backgroundId, aiUnavailable, config.behavior, bgVersion]);
 
   // ---- Countdown + capture --------------------------------------------------
   const clearTimers = () => {
@@ -321,7 +328,8 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
     patchBooth({ backgroundId: id, mode: useAi ? 'ai' : 'chroma' });
   };
 
-  const busy = countdown !== null || opening;
+  const collageComplete = booth.template ? booth.rawPhotos.length >= booth.template.photos.length : false;
+  const busy = countdown !== null || opening || collageComplete;
 
   return (
     <div className="screen camera-screen">
@@ -366,7 +374,13 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       </div>
 
       <div className="camera-bottombar">
-        {config.behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
+        {booth.template && (
+          <div className="camera-collage-status">
+            Photo {Math.min(booth.rawPhotos.length + 1, booth.template.photos.length)} of{' '}
+            {booth.template.photos.length} · {booth.template.name}
+          </div>
+        )}
+        {!booth.template && config.behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
           <div className="chip-row" role="group" aria-label="Background">
             <button
               className={`chip${booth.backgroundId === 'none' ? ' active' : ''}`}

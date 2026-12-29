@@ -152,6 +152,13 @@ export interface SmtpConfig {
   body: string;
 }
 
+export interface CollageConfig {
+  /** Active theme pack id ('' = no specific pack; all packs may be used). */
+  activeThemePackId: string;
+  /** Collage template ids the guest may pick. Empty = legacy single-photo flow. */
+  activeTemplateIds: string[];
+}
+
 export interface AppConfig {
   /**
    * Admin code hash. Booth-global now: the live value lives in data/state.json
@@ -165,6 +172,7 @@ export interface AppConfig {
   camera: CameraConfig;
   immich: ImmichConfig;
   smtp: SmtpConfig;
+  collage: CollageConfig;
 }
 
 /** One booth event: its own config + photo library, listed in the admin menu. */
@@ -243,6 +251,10 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
       subject: 'Your photobooth photo 📸',
       body: 'Here is your photo from the booth! Open the link to view it.',
     },
+    collage: {
+      activeThemePackId: 'wedding',
+      activeTemplateIds: ['wedding-classic-3', 'wedding-portrait-1'],
+    },
   };
 }
 
@@ -260,6 +272,99 @@ export interface StickerPack {
   id: string;
   name: string;
   stickers: { id: string; name: string; url: string }[];
+}
+
+export interface ThemeAsset {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface CollageBackground {
+  id: string;
+  file: string;
+  url: string;
+  width: number;
+  height: number;
+}
+
+export interface CollagePhotoSlot {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  fit?: 'cover' | 'contain';
+  label?: string;
+}
+
+export interface CollageForeground {
+  id?: string;
+  file: string;
+  url: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface CollageTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  packId: string;
+  background: CollageBackground;
+  photos: CollagePhotoSlot[];
+  foregrounds: CollageForeground[];
+}
+
+export interface ThemePack {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  backgrounds: ThemeAsset[];
+  frames: ThemeAsset[];
+  stickers: ThemeAsset[];
+  collages: CollageTemplate[];
+}
+
+/** Validate a resolved collage template (1–5 slots, in-bounds rects). */
+export function validateCollageTemplate(template: CollageTemplate): string[] {
+  const errors: string[] = [];
+  if (!template.id) errors.push('template id is required');
+  if (!template.name) errors.push('template name is required');
+  if (!template.background) {
+    errors.push('background is required');
+  } else {
+    if (!Number.isInteger(template.background.width) || template.background.width <= 0) {
+      errors.push('background width must be a positive integer');
+    }
+    if (!Number.isInteger(template.background.height) || template.background.height <= 0) {
+      errors.push('background height must be a positive integer');
+    }
+  }
+  const photos = template.photos ?? [];
+  if (photos.length < 1 || photos.length > 5) {
+    errors.push('photos must contain 1–5 slots');
+  }
+  const checkRect = (rect: { x1: number; y1: number; x2: number; y2: number }, label: string) => {
+    if (![rect.x1, rect.y1, rect.x2, rect.y2].every((v) => Number.isFinite(v))) {
+      errors.push(`${label}: coordinates must be numbers`);
+      return;
+    }
+    if (rect.x1 >= rect.x2 || rect.y1 >= rect.y2) {
+      errors.push(`${label}: x1<x2 and y1<y2 are required`);
+    }
+    if (template.background) {
+      const { width, height } = template.background;
+      if (rect.x1 < 0 || rect.y1 < 0 || rect.x2 > width || rect.y2 > height) {
+        errors.push(`${label}: rectangle is outside the background bounds`);
+      }
+    }
+  };
+  photos.forEach((slot, i) => checkRect(slot, `photos[${i}]`));
+  (template.foregrounds ?? []).forEach((fg, i) => checkRect(fg, `foregrounds[${i}]`));
+  return errors;
 }
 
 // ---------------------------------------------------------------------------

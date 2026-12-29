@@ -1,0 +1,30 @@
+{
+  "id": "christmas",
+  "name": "Christmas",
+  "description": "Evergreen, snow, and festive red.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "christmas-bg",
+      "name": "Christmas Background",
+      "file": "backgrounds/christmas-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "christmas-frame",
+      "name": "Christmas Frame",
+      "file": "frames/christmas-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "christmas-sticker",
+      "name": "Christmas Sticker",
+      "file": "stickers/christmas-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/christmas-classic-3.json"
+  ]
+}

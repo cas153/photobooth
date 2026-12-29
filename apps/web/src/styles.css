@@ -1011,3 +1011,119 @@ code {
   border-radius: 6px;
   font-size: 0.9em;
 }
+
+/* ---------- Theme pack template picker ---------- */
+
+.template-screen {
+  position: relative;
+  padding: 2rem;
+  overflow-y: auto;
+}
+
+.template-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.template-header h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.2rem;
+}
+
+.template-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  padding: 0;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.template-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.template-thumb {
+  aspect-ratio: 2 / 3;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.template-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.template-info {
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.template-info h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.template-meta {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.template-error,
+.template-empty {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.template-error .small {
+  color: var(--danger);
+}
+
+/* ---------- Admin collage packs ---------- */
+
+.collage-pack {
+  margin-top: 0.8rem;
+}
+
+.collage-pack h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+
+/* ---------- Camera collage status ---------- */
+
+.camera-collage-status {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 6;
+}

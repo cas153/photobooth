@@ -47,6 +47,10 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
 
   app.get('/api/stickers', async () => catalog.stickerPacks());
 
+  app.get('/api/themes', async () => catalog.themes());
+
+  app.get('/api/collages', async () => catalog.collages());
+
   app.post('/api/photos', async (req, reply) => {
     const ctype = req.headers['content-type'] ?? '';
     const mime: PhotoMime = ctype.includes('image/png') ? 'image/png' : 'image/jpeg';

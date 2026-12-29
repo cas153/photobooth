@@ -15,6 +15,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
 | BUG-007 | done | P2 | 2026-12-29 | Immich album ID should be per-event, not server-wide |
 | BUG-008 | done | P2 | 2026-12-29 | Reorganize admin panel: split event config from global settings |
+| BUG-009 | done | P1 | 2026-12-29 | Overhaul asset system: theme packs + photo collage templates |
 
 ## Entry template
 
@@ -343,4 +344,25 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
     Photo Library, Integrations, Guest Features, Global settings, Server, Admin,
     Camera; Manage opens the event list; server hostname saves and the phone QR
     link becomes `http://booth.example.com/e/<code>`.
+
+### BUG-009 — Overhaul asset system: theme packs + photo collage templates
+- **Status:** done
+- **Priority:** P1
+- **Reported:** 2026-12-29
+- **Request:** "Overhaul the asset system to handle multiple theme packs of backgrounds, photo frames (foreground assets), and stickers. Packs will start with the following "wedding, party, christmas, halloween, easter, birthday, graduation". Let's add a new requirement to the md file to allow guests to select which photo to take for the photo booth from a photo collage template. Photo collages will be template driven of 1-5 photos configured off of json files that will give x1,y1,x2,y2 for each image taken with dimenisons mapping to the chosen background base image, and it will define their foreground element images x1,y1,x2,y2 on top (for photo frames). Document this schema so that human artists and image generating AI agents know how to make themes. The user flow is: Press start, select a photo collage template (from active templates), take 1-5 photos based on the template they chose, then apply stickers and effects, then share/next guest. Background selection will not be done by the user because the templates will handle the theme."
+- **Repro / context:** The current asset system has flat `backgrounds/` and `stickers/<pack>/` directories and a single-photo capture flow. Guests choose a background separately. The feature request introduces theme packs that bundle backgrounds, frames, and stickers, and replaces per-guest background selection with a template picker that drives 1–5 photo capture.
+- **Acceptance criteria:**
+  - Asset system supports multiple theme packs; each pack contains backgrounds, photo frames (foreground assets), stickers, and collage templates.
+  - Initial theme packs: wedding, party, christmas, halloween, easter, birthday, graduation.
+  - Theme pack and collage template schema is documented for human artists and image-generating AI agents (see `docs/theme-packs.md`).
+  - Collage templates are JSON-driven with 1–5 photo slots; each slot defines `x1,y1,x2,y2` in the background base image's pixel coordinate space.
+  - Templates define optional foreground frame elements with `x1,y1,x2,y2` drawn on top of the photo collage.
+  - Guest flow: press Start → select an active photo collage template → take 1–5 photos per template → apply stickers and effects → share / next guest.
+  - Guests do not select a background directly; the chosen template determines the theme/background.
+  - Admin UI can manage theme packs and active collage templates (at minimum activate/deactivate templates per event).
+  - Existing capture, stickers/filters, save/email, Immich, and event flows continue to work.
+  - Tests cover schema validation, template slot mapping, multi-photo capture, and asset pack loading.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:** Implemented theme packs under `themes/<pack>/` (`theme.json` + backgrounds/frames/stickers/collages) for the initial seven packs (wedding, party, christmas, halloween, easter, birthday, graduation). Added shared contract types (`ThemePack`, `CollageTemplate`, `CollageConfig`, `validateCollageTemplate`), a theme-aware `ContentCatalog` (with legacy fallback), `/api/themes` + `/api/collages`, and `/themes/` static serving. Added the guest `TemplateScreen` picker, multi-photo capture/composition in `App.tsx` and `lib/collage.ts` (1–5 slots, foreground frames), template background preview/progress in `CameraScreen`, hidden background picker in `EditorScreen`, and a Photo collages admin section for the active pack and template toggles. Schema documented in `docs/theme-packs.md`; requirements updated.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 119 passed (server 54, web 65); `npm run build` — exit 0. Manual browser check on a scratch server: template picker listed the active collage templates, a 3-photo template captured three photos and produced a 1200×1800 collage canvas with the frame drawn on top, save screen showed “Photo saved ✓”, and admin pack switching / template toggling persisted to config (`activeThemePackId: party`, `activeTemplateIds: [party-classic-3]`).
 

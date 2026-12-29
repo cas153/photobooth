@@ -46,6 +46,8 @@ function makeBooth(): BoothState {
     filter: 'none',
     cameraLabel: 'Test',
     cameraId: '',
+    template: null,
+    rawPhotos: [],
   };
 }
 

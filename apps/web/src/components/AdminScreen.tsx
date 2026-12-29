@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundItem, EventMeta, PublicConfig, StoredPhoto } from '@photobooth/shared';
+import type { BackgroundItem, EventMeta, PublicConfig, StoredPhoto, ThemePack } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { buildEventUrl } from '../lib/event-url';
@@ -32,6 +32,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
+  const [themes, setThemes] = useState<ThemePack[]>([]);
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
   const [queue, setQueue] = useState<Awaited<ReturnType<typeof api.adminEmailQueue>>>([]);
   const [immichStatus, setImmichStatus] = useState<{ ok: boolean; message?: string; configured: boolean } | null>(null);
@@ -69,7 +70,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const refreshData = useCallback(async () => {
     if (!code) return;
-    const [cams, bgs, ph, q, imm, ev, srv] = await Promise.allSettled([
+    const [cams, bgs, ph, q, imm, ev, srv, th] = await Promise.allSettled([
       listCameras(),
       api.getBackgrounds(),
       api.adminListPhotos(code),
@@ -77,6 +78,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       api.adminImmichStatus(code),
       api.adminListEvents(code),
       api.adminServerHostname(code),
+      api.getThemes(),
     ]);
     if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
     if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
@@ -88,6 +90,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       setServerHostname(srv.value.hostname);
       setSavedServerHostname(srv.value.hostname);
     }
+    if (th.status === 'fulfilled') setThemes(th.value);
   }, [code]);
 
   useEffect(() => {
@@ -242,6 +245,8 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const behavior = draft.behavior;
   const setBehavior = (patch: Record<string, unknown>) =>
     void saveConfig({ behavior: { ...behavior, ...patch } });
+
+  const collage = draft.collage;
 
   const activeEvent = events.find((e) => e.active) ?? events[0];
   const activeEventId = activeEvent?.id ?? '';
@@ -666,6 +671,94 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
               />
             </div>
           </div>
+        </div>
+
+        <div className="admin-subsection">
+          <h3>Photo collages</h3>
+          <div className="admin-field">
+            <label htmlFor="a-theme-pack">Active theme pack</label>
+            <select
+              id="a-theme-pack"
+              value={collage.activeThemePackId}
+              onChange={(e) => {
+                const activeThemePackId = e.target.value;
+                const next = { ...collage, activeThemePackId, activeTemplateIds: [] };
+                setDraft({ ...draft, collage: next });
+                void saveConfig({ collage: next });
+              }}
+            >
+              <option value="">All packs</option>
+              {themes.map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+            </select>
+            <p className="small">
+              Guests pick from the active collage templates. The template sets the theme and background.
+            </p>
+          </div>
+
+          {themes.length === 0 ? (
+            <p className="small">No theme packs found. Add themes/&lt;pack&gt;/theme.json.</p>
+          ) : (
+            (collage.activeThemePackId
+              ? themes.filter((theme) => theme.id === collage.activeThemePackId)
+              : themes
+            ).map((theme) => (
+              <div key={theme.id} className="collage-pack">
+                <h4>{theme.name}</h4>
+                {theme.collages.length === 0 ? (
+                  <p className="small">No collage templates in this pack.</p>
+                ) : (
+                  theme.collages.map((template) => {
+                    const active =
+                      collage.activeTemplateIds.length === 0
+                        ? collage.activeThemePackId !== '' && collage.activeThemePackId === theme.id
+                        : collage.activeTemplateIds.includes(template.id);
+                    const toggle = () => {
+                      let nextIds: string[];
+                      if (collage.activeTemplateIds.length === 0) {
+                        if (collage.activeThemePackId) {
+                          const base = themes
+                            .filter((t) => t.id === collage.activeThemePackId)
+                            .flatMap((t) => t.collages.map((c) => c.id));
+                          nextIds = active
+                            ? base.filter((id) => id !== template.id)
+                            : [...base, template.id];
+                        } else {
+                          nextIds = [template.id];
+                        }
+                      } else {
+                        nextIds = active
+                          ? collage.activeTemplateIds.filter((id) => id !== template.id)
+                          : [...collage.activeTemplateIds, template.id];
+                      }
+                      const next = { ...collage, activeTemplateIds: nextIds };
+                      setDraft({ ...draft, collage: next });
+                      void saveConfig({ collage: next });
+                    };
+                    return (
+                      <div key={template.id} className="admin-toggle-row">
+                        <span>
+                          {template.name}{' '}
+                          <span className="meta">
+                            ({template.photos.length} photo{template.photos.length === 1 ? '' : 's'})
+                          </span>
+                        </span>
+                        <button
+                          className={`toggle${active ? ' on' : ''}`}
+                          role="switch"
+                          aria-checked={active}
+                          onClick={toggle}
+                        />
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         <div className="admin-subsection">

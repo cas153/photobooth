@@ -1,0 +1,31 @@
+{
+  "id": "wedding",
+  "name": "Wedding",
+  "description": "Soft florals, lace, and warm neutrals.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "wedding-bg",
+      "name": "Wedding Background",
+      "file": "backgrounds/wedding-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "wedding-frame",
+      "name": "Wedding Frame",
+      "file": "frames/wedding-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "wedding-sticker",
+      "name": "Wedding Sticker",
+      "file": "stickers/wedding-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/wedding-classic-3.json",
+    "collages/wedding-portrait-1.json"
+  ]
+}

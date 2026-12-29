@@ -1,0 +1,44 @@
+{
+  "id": "party-classic-3",
+  "name": "Party Classic 3-Photo",
+  "description": "Three portraits with a party frame.",
+  "background": {
+    "id": "party-bg",
+    "file": "backgrounds/party-bg.svg",
+    "width": 1200,
+    "height": 1800
+  },
+  "photos": [
+    {
+      "x1": 120,
+      "y1": 180,
+      "x2": 540,
+      "y2": 720,
+      "fit": "cover"
+    },
+    {
+      "x1": 660,
+      "y1": 180,
+      "x2": 1080,
+      "y2": 720,
+      "fit": "cover"
+    },
+    {
+      "x1": 120,
+      "y1": 840,
+      "x2": 1080,
+      "y2": 1620,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "party-frame",
+      "file": "frames/party-frame.svg",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ]
+}

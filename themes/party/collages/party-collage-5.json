@@ -1,0 +1,58 @@
+{
+  "id": "party-collage-5",
+  "name": "Party 5-Photo Collage",
+  "description": "Five snapshots with a party frame.",
+  "background": {
+    "id": "party-bg",
+    "file": "backgrounds/party-bg.svg",
+    "width": 1200,
+    "height": 1800
+  },
+  "photos": [
+    {
+      "x1": 80,
+      "y1": 140,
+      "x2": 380,
+      "y2": 480,
+      "fit": "cover"
+    },
+    {
+      "x1": 430,
+      "y1": 140,
+      "x2": 730,
+      "y2": 480,
+      "fit": "cover"
+    },
+    {
+      "x1": 780,
+      "y1": 140,
+      "x2": 1080,
+      "y2": 480,
+      "fit": "cover"
+    },
+    {
+      "x1": 200,
+      "y1": 600,
+      "x2": 500,
+      "y2": 1000,
+      "fit": "cover"
+    },
+    {
+      "x1": 600,
+      "y1": 600,
+      "x2": 900,
+      "y2": 1000,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "party-frame",
+      "file": "frames/party-frame.svg",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ]
+}

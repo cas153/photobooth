@@ -567,7 +567,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
           </div>
         )}
 
-        {behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
+        {!booth.template && behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
           <div className="toolbar-row" role="group" aria-label="Background">
             <span className="row-label">BG</span>
             <button

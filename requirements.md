@@ -17,11 +17,15 @@ The agents writing this project will initialize and commit their changes to a gi
 The app framework and languages will use modern languages that best solve for the requirements: an ideal solution will work cross platform and make use of existing open source solutions for image processing (to avoid the effort of re-inventing the wheel).
 
 
-## Detail: Background Selection
-The camera background will be digitally replaced with images in the background folder. If there are multiple background images, they will be able to choose which one to use (or "none" for original camera background).
+## Detail: Theme Packs, Photo Collage Templates, and Background Selection
+The booth will use theme packs for backgrounds, photo frames (foreground assets), and stickers. Initial theme packs: wedding, party, christmas, halloween, easter, birthday, graduation.
+
+Guests will not select a background directly. After pressing "Start", they select a photo collage template from the active templates. A photo collage template is JSON-driven and defines 1–5 photo slots as x1,y1,x2,y2 rectangles mapped to the background base image's pixel dimensions, plus optional foreground frame elements with their own x1,y1,x2,y2 rectangles drawn on top. The guest takes one photo per slot in sequence, then applies stickers and effects, then shares or moves to the next guest. The selected template determines the theme and background.
+
+The theme pack and collage template schema is documented in `docs/theme-packs.md` so human artists and image-generating AI agents can author new themes.
 
 ## Detail: After-photo taken - stickers
-There will be sticker packs in different sub-folders after stickers/ which will be able to picked from on-screen and dragged to the photo (and selected/pinched/rotated -- click upper red X to delete selected sticker).
+Stickers come from the active theme pack (or sticker packs in sub-folders under stickers/) and can be picked from on-screen and dragged to the photo (and selected/pinched/rotated -- click upper red X to delete selected sticker).
 
 ## Detail: After photo taken - Save/Email/Delete.
 The user will be able to optionally enter their email address to send the phto to their phone. This mapping of email to photo id be saved in a json file on device for later sending.
@@ -32,7 +36,7 @@ The app will use either the integrated front-facing camera or an external usb ca
 The camera needs to be able to be post-processed with optional foreground lightness or artistic color features. The background needs to be optionally replaced with static background images - initially with a color chroma key correction but ideally with a background model. Search for open-source solutions to this that are compatible with the framework and languages this app is written in.
 
 ## Details: Admin Page
-There is an admin code for configuring the event: the admin password (default 0000), the menu appearance (title text, menu background, the theme colors), and behaviors (turn on/off the ability to add filters and stickers, which background setting and ability to change background), also the camera settings -- which camera source and relevant color filters on top of it.
+There is an admin code for configuring the event: the admin password (default 0000), the menu appearance (title text, menu background, the theme colors), and behaviors (turn on/off the ability to add filters and stickers, active theme pack and collage templates), also the camera settings -- which camera source and relevant color filters on top of it.
 
 ## Details: Post-event settings
 Web services will upload to immich and send emails based off of backend configuration.

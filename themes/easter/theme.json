@@ -1,0 +1,30 @@
+{
+  "id": "easter",
+  "name": "Easter",
+  "description": "Pastel spring colors and bunny motifs.",
+  "version": "1.0.0",
+  "backgrounds": [
+    {
+      "id": "easter-bg",
+      "name": "Easter Background",
+      "file": "backgrounds/easter-bg.svg"
+    }
+  ],
+  "frames": [
+    {
+      "id": "easter-frame",
+      "name": "Easter Frame",
+      "file": "frames/easter-frame.svg"
+    }
+  ],
+  "stickers": [
+    {
+      "id": "easter-sticker",
+      "name": "Easter Sticker",
+      "file": "stickers/easter-sticker.svg"
+    }
+  ],
+  "collages": [
+    "collages/easter-classic-3.json"
+  ]
+}

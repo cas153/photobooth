@@ -2,6 +2,7 @@
 
 import type {
   BackgroundItem,
+  CollageTemplate,
   EmailPhotoResult,
   EventInfo,
   ImmichPhotoResult,
@@ -9,6 +10,7 @@ import type {
   PhotoUploadResult,
   PublicConfig,
   StickerPack,
+  ThemePack,
 } from '@photobooth/shared';
 import { getJson, parseJson } from './client';
 
@@ -18,6 +20,10 @@ export interface BoothApi {
   getEventInfo(): Promise<EventInfo>;
   getBackgrounds(): Promise<BackgroundItem[]>;
   getStickerPacks(): Promise<StickerPack[]>;
+  /** All theme packs (backgrounds, frames, stickers, collage templates). */
+  getThemes(): Promise<ThemePack[]>;
+  /** All available collage templates across theme packs. */
+  getCollages(): Promise<CollageTemplate[]>;
   /** Upload a captured photo (JPEG blob). Returns stored metadata + delete token. */
   uploadPhoto(blob: Blob, meta: PhotoUploadMeta): Promise<PhotoUploadResult>;
   /** Ask the server to email a stored photo to the guest. */
@@ -36,6 +42,10 @@ export const boothApi: BoothApi = {
   getBackgrounds: () => getJson<BackgroundItem[]>('/api/backgrounds'),
 
   getStickerPacks: () => getJson<StickerPack[]>('/api/stickers'),
+
+  getThemes: () => getJson<ThemePack[]>('/api/themes'),
+
+  getCollages: () => getJson<CollageTemplate[]>('/api/collages'),
 
   async uploadPhoto(blob, meta) {
     const q = new URLSearchParams({
