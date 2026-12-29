@@ -3,7 +3,7 @@ import type { CollageTemplate, PublicConfig, StoredPhoto } from '@photobooth/sha
 import { api } from './lib/api';
 import { resolveBackgroundMode } from './lib/background';
 import { collageProgress, composeCollage } from './lib/collage';
-import type { FilterId } from './lib/pipeline';
+import { isFilterId, type FilterId } from './lib/pipeline';
 import { AttractScreen } from './components/AttractScreen';
 import { TemplateScreen } from './components/TemplateScreen';
 import { CameraScreen } from './components/CameraScreen';
@@ -51,6 +51,11 @@ const initialBooth: BoothState = {
 };
 
 const IDLE_TIMEOUT_MS = 120_000;
+
+/** Admin-configured default filter, narrowed to a known preset. */
+function defaultFilter(config: PublicConfig): FilterId {
+  return isFilterId(config.camera.colorFilter) ? config.camera.colorFilter : 'none';
+}
 
 export function App() {
   const [config, setConfig] = useState<PublicConfig | null>(null);
@@ -118,6 +123,7 @@ export function App() {
       sessionId: crypto.randomUUID(),
       backgroundId: defaultBgId,
       mode: defaultMode,
+      filter: defaultFilter(config),
       stage: 'camera',
     });
   }, [config]);
@@ -144,6 +150,7 @@ export function App() {
         template,
         backgroundId: template.background.id,
         mode,
+        filter: defaultFilter(config),
       }));
     },
     [config],
@@ -187,6 +194,7 @@ export function App() {
       softness: behavior.chromaSoftness ?? 0.15,
       aiSharpness: behavior.aiEdgeSharpness ?? 50,
       aiStrength: behavior.aiEdgeStrength ?? 70,
+      filter: booth.filter,
     })
       .then((collage) => {
         if (cancelled) return;
@@ -194,7 +202,7 @@ export function App() {
           ...prev,
           stage: 'editor',
           rawCanvas: collage,
-          rawPhotos: [],
+          // Keep the raw frames so the editor can re-compose with a new filter.
           processedCanvas: null,
           backgroundId: 'none',
           mode: 'none',
@@ -224,15 +232,44 @@ export function App() {
         template,
         backgroundId: template.background.id,
         mode,
+        filter: defaultFilter(config),
       }));
     } else {
       setBooth((prev) => ({
         ...initialBooth,
         sessionId: prev.sessionId,
         stage: 'camera',
+        filter: config ? defaultFilter(config) : 'none',
       }));
     }
   }, [booth.template, config]);
+
+  // Re-compose a collage when the guest changes the color filter: only the
+  // camera snapshots inside the slots are filtered; the template background
+  // and foreground frames stay untouched.
+  useEffect(() => {
+    if (!booth.template || booth.stage !== 'editor' || booth.rawPhotos.length === 0 || !config) return;
+    let cancelled = false;
+    const behavior = config.behavior;
+    void composeCollage(booth.template, booth.rawPhotos, {
+      mode: booth.mode === 'none' ? 'chroma' : booth.mode,
+      keyColor: behavior.chromaKeyColor ?? '#00b140',
+      tolerance: behavior.chromaTolerance ?? 0.35,
+      softness: behavior.chromaSoftness ?? 0.15,
+      aiSharpness: behavior.aiEdgeSharpness ?? 50,
+      aiStrength: behavior.aiEdgeStrength ?? 70,
+      filter: booth.filter,
+    })
+      .then((collage) => {
+        if (!cancelled) setBooth((prev) => ({ ...prev, rawCanvas: collage }));
+      })
+      .catch((err) => {
+        console.error('[app] collage re-compose failed:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [booth.template, booth.stage, booth.filter, booth.rawPhotos, booth.mode, config]);
 
   if (configError) {
     return (

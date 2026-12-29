@@ -8,7 +8,7 @@ The device will run on a touch-screen tablet, either iPad or Android. User-time 
 
 The guests will look at either the front-facing camera on the device or through an external usb connected webcam. Once they push "Take A Photo" — or automatically when the "auto-snap photos" setting is enabled — they will have a configurable snapshot countdown (default 3 seconds; e.g. 3-2-1 or 5-4-3-2-1) with one beep for each displayed number, then the photo 'snapshot' sound.
 
-After taking a photo, they will be able to add stickers and filters to the image or press "skip" to save or email (with an email picker).
+After taking a photo, they will be able to add stickers and filters (applied to the camera snapshot, not the replaced background or template frames) to the image or press "skip" to save or email (with an email picker).
 
 ## Detail: Project settings
 The agents writing this project will initialize and commit their changes to a git repository that will be later committed by the human. The app will ideally be deployed by docker.

@@ -13,24 +13,155 @@ export interface PixelBuf {
 
 export type FilterId =
   | 'none'
-  | 'vivid'
-  | 'mono'
-  | 'sepia'
-  | 'cool'
-  | 'warm'
-  | 'retro'
-  | 'noir';
+  | 'clarendon'
+  | 'gingham'
+  | 'moon'
+  | 'lark'
+  | 'reyes'
+  | 'juno'
+  | 'slumber'
+  | 'crema'
+  | 'ludwig'
+  | 'aden';
 
+/**
+ * Instagram-inspired filter presets. `none` is always first so guests can
+ * clear the effect; the remaining ten are modelled on Instagram's classic
+ * filter set (Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema,
+ * Ludwig, Aden) using per-pixel colour grading rather than ctx.filter.
+ */
 export const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'none', label: 'None' },
-  { id: 'vivid', label: 'Vivid' },
-  { id: 'mono', label: 'B&W' },
-  { id: 'sepia', label: 'Sepia' },
-  { id: 'cool', label: 'Cool' },
-  { id: 'warm', label: 'Warm' },
-  { id: 'retro', label: 'Retro' },
-  { id: 'noir', label: 'Noir' },
+  { id: 'clarendon', label: 'Clarendon' },
+  { id: 'gingham', label: 'Gingham' },
+  { id: 'moon', label: 'Moon' },
+  { id: 'lark', label: 'Lark' },
+  { id: 'reyes', label: 'Reyes' },
+  { id: 'juno', label: 'Juno' },
+  { id: 'slumber', label: 'Slumber' },
+  { id: 'crema', label: 'Crema' },
+  { id: 'ludwig', label: 'Ludwig' },
+  { id: 'aden', label: 'Aden' },
 ];
+
+/** Narrow an arbitrary config string to a known filter id. */
+export function isFilterId(value: string): value is FilterId {
+  return FILTERS.some((f) => f.id === value);
+}
+
+interface FilterSpec {
+  /** Additive brightness in 0..255 units. */
+  brightness?: number;
+  /** Contrast multiplier around 128. */
+  contrast?: number;
+  /** Saturation multiplier around luma. */
+  saturation?: number;
+  /** 0..1 blend toward sepia. */
+  sepia?: number;
+  /** Warm (+) / cool (-) shift in 0..255 units. */
+  temperature?: number;
+  /** Green (+) / magenta (-) shift in 0..255 units. */
+  tint?: number;
+  /** 0..1 blend toward fadeColor (faded blacks). */
+  fade?: number;
+  fadeColor?: [number, number, number];
+  /** Convert to greyscale. */
+  monochrome?: boolean;
+  /** 0..1 darkening toward the corners. */
+  vignette?: number;
+}
+
+const FILTER_SPECS: Record<Exclude<FilterId, 'none'>, FilterSpec> = {
+  // High contrast, cool tint, bright highlights.
+  clarendon: {
+    contrast: 1.25,
+    saturation: 1.25,
+    brightness: 6,
+    temperature: -6,
+    fade: 0.06,
+    fadeColor: [255, 255, 255],
+    vignette: 0.12,
+  },
+  // Warm, faded, vintage, low contrast.
+  gingham: {
+    contrast: 0.88,
+    saturation: 0.75,
+    brightness: 10,
+    sepia: 0.3,
+    temperature: 10,
+    fade: 0.15,
+    fadeColor: [255, 230, 200],
+  },
+  // High-contrast monochrome.
+  moon: {
+    contrast: 1.4,
+    brightness: 5,
+    monochrome: true,
+  },
+  // Bright, warm, saturated.
+  lark: {
+    contrast: 1.08,
+    saturation: 1.3,
+    brightness: 14,
+    temperature: 6,
+  },
+  // Desaturated, warm, faded vintage.
+  reyes: {
+    contrast: 0.9,
+    saturation: 0.75,
+    brightness: 12,
+    sepia: 0.25,
+    temperature: 8,
+    fade: 0.2,
+    fadeColor: [240, 225, 210],
+  },
+  // Saturated, warm, with a slight vignette.
+  juno: {
+    contrast: 1.18,
+    saturation: 1.35,
+    brightness: 4,
+    temperature: 8,
+    vignette: 0.12,
+  },
+  // Warm, faded, low contrast, heavy sepia.
+  slumber: {
+    contrast: 0.85,
+    saturation: 0.8,
+    brightness: 10,
+    sepia: 0.4,
+    temperature: 12,
+    fade: 0.2,
+    fadeColor: [245, 225, 200],
+  },
+  // Soft, warm, desaturated.
+  crema: {
+    contrast: 0.92,
+    saturation: 0.8,
+    brightness: 12,
+    sepia: 0.2,
+    temperature: 6,
+    fade: 0.15,
+    fadeColor: [250, 235, 220],
+  },
+  // Muted, warm, slightly desaturated, with contrast.
+  ludwig: {
+    contrast: 1.1,
+    saturation: 0.85,
+    brightness: 5,
+    temperature: 4,
+    fade: 0.1,
+    fadeColor: [245, 235, 225],
+  },
+  // Cool, faded, low saturation.
+  aden: {
+    contrast: 0.95,
+    saturation: 0.7,
+    brightness: 10,
+    temperature: -4,
+    fade: 0.15,
+    fadeColor: [225, 235, 245],
+  },
+};
 
 function luma(r: number, g: number, b: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
@@ -40,65 +171,107 @@ function clamp255(v: number): number {
   return v < 0 ? 0 : v > 255 ? 255 : v;
 }
 
+/** Apply one of the Instagram-style presets in place. */
+function applySpec(buf: PixelBuf, spec: FilterSpec): void {
+  const d = buf.data;
+  const w = buf.width;
+  const h = buf.height;
+  const contrast = spec.contrast ?? 1;
+  const saturation = spec.saturation ?? 1;
+  const brightness = spec.brightness ?? 0;
+  const sepia = spec.sepia ?? 0;
+  const temperature = spec.temperature ?? 0;
+  const tint = spec.tint ?? 0;
+  const fade = spec.fade ?? 0;
+  const fadeColor = spec.fadeColor ?? [255, 255, 255];
+  const monochrome = spec.monochrome ?? false;
+  const vignette = spec.vignette ?? 0;
+
+  for (let y = 0; y < h; y++) {
+    const ny = h > 1 ? y / (h - 1) - 0.5 : 0;
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      let r = d[o]!;
+      let g = d[o + 1]!;
+      let b = d[o + 2]!;
+
+      // brightness → contrast → saturation
+      r += brightness;
+      g += brightness;
+      b += brightness;
+      r = (r - 128) * contrast + 128;
+      g = (g - 128) * contrast + 128;
+      b = (b - 128) * contrast + 128;
+      const l = luma(r, g, b);
+      r = l + (r - l) * saturation;
+      g = l + (g - l) * saturation;
+      b = l + (b - l) * saturation;
+
+      if (sepia > 0) {
+        const sr = 0.393 * r + 0.769 * g + 0.189 * b;
+        const sg = 0.349 * r + 0.686 * g + 0.168 * b;
+        const sb = 0.272 * r + 0.534 * g + 0.131 * b;
+        r = r + (sr - r) * sepia;
+        g = g + (sg - g) * sepia;
+        b = b + (sb - b) * sepia;
+      }
+      if (temperature !== 0) {
+        r += temperature;
+        b -= temperature;
+      }
+      if (tint !== 0) {
+        g += tint;
+      }
+      if (fade > 0) {
+        r = r + (fadeColor[0] - r) * fade;
+        g = g + (fadeColor[1] - g) * fade;
+        b = b + (fadeColor[2] - b) * fade;
+      }
+      if (monochrome) {
+        const l2 = luma(r, g, b);
+        r = l2;
+        g = l2;
+        b = l2;
+      }
+      if (vignette > 0) {
+        const nx = w > 1 ? x / (w - 1) - 0.5 : 0;
+        const dist = Math.min(1, Math.sqrt(nx * nx + ny * ny) * 2);
+        const v = 1 - vignette * dist * dist;
+        r *= v;
+        g *= v;
+        b *= v;
+      }
+
+      d[o] = clamp255(r);
+      d[o + 1] = clamp255(g);
+      d[o + 2] = clamp255(b);
+    }
+  }
+}
+
 /** Apply an artistic color filter in place. */
 export function applyFilter(buf: PixelBuf, filter: FilterId): void {
   if (filter === 'none') return;
-  const d = buf.data;
-  const n = buf.width * buf.height;
+  const spec = FILTER_SPECS[filter];
+  if (spec) applySpec(buf, spec);
+}
 
-  if (filter === 'mono' || filter === 'noir') {
-    const contrast = filter === 'noir' ? 1.45 : 1.08;
-    for (let i = 0; i < n; i++) {
-      const o = i * 4;
-      let v = clamp255(luma(d[o]!, d[o + 1]!, d[o + 2]!));
-      v = clamp255((v - 128) * contrast + 128);
-      d[o] = d[o + 1] = d[o + 2] = v;
-    }
-    return;
+/**
+ * Filter only the camera-snapshot pixels. When `mask` is supplied (foreground
+ * alpha, 0..255), pixels outside the mask become transparent, so a replaced
+ * background is not filtered. Without a mask the whole raw frame is filtered.
+ */
+export function filterForeground(
+  base: PixelBuf,
+  mask: Uint8ClampedArray | null,
+  filter: FilterId,
+): PixelBuf {
+  const fg: PixelBuf = { ...base, data: new Uint8ClampedArray(base.data) };
+  if (mask) {
+    for (let i = 3; i < mask.length; i += 4) fg.data[i] = mask[i]!;
   }
-
-  if (filter === 'sepia') {
-    for (let i = 0; i < n; i++) {
-      const o = i * 4;
-      const r = d[o]!, g = d[o + 1]!, b = d[o + 2]!;
-      d[o] = clamp255(0.393 * r + 0.769 * g + 0.189 * b);
-      d[o + 1] = clamp255(0.349 * r + 0.686 * g + 0.168 * b);
-      d[o + 2] = clamp255(0.272 * r + 0.534 * g + 0.131 * b);
-    }
-    return;
-  }
-
-  if (filter === 'vivid') {
-    for (let i = 0; i < n; i++) {
-      const o = i * 4;
-      const r = d[o]!, g = d[o + 1]!, b = d[o + 2]!;
-      const l = luma(r, g, b);
-      let rr = clamp255((l + (r - l) * 1.4 - 128) * 1.12 + 128);
-      let gg = clamp255((l + (g - l) * 1.4 - 128) * 1.12 + 128);
-      let bb = clamp255((l + (b - l) * 1.4 - 128) * 1.12 + 128);
-      d[o] = rr; d[o + 1] = gg; d[o + 2] = bb;
-    }
-    return;
-  }
-
-  if (filter === 'cool' || filter === 'warm' || filter === 'retro') {
-    for (let i = 0; i < n; i++) {
-      const o = i * 4;
-      let r = d[o]!, g = d[o + 1]!, b = d[o + 2]!;
-      if (filter === 'cool') {
-        r *= 0.9; b = clamp255(b * 1.18); g = clamp255(g * 1.02);
-      } else if (filter === 'warm') {
-        r = clamp255(r * 1.15); b *= 0.88; g = clamp255(g * 1.02);
-      } else {
-        // retro: faded blacks + warm cast + slight desaturation
-        const l = luma(r, g, b);
-        r = clamp255((l + (r - l) * 0.85) * 0.92 + 30);
-        g = clamp255((l + (g - l) * 0.85) * 0.9 + 26);
-        b = clamp255((l + (b - l) * 0.85) * 0.82 + 22);
-      }
-      d[o] = r; d[o + 1] = g; d[o + 2] = b;
-    }
-  }
+  applyFilter(fg, filter);
+  return fg;
 }
 
 /**

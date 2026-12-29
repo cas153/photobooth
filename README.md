@@ -81,9 +81,11 @@ theme, toggles, email templates) live in `data/config.json` — also gitignored.
    page; guests never pick cameras), background picker.
 3. **Countdown** — 3… 2… 1 with a beep on each number, then a shutter sound + flash.
 4. **Editor** — stickers (drag / pinch-scale / two-finger rotate; red ✕
-   deletes), 8 artistic filters, and background re-pick. Brightness and
-   chroma key are **not** guest controls — the host tunes them up front in
-   the admin *Look* editor (below). *Continue →* when done.
+   deletes), 10 Instagram-style filters (Clarendon, Gingham, Moon, Lark,
+   Reyes, Juno, Slumber, Crema, Ludwig, Aden) applied only to the camera
+   snapshot, and background re-pick. Brightness and chroma key are **not**
+   guest controls — the host tunes them up front in the admin *Look* editor
+   (below). *Continue →* when done.
 5. **Save** — the photo is stored on the server; optionally enter an email
    (durable queue — delivered immediately if SMTP is configured, otherwise
    sent later from the admin page) or download a copy. **Next Guest** is the

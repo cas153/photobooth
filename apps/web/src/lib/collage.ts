@@ -16,6 +16,7 @@ import type {
 } from '@photobooth/shared';
 import { computeMask } from './process';
 import { loadImageCached } from './process';
+import { applyFilter, type FilterId, type PixelBuf } from './pipeline';
 
 export interface CollageRect {
   x: number;
@@ -31,6 +32,8 @@ export interface CollageOptions {
   softness: number;
   aiSharpness: number;
   aiStrength: number;
+  /** Filter applied to each camera snapshot before it is placed in its slot. */
+  filter?: FilterId;
 }
 
 /** Convert a template slot rectangle to x/y/w/h. */
@@ -123,18 +126,49 @@ export function themeStickers(theme: { id: string; name: string; stickers: Theme
   };
 }
 
-function maskPhoto(raw: HTMLCanvasElement, mask: Uint8ClampedArray | null): HTMLCanvasElement {
+const maskCache = new WeakMap<HTMLCanvasElement, Map<string, Uint8ClampedArray | null>>();
+
+async function getCollageMask(raw: HTMLCanvasElement, opts: CollageOptions): Promise<Uint8ClampedArray | null> {
+  if (opts.mode === 'none') return null;
+  const key = [opts.mode, opts.keyColor, opts.tolerance, opts.softness, opts.aiSharpness, opts.aiStrength].join('|');
+  let perCanvas = maskCache.get(raw);
+  if (!perCanvas) {
+    perCanvas = new Map();
+    maskCache.set(raw, perCanvas);
+  }
+  if (perCanvas.has(key)) return perCanvas.get(key) ?? null;
+  const mask = await computeMask(raw, {
+    mode: opts.mode,
+    background: null,
+    keyColor: opts.keyColor,
+    tolerance: opts.tolerance,
+    softness: opts.softness,
+    aiSharpness: opts.aiSharpness,
+    aiStrength: opts.aiStrength,
+    filter: 'none',
+    brightness: 0,
+  });
+  perCanvas.set(key, mask);
+  return mask;
+}
+
+function maskPhoto(raw: HTMLCanvasElement, mask: Uint8ClampedArray | null, filter: FilterId = 'none'): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = raw.width;
   canvas.height = raw.height;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(raw, 0, 0);
-  if (!mask) return canvas;
 
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imageData.data;
-  for (let i = 3; i < data.length; i += 4) {
-    data[i] = mask[i] ?? data[i]!;
+  if (mask) {
+    for (let i = 3; i < data.length; i += 4) {
+      data[i] = mask[i] ?? data[i]!;
+    }
+  }
+  if (filter !== 'none') {
+    const buf: PixelBuf = { data, width: canvas.width, height: canvas.height };
+    applyFilter(buf, filter);
   }
   ctx.putImageData(imageData, 0, 0);
   return canvas;
@@ -191,21 +225,8 @@ export async function composeCollage(
   for (let i = 0; i < template.photos.length; i++) {
     const raw = rawPhotos[i];
     if (!raw) continue;
-    const mask =
-      opts.mode === 'none'
-        ? null
-        : await computeMask(raw, {
-            mode: opts.mode,
-            background: null,
-            keyColor: opts.keyColor,
-            tolerance: opts.tolerance,
-            softness: opts.softness,
-            aiSharpness: opts.aiSharpness,
-            aiStrength: opts.aiStrength,
-            filter: 'none',
-            brightness: 0,
-          });
-    const masked = maskPhoto(raw, mask);
+    const mask = await getCollageMask(raw, opts);
+    const masked = maskPhoto(raw, mask, opts.filter ?? 'none');
     drawPhotoIntoSlot(ctx, masked, template.photos[i]!);
   }
 

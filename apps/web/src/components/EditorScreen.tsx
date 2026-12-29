@@ -145,7 +145,9 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
           keyColor: behavior.chromaKeyColor ?? '#00b140',
           tolerance: behavior.chromaTolerance ?? 0.35,
           softness: behavior.chromaSoftness ?? 0.15,
-          filter: booth.filter,
+          // Collages are already filtered per camera snapshot by App; only the
+          // legacy single-photo path filters here.
+          filter: booth.template ? 'none' : booth.filter,
           brightness: behavior.brightness ?? 0,
         });
         if (!cancelled) setPhoto(out);
@@ -164,6 +166,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     booth.backgroundId,
     booth.mode,
     booth.filter,
+    booth.template,
     backgrounds,
     behavior.chromaKeyColor,
     behavior.chromaTolerance,

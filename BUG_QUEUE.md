@@ -26,6 +26,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-017 | done | P2 | 2026-12-29 | Attract theme colors and labels |
 | BUG-018 | done | P2 | 2026-12-29 | Sticker drag selects background instead of sticker |
 | BUG-019 | done | P2 | 2026-12-29 | Show event URL on QR code screen |
+| BUG-020 | done | P2 | 2026-12-29 | Camera snapshot filters with Instagram-style effects |
 
 ## Entry template
 
@@ -522,4 +523,18 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the URL display; verification gates pass.
 - **Resolution:** Added a visible `.phone-qr-url` paragraph beneath the QR image in `PhoneQrDialog`, showing the exact `url` passed to the dialog (the same URL encoded in the QR code). Styled it centered, high-contrast, wrapping long URLs, and selectable. Added test assertions for both the direct dialog and the configured-server-hostname attract flow.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 138 passed (server 54, web 84); `npm run build` — exit 0. Browser check on the demo attract screen: opening "Open On Your Phone" rendered the QR dialog with `http://localhost:8094/e/6nka3j` centered below the QR code, matching the image `alt` text and QR payload; vision confirmed the URL is clearly visible and readable.
+
+### BUG-020 — Camera snapshot filters with Instagram-style effects
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Let's revise the color filters to just change the camera snapshots and let's add something akin to the top 10 instagram photo filter effects."
+- **Repro / context:** The editor currently exposes a filter row (None, Vivid, B&W, Sepia, Cool, Warm, Retro, Noir). The user wants filters to apply only to captured camera snapshots, not the live camera preview, and to offer roughly ten Instagram-style filter effects.
+- **Acceptance criteria:**
+  - Filters apply only to captured snapshots; the live camera preview remains unfiltered.
+  - Provide about 10 Instagram-style filter presets with distinct, recognizable looks.
+  - Filter UI and processing reflect the new presets.
+  - Tests cover the filter effects and snapshot-only application; verification gates pass.
+- **Resolution:** Replaced the old 7-filter set with 10 Instagram-inspired presets (Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema, Ludwig, Aden) plus None, implemented as pure per-pixel colour grading in `pipeline.ts`. Filters now apply only to the camera snapshot: legacy `composePhoto` filters the masked foreground before compositing over the replacement backdrop, and collage composition filters each raw photo inside its slot before drawing template background/frames. Added `filterForeground` + mask caching in `collage.ts`; App keeps `rawPhotos` and re-composes the collage when the guest changes the filter. The admin default colour filter now seeds the guest's initial filter. Live camera preview remains unfiltered (`filter: 'none'`).
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 143 passed (server 54, web 89); `npm run build` — exit 0. Browser checks: editor filter row shows `None, Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema, Ludwig, Aden`. In collage mode, selecting Gingham changed the photo-slot centre pixel from `[70,55,32]` to `[120,101,74]` while the template-background pixel stayed `[188,183,159]`; Moon made the photo slot monochrome and other presets produced distinct slot colours with the background unchanged. Legacy editor with AI background replacement showed the Balloon Arch backdrop unchanged after switching to Gingham (the demo feed had no person mask, so the foreground-untouched path is covered by the `filterForeground` unit test).
 

@@ -13,9 +13,9 @@
 import { chromaCoverage, chromaKey, hexToRgb } from './chroma';
 import {
   applyBrightness,
-  applyFilter,
   compositeOver,
   coverFitRect,
+  filterForeground,
   shapeAiMask,
   type FilterId,
   type PixelBuf,
@@ -180,8 +180,8 @@ export function composePhoto(
 
   let out: PixelBuf;
   if (mask) {
-    const fg = { ...base, data: new Uint8ClampedArray(base.data) };
-    for (let i = 3; i < mask.length; i += 4) fg.data[i] = mask[i]!; // alpha only
+    // Filter the camera snapshot only; the replaced backdrop stays untouched.
+    const fg = filterForeground(base, mask, opts.filter);
 
     let backdrop: PixelBuf;
     if (opts.background) {
@@ -202,10 +202,9 @@ export function composePhoto(
     }
     out = compositeOver(backdrop, fg);
   } else {
-    out = base;
+    out = filterForeground(base, null, opts.filter);
   }
 
-  applyFilter(out, opts.filter);
   applyBrightness(out, opts.brightness, mask);
 
   return bufToCanvas(out);
