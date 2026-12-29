@@ -1,30 +1,107 @@
 {
   "id": "christmas",
   "name": "Christmas",
-  "description": "Evergreen, snow, and festive red.",
+  "description": "Deep red, green and gold with pine, ornaments and candy canes.",
   "version": "1.0.0",
   "backgrounds": [
     {
-      "id": "christmas-bg",
-      "name": "Christmas Background",
-      "file": "backgrounds/christmas-bg.svg"
+      "id": "christmas-collage-base",
+      "name": "Christmas Collage Base",
+      "file": "backgrounds/christmas-collage-base.png"
+    },
+    {
+      "id": "christmas-fireplace-tree",
+      "name": "Fireplace Tree",
+      "file": "backgrounds/christmas-fireplace-tree.png"
+    },
+    {
+      "id": "christmas-gift-wrap-wall",
+      "name": "Gift Wrap Wall",
+      "file": "backgrounds/christmas-gift-wrap-wall.png"
+    },
+    {
+      "id": "christmas-santas-workshop",
+      "name": "Santas Workshop",
+      "file": "backgrounds/christmas-santas-workshop.png"
+    },
+    {
+      "id": "christmas-snowy-village",
+      "name": "Snowy Village",
+      "file": "backgrounds/christmas-snowy-village.png"
+    },
+    {
+      "id": "christmas-winter-cabin",
+      "name": "Winter Cabin",
+      "file": "backgrounds/christmas-winter-cabin.png"
     }
   ],
   "frames": [
     {
-      "id": "christmas-frame",
-      "name": "Christmas Frame",
-      "file": "frames/christmas-frame.svg"
+      "id": "christmas-portrait-1",
+      "name": "Christmas Single Portrait Frame",
+      "file": "frames/christmas-portrait-1.png"
+    },
+    {
+      "id": "christmas-classic-3",
+      "name": "Christmas Classic 3-Photo Frame",
+      "file": "frames/christmas-classic-3.png"
+    },
+    {
+      "id": "christmas-strip-4",
+      "name": "Christmas Photo Booth Strip Frame",
+      "file": "frames/christmas-strip-4.png"
     }
   ],
   "stickers": [
     {
-      "id": "christmas-sticker",
-      "name": "Christmas Sticker",
-      "file": "stickers/christmas-sticker.svg"
+      "id": "candy-cane",
+      "name": "Candy Cane",
+      "file": "stickers/candy-cane.png"
+    },
+    {
+      "id": "elf-hat",
+      "name": "Elf Hat",
+      "file": "stickers/elf-hat.png"
+    },
+    {
+      "id": "gift",
+      "name": "Gift",
+      "file": "stickers/gift.png"
+    },
+    {
+      "id": "ho-ho-ho",
+      "name": "Ho Ho Ho",
+      "file": "stickers/ho-ho-ho.png"
+    },
+    {
+      "id": "mistletoe",
+      "name": "Mistletoe",
+      "file": "stickers/mistletoe.png"
+    },
+    {
+      "id": "ornament",
+      "name": "Ornament",
+      "file": "stickers/ornament.png"
+    },
+    {
+      "id": "reindeer-antlers",
+      "name": "Reindeer Antlers",
+      "file": "stickers/reindeer-antlers.png"
+    },
+    {
+      "id": "santa-hat",
+      "name": "Santa Hat",
+      "file": "stickers/santa-hat.png"
+    },
+    {
+      "id": "snowflake-glasses",
+      "name": "Snowflake Glasses",
+      "file": "stickers/snowflake-glasses.png"
     }
   ],
   "collages": [
-    "collages/christmas-classic-3.json"
+    "collages/christmas-portrait-1.json",
+    "collages/christmas-classic-3.json",
+    "collages/christmas-strip-4.json"
   ]
 }

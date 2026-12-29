@@ -5,7 +5,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   defaultConfig,
   toPublicConfig,
+  type BackgroundItem,
   type CollageTemplate,
+  type PublicConfig,
   type ThemePack,
 } from '@photobooth/shared';
 import { AdminScreen } from '../src/components/AdminScreen';
@@ -44,13 +46,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mockAdminData(serverHostname = '', themes: ThemePack[] = []) {
+function mockAdminData(
+  serverHostname = '',
+  themes: ThemePack[] = [],
+  backgrounds: BackgroundItem[] = [],
+) {
   vi.spyOn(api, 'adminVerify').mockResolvedValue(true);
   vi.spyOn(api, 'adminListEvents').mockResolvedValue([
     { id: 'evt1', name: 'Event One', createdAt: '2026-01-01', code: 'abc123', photoCount: 2, active: true },
     { id: 'evt2', name: 'Event Two', createdAt: '2026-01-02', code: 'def456', photoCount: 0, active: false },
   ]);
-  vi.spyOn(api, 'getBackgrounds').mockResolvedValue([]);
+  vi.spyOn(api, 'getBackgrounds').mockResolvedValue(backgrounds);
   vi.spyOn(api, 'adminListPhotos').mockResolvedValue([]);
   vi.spyOn(api, 'adminEmailQueue').mockResolvedValue([]);
   vi.spyOn(api, 'adminImmichStatus').mockResolvedValue({ ok: false, configured: false, albumId: '' });
@@ -191,5 +197,60 @@ describe('AdminScreen layout', () => {
       await flush();
     });
     expect(updateSpy).toHaveBeenCalled();
+  });
+
+  it('previews the attract screen and active background, updating live', async () => {
+    const backgrounds: BackgroundItem[] = [
+      { id: 'bg1', name: 'Party Confetti', url: '/backgrounds/party.svg' },
+      { id: 'bg2', name: 'Beach', url: '/backgrounds/beach.svg' },
+    ];
+    mockAdminData('', [], backgrounds);
+    const config: PublicConfig = {
+      ...toPublicConfig(defaultConfig()),
+      title: 'My Event',
+    };
+    config.theme = { ...config.theme, menuBackground: '/backgrounds/menu.svg' };
+    config.behavior = { ...config.behavior, defaultBackgroundId: 'bg1' };
+
+    const updateSpy = vi
+      .spyOn(api, 'adminUpdateConfig')
+      .mockImplementation(async (_code, patch) => {
+        return { ...config, ...(patch as Partial<PublicConfig>) } as PublicConfig;
+      });
+
+    await act(async () => {
+      root.render(
+        createElement(AdminScreen, {
+          config,
+          onConfigChanged: () => {},
+          onExit: () => {},
+        }),
+      );
+      await flush();
+    });
+
+    const attract = container.querySelector('.attract-preview') as HTMLElement | null;
+    expect(attract).not.toBeNull();
+    expect(attract!.textContent).toContain('My Event');
+    expect(attract!.getAttribute('style')).toContain('/backgrounds/menu.svg');
+
+    const bg = container.querySelector('.bg-preview') as HTMLElement | null;
+    expect(bg).not.toBeNull();
+    expect(bg!.getAttribute('style')).toContain('/backgrounds/party.svg');
+    expect(bg!.textContent).toContain('Party Confetti');
+
+    const select = container.querySelector('#a-bgdefault') as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(select!, 'bg2');
+      select!.dispatchEvent(new Event('change', { bubbles: true }));
+      await flush();
+    });
+
+    expect(updateSpy).toHaveBeenCalled();
+    const bgAfter = container.querySelector('.bg-preview') as HTMLElement | null;
+    expect(bgAfter!.getAttribute('style')).toContain('/backgrounds/beach.svg');
+    expect(bgAfter!.textContent).toContain('Beach');
   });
 });

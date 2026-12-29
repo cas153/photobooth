@@ -6,6 +6,8 @@ import { buildEventUrl } from '../lib/event-url';
 import { FILTERS } from '../lib/pipeline';
 import { LookEditor } from './LookEditor';
 import { CollagePreview } from './CollagePreview';
+import { AttractPreview } from './AttractPreview';
+import { ActiveBackgroundPreview } from './ActiveBackgroundPreview';
 
 interface Props {
   config: PublicConfig;
@@ -116,7 +118,17 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
     setBusy('save');
     try {
       const next = await api.adminUpdateConfig(code, patch);
-      setDraft(next);
+      // Merge only the patched keys from the server response so unsaved edits
+      // in other fields (e.g. title/menu background) survive a save triggered
+      // by another control such as the default-background select.
+      setDraft((prev) => {
+        const merged: Record<string, unknown> = { ...prev };
+        for (const key of Object.keys(patch)) {
+          const value = (next as Record<string, unknown>)[key];
+          if (value !== undefined) merged[key] = value;
+        }
+        return merged as PublicConfig;
+      });
       onConfigChanged(next);
       setSave({ kind: 'ok', text: 'Saved ✓' });
       window.setTimeout(() => setSave(null), 2000);
@@ -244,8 +256,11 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   }
 
   const behavior = draft.behavior;
-  const setBehavior = (patch: Record<string, unknown>) =>
-    void saveConfig({ behavior: { ...behavior, ...patch } });
+  const setBehavior = (patch: Record<string, unknown>) => {
+    const next = { ...draft.behavior, ...patch };
+    setDraft({ ...draft, behavior: next });
+    void saveConfig({ behavior: next });
+  };
 
   const collage = draft.collage;
 
@@ -360,6 +375,24 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       )}
 
       <h2 className="admin-section-title">Event settings</h2>
+
+      {/* ---- Event preview ---- */}
+      <div className="admin-card">
+        <h2>Preview</h2>
+        <div className="admin-preview-grid">
+          <div className="admin-preview-panel">
+            <h3>Attract screen</h3>
+            <AttractPreview config={draft} />
+          </div>
+          <div className="admin-preview-panel">
+            <h3>Active background</h3>
+            <ActiveBackgroundPreview
+              backgroundId={behavior.defaultBackgroundId}
+              backgrounds={backgrounds}
+            />
+          </div>
+        </div>
+      </div>
 
       {/* ---- Event Layout ---- */}
       <div className="admin-card">

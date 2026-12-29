@@ -1,0 +1,51 @@
+{
+  "id": "party-strip-4",
+  "name": "Party Photo Booth Strip",
+  "description": "Four photos stacked in a classic photo booth strip with party decorations.",
+  "background": {
+    "id": "party-collage-base",
+    "file": "backgrounds/party-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  },
+  "photos": [
+    {
+      "x1": 290,
+      "y1": 110,
+      "x2": 910,
+      "y2": 420,
+      "fit": "cover"
+    },
+    {
+      "x1": 290,
+      "y1": 460,
+      "x2": 910,
+      "y2": 770,
+      "fit": "cover"
+    },
+    {
+      "x1": 290,
+      "y1": 810,
+      "x2": 910,
+      "y2": 1120,
+      "fit": "cover"
+    },
+    {
+      "x1": 290,
+      "y1": 1160,
+      "x2": 910,
+      "y2": 1470,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "party-strip-4",
+      "file": "frames/party-strip-4.png",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ]
+}

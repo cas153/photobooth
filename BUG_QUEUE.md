@@ -18,6 +18,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-009 | done | P1 | 2026-12-29 | Overhaul asset system: theme packs + photo collage templates |
 | BUG-010 | done | P1 | 2026-12-29 | Collage template preview in guest picker and admin |
 | BUG-011 | done | P2 | 2026-12-29 | Apply GNU GPLv3 license to the project |
+| BUG-012 | done | P2 | 2026-12-29 | Preview attract screen and active background in event settings |
 
 ## Entry template
 
@@ -397,4 +398,19 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Verification gates pass.
 - **Resolution:** Added the full GNU GPLv3 text (674 lines) to `LICENSE`, set `"license": "GPL-3.0-only"` in `package.json`, `apps/web/package.json`, `apps/server/package.json`, and `packages/shared/package.json`, and added a License section to `README.md` with the copyright notice.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 121 passed (server 54, web 67); `npm run build` — exit 0. `LICENSE` contains the full GPLv3 text (674 lines).
+
+### BUG-012 — Preview attract screen and active background in event settings
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "On the event settings add a preview the attract screen and the active background"
+- **Repro / context:** The admin Event settings section edits the attract-screen title, theme colors, menu background and default background, but the page gives no visual preview of how the attract screen will look or which background is currently active. Admins have to leave the admin page to see the result.
+- **Acceptance criteria:**
+  - Event settings includes a preview of the guest attract screen (title, menu background, tap hint) using the draft event config.
+  - Event settings includes a preview of the active background selected by `behavior.defaultBackgroundId`, showing the image or a “None” placeholder.
+  - Both previews update live as the admin changes title, theme colors, menu background, and default background.
+  - Attract preview uses the same background rendering logic as the guest `AttractScreen`.
+  - Tests cover the preview rendering and live updates; verification gates pass.
+- **Resolution:** Added `AttractPreview` and `ActiveBackgroundPreview` components and a new **Preview** card at the top of Event settings. The attract preview renders the draft title, menu background (image or gradient/color), tap hint, gear and phone-QR controls; the active-background preview renders the image for `behavior.defaultBackgroundId` with a “None” placeholder when unset. Made `setBehavior` update the draft optimistically so the default-background preview is live, and changed `saveConfig` to merge only patched keys from the server response so unsaved title/menu-background edits are not overwritten by unrelated saves. Added preview styles and tests for both components plus the admin live-update flow.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 127 passed (server 54, web 73); `npm run build` — exit 0. Manual browser check on a scratch admin: the Preview card showed the attract screen (title, menu background, tap hint, gear, QR) and active background (None initially); editing title and menu background updated the attract preview live; selecting a default background updated the active-background preview to the chosen image while preserving the unsaved title and menu-background edits.
 

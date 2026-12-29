@@ -1,0 +1,30 @@
+{
+  "id": "birthday-portrait-1",
+  "name": "Birthday Single Portrait",
+  "description": "One large portrait in a glossy birthday frame.",
+  "background": {
+    "id": "birthday-collage-base",
+    "file": "backgrounds/birthday-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  },
+  "photos": [
+    {
+      "x1": 150,
+      "y1": 250,
+      "x2": 1050,
+      "y2": 1430,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "birthday-portrait-1",
+      "file": "frames/birthday-portrait-1.png",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ]
+}

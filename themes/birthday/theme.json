@@ -1,30 +1,102 @@
 {
   "id": "birthday",
   "name": "Birthday",
-  "description": "Bright balloons, cake, and party hats.",
+  "description": "Pink, gold and teal with balloons, gifts and party sparkle.",
   "version": "1.0.0",
   "backgrounds": [
     {
-      "id": "birthday-bg",
-      "name": "Birthday Background",
-      "file": "backgrounds/birthday-bg.svg"
+      "id": "birthday-collage-base",
+      "name": "Birthday Collage Base",
+      "file": "backgrounds/birthday-collage-base.png"
+    },
+    {
+      "id": "birthday-balloon-arch",
+      "name": "Balloon Arch",
+      "file": "backgrounds/birthday-balloon-arch.png"
+    },
+    {
+      "id": "birthday-cake-table",
+      "name": "Cake Table",
+      "file": "backgrounds/birthday-cake-table.png"
+    },
+    {
+      "id": "birthday-carnival",
+      "name": "Carnival",
+      "file": "backgrounds/birthday-carnival.png"
+    },
+    {
+      "id": "birthday-confetti-wall",
+      "name": "Confetti Wall",
+      "file": "backgrounds/birthday-confetti-wall.png"
+    },
+    {
+      "id": "birthday-gift-pile",
+      "name": "Gift Pile",
+      "file": "backgrounds/birthday-gift-pile.png"
     }
   ],
   "frames": [
     {
-      "id": "birthday-frame",
-      "name": "Birthday Frame",
-      "file": "frames/birthday-frame.svg"
+      "id": "birthday-portrait-1",
+      "name": "Birthday Single Portrait Frame",
+      "file": "frames/birthday-portrait-1.png"
+    },
+    {
+      "id": "birthday-classic-3",
+      "name": "Birthday Classic 3-Photo Frame",
+      "file": "frames/birthday-classic-3.png"
+    },
+    {
+      "id": "birthday-strip-4",
+      "name": "Birthday Photo Booth Strip Frame",
+      "file": "frames/birthday-strip-4.png"
     }
   ],
   "stickers": [
     {
-      "id": "birthday-sticker",
-      "name": "Birthday Sticker",
-      "file": "stickers/birthday-sticker.svg"
+      "id": "2027",
+      "name": "2027",
+      "file": "stickers/2027.png"
+    },
+    {
+      "id": "balloons",
+      "name": "Balloons",
+      "file": "stickers/balloons.png"
+    },
+    {
+      "id": "birthday-cake",
+      "name": "Birthday Cake",
+      "file": "stickers/birthday-cake.png"
+    },
+    {
+      "id": "crown",
+      "name": "Crown",
+      "file": "stickers/crown.png"
+    },
+    {
+      "id": "gift",
+      "name": "Gift",
+      "file": "stickers/gift.png"
+    },
+    {
+      "id": "happy-birthday",
+      "name": "Happy Birthday",
+      "file": "stickers/happy-birthday.png"
+    },
+    {
+      "id": "party-hat",
+      "name": "Party Hat",
+      "file": "stickers/party-hat.png"
+    },
+    {
+      "id": "star-glasses",
+      "name": "Star Glasses",
+      "file": "stickers/star-glasses.png"
     }
   ],
   "collages": [
-    "collages/birthday-classic-3.json"
+    "collages/birthday-portrait-1.json",
+    "collages/birthday-classic-3.json",
+    "collages/birthday-strip-4.json"
   ]
 }

@@ -1197,3 +1197,111 @@ code {
   pointer-events: none;
   z-index: 6;
 }
+
+/* ---------- Event preview (admin) ---------- */
+
+.admin-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.admin-preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.admin-preview-panel h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+
+.attract-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.attract-preview-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  color: #fff;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.55);
+}
+
+.attract-preview h1 {
+  font-size: clamp(1.1rem, 3vw, 1.8rem);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.attract-preview .tap-hint {
+  font-size: 0.75rem;
+  background: rgb(0 0 0 / 0.45);
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+}
+
+.attract-preview-gear {
+  position: absolute;
+  bottom: 0.4rem;
+  right: 0.5rem;
+  opacity: 0.5;
+  font-size: 0.9rem;
+}
+
+.attract-preview-qr {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.5rem;
+  opacity: 0.75;
+  font-size: 0.65rem;
+  background: rgb(0 0 0 / 0.35);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.bg-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  background-color: var(--surface-2);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.bg-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+}
+
+.bg-preview-name {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.4rem;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
