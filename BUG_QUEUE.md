@@ -25,6 +25,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-016 | done | P2 | 2026-12-29 | Photo Templates tab and active Sticker Packs |
 | BUG-017 | done | P2 | 2026-12-29 | Attract theme colors and labels |
 | BUG-018 | done | P2 | 2026-12-29 | Sticker drag selects background instead of sticker |
+| BUG-019 | done | P2 | 2026-12-29 | Show event URL on QR code screen |
 
 ## Entry template
 
@@ -508,4 +509,17 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover sticker hit areas; verification gates pass.
 - **Resolution:** Konva hit-tests `Image` nodes against the PNG alpha channel, so clicks on transparent pixels of a sticker fell through to the captured photo beneath and never reached the sticker Group. Fixed by (1) making the captured-photo `KonvaImage` `listening={false}` so it cannot intercept sticker clicks, and (2) adding a transparent `Rect` hit area covering each sticker's full bounding box inside the sticker `Group`. The photo click now falls through to the Stage and deselects; clicks anywhere inside a sticker (opaque or transparent) hit the sticker and drive the Transformer/drag. Added `editor-stickers.test.ts` covering the non-listening photo and full-box transparent hit rect.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 138 passed (server 54, web 84); `npm run build` — exit 0. Browser check in the demo editor: the photo `Image` reports `listening=false`; each sticker `Group` has an `Image` plus a transparent `Rect` hit area; clicking the background deselects the Transformer; clicking the transparent center of the Balloons sticker re-selects it (`Transformer.nodes()` contains the sticker Group).
+
+### BUG-019 — Show event URL on QR code screen
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Add the url to the event on the QR code screen"
+- **Repro / context:** The "Open On Your Phone" QR dialog shows the QR image but not the event URL as text.
+- **Acceptance criteria:**
+  - The QR dialog displays the event URL as visible text alongside the QR code.
+  - The displayed URL matches the URL encoded in the QR code.
+  - Tests cover the URL display; verification gates pass.
+- **Resolution:** Added a visible `.phone-qr-url` paragraph beneath the QR image in `PhoneQrDialog`, showing the exact `url` passed to the dialog (the same URL encoded in the QR code). Styled it centered, high-contrast, wrapping long URLs, and selectable. Added test assertions for both the direct dialog and the configured-server-hostname attract flow.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 138 passed (server 54, web 84); `npm run build` — exit 0. Browser check on the demo attract screen: opening "Open On Your Phone" rendered the QR dialog with `http://localhost:8094/e/6nka3j` centered below the QR code, matching the image `alt` text and QR payload; vision confirmed the URL is clearly visible and readable.
 

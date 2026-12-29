@@ -221,6 +221,16 @@ body {
   border-radius: 12px;
 }
 
+.phone-qr-url {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #111;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+  max-width: 100%;
+}
+
 .phone-qr-close {
   min-width: 140px;
 }

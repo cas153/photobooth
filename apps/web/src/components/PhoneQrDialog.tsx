@@ -35,6 +35,7 @@ export function PhoneQrDialog({ open, url, onClose, autoCloseMs = 30_000 }: Prop
       <div className="phone-qr-card" role="dialog" aria-modal="true" aria-label="Open on your phone">
         <h2>Open on your phone</h2>
         <img className="phone-qr-img" src={qrDataUrl} alt={`QR code for ${url}`} />
+        <p className="phone-qr-url">{url}</p>
         <p className="small">Scan this code to open the booth on your phone.</p>
         <p className="small">This dialog closes automatically in 30 seconds.</p>
         <button className="btn btn-primary phone-qr-close" onClick={onClose}>

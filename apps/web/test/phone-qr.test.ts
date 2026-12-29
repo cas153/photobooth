@@ -43,6 +43,10 @@ describe('Phone QR dialog', () => {
     expect(img).not.toBeNull();
     expect(img!.getAttribute('src')).toMatch(/^data:image\/gif;base64,/);
 
+    const url = container.querySelector('.phone-qr-url') as HTMLElement | null;
+    expect(url).not.toBeNull();
+    expect(url!.textContent).toBe('https://example.com/e/abc123');
+
     const close = container.querySelector('.phone-qr-close') as HTMLButtonElement;
     act(() => close.click());
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -127,5 +131,9 @@ describe('Attract screen phone QR button', () => {
     const img = container.querySelector('img.phone-qr-img') as HTMLImageElement | null;
     expect(img).not.toBeNull();
     expect(img!.getAttribute('alt')).toContain('https://booth.example.com/e/abc123');
+
+    const url = container.querySelector('.phone-qr-url') as HTMLElement | null;
+    expect(url).not.toBeNull();
+    expect(url!.textContent).toBe('https://booth.example.com/e/abc123');
   });
 });
