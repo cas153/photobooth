@@ -22,6 +22,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-013 | done | P2 | 2026-12-29 | Pause admin camera preview by default until clicked |
 | BUG-014 | done | P1 | 2026-12-29 | Auto-snap photos setting and configurable snapshot countdown |
 | BUG-015 | done | P2 | 2026-12-29 | Tabbed admin settings layout |
+| BUG-016 | done | P2 | 2026-12-29 | Photo Templates tab and active Sticker Packs |
 
 ## Entry template
 
@@ -462,4 +463,19 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover tab navigation and the presence of the three rows/tabs; verification gates pass.
 - **Resolution:** Reworked `AdminScreen.tsx` into three `.admin-row` sections: (1) **Choose event** with the event selector and Manage button, (2) **Edit Event** with `.admin-tabs` for **Attract Screen** (Preview + Event Layout cards), **Guest Features** (guest options, photo collages, background replacement), **View Photos** (Photo Library), and **Export Settings** (Integrations), and (3) **Global settings** with `.admin-tabs` for **Camera** (camera source, mirror, default color filter, and the Look editor), **Server**, and **Admin access**. Added `.admin-row` styles and updated `admin-screen.test.ts` to click through the tabs and verify the content. Updated README and requirements to document the tabbed layout.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 133 passed (server 54, web 79); `npm run build` — exit 0. Browser check on a scratch admin: the three rows rendered with headings Choose event, Edit Event, Global settings; the Edit Event tabs switched between Preview/Event Layout, Photo Library, Integrations, and Guest Features; the Global settings tabs switched between Camera, Server, and Admin access; the Look editor appears under Camera and not under Guest Features.
+
+### BUG-016 — Photo Templates tab and active Sticker Packs
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Let's pull "Photo collages" from "Guest Features" to a new tab inside edit event "Photo Templates" and also create a sister feature for enabling active "Sticker Packs" for the event."
+- **Repro / context:** Photo collages currently live under Guest Features. The requested Edit Event tabs are Attract Screen, Guest Features, Photo Templates, View Photos, Export Settings. Sticker packs are already part of theme packs (`theme.stickers`), but there is no event-level setting to enable/disable active sticker packs.
+- **Acceptance criteria:**
+  - Edit Event gains a **Photo Templates** tab containing the photo-collage controls.
+  - Photo collages are removed from Guest Features.
+  - A sister **Sticker Packs** section/tab lets admins enable/disable sticker packs for the event.
+  - Sticker pack selection is stored in the event config (shared contract), with defaults that preserve existing behaviour.
+  - Tests cover the new tab and sticker-pack toggles; verification gates pass.
+- **Resolution:** Added a **Photo Templates** tab to Edit Event (between Guest Features and View Photos) and moved the Photo collages subsection out of Guest Features into that tab. Added a sister **Sticker Packs** subsection that lists sticker packs and toggles them per event via `stickerPacks.activePackIds` in the shared `AppConfig` contract. Semantics: omitted/undefined means all packs available (preserves existing behaviour); an explicit empty array disables all packs. The admin screen loads sticker packs via `/api/stickers`, persists changes through `saveConfig`, and the guest EditorScreen filters the sticker tray to the event's active packs. Updated tests, README, and requirements.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 134 passed (server 54, web 80); `npm run build` — exit 0. Browser check on a scratch admin: Edit Event tabs are Attract Screen, Guest Features, Photo Templates, View Photos, Export Settings; Guest Features no longer shows Photo collages; Photo Templates shows Photo collages and Sticker Packs with toggles for Birthday, Christmas, Easter, Graduation, Halloween, Party, and Wedding. Disabling Party persisted `stickerPacks.activePackIds` without `party`; re-enabling restored the full explicit list.
 

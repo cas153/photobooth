@@ -8,6 +8,7 @@ import {
   type BackgroundItem,
   type CollageTemplate,
   type PublicConfig,
+  type StickerPack,
   type ThemePack,
 } from '@photobooth/shared';
 import { AdminScreen } from '../src/components/AdminScreen';
@@ -61,6 +62,7 @@ function mockAdminData(
   serverHostname = '',
   themes: ThemePack[] = [],
   backgrounds: BackgroundItem[] = [],
+  stickerPacks: StickerPack[] = [],
 ) {
   vi.spyOn(api, 'adminVerify').mockResolvedValue(true);
   vi.spyOn(api, 'adminListEvents').mockResolvedValue([
@@ -73,6 +75,7 @@ function mockAdminData(
   vi.spyOn(api, 'adminImmichStatus').mockResolvedValue({ ok: false, configured: false, albumId: '' });
   vi.spyOn(api, 'adminServerHostname').mockResolvedValue({ hostname: serverHostname });
   vi.spyOn(api, 'getThemes').mockResolvedValue(themes);
+  vi.spyOn(api, 'getStickerPacks').mockResolvedValue(stickerPacks);
 }
 
 describe('AdminScreen layout', () => {
@@ -89,6 +92,7 @@ describe('AdminScreen layout', () => {
     expect(container.textContent).toContain('Global settings');
     expect(container.textContent).toContain('Attract Screen');
     expect(container.textContent).toContain('Guest Features');
+    expect(container.textContent).toContain('Photo Templates');
     expect(container.textContent).toContain('View Photos');
     expect(container.textContent).toContain('Export Settings');
     expect(container.textContent).toContain('Camera');
@@ -105,7 +109,12 @@ describe('AdminScreen layout', () => {
     expect(container.textContent).toContain('Integrations');
 
     await clickButton('Guest Features');
+    expect(container.textContent).toContain('Guest options');
+    expect(container.textContent).not.toContain('Photo collages');
+
+    await clickButton('Photo Templates');
     expect(container.textContent).toContain('Photo collages');
+    expect(container.textContent).toContain('Sticker Packs');
 
     await clickButton('Server');
     expect(container.querySelector('#a-server-hostname')).not.toBeNull();
@@ -214,7 +223,7 @@ describe('AdminScreen layout', () => {
       );
       await flush();
     });
-    await clickButton('Guest Features');
+    await clickButton('Photo Templates');
 
     expect(container.textContent).toContain('Photo collages');
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
@@ -336,5 +345,76 @@ describe('AdminScreen layout', () => {
     expect(updateSpy).toHaveBeenCalledTimes(2);
     const secondPatch = updateSpy.mock.calls[1][1] as { behavior?: { countdownSeconds?: number } };
     expect(secondPatch.behavior?.countdownSeconds).toBe(5);
+  });
+
+  it('shows sticker packs under Photo Templates and toggles active packs', async () => {
+    const packs: StickerPack[] = [
+      {
+        id: 'wedding',
+        name: 'Wedding',
+        stickers: [{ id: 'wedding/heart', name: 'Heart', url: '/themes/wedding/stickers/heart.png' }],
+      },
+      {
+        id: 'party',
+        name: 'Party',
+        stickers: [{ id: 'party/star', name: 'Star', url: '/themes/party/stickers/star.png' }],
+      },
+    ];
+    mockAdminData('', [], [], packs);
+    const updateSpy = vi
+      .spyOn(api, 'adminUpdateConfig')
+      .mockImplementation(async (_code, patch) => ({
+        ...toPublicConfig(defaultConfig()),
+        ...(patch as Partial<PublicConfig>),
+      }));
+
+    await act(async () => {
+      root.render(
+        createElement(AdminScreen, {
+          config: toPublicConfig(defaultConfig()),
+          onConfigChanged: () => {},
+          onExit: () => {},
+        }),
+      );
+      await flush();
+    });
+    await clickButton('Photo Templates');
+
+    const rows = Array.from(container.querySelectorAll('.admin-toggle-row')).filter((row) =>
+      row.textContent?.includes('Wedding') || row.textContent?.includes('Party'),
+    ) as HTMLElement[];
+    expect(rows.length).toBe(2);
+
+    const weddingRow = rows.find((row) => row.textContent?.includes('Wedding')) as HTMLElement;
+    const partyRow = rows.find((row) => row.textContent?.includes('Party')) as HTMLElement;
+    expect(weddingRow.querySelector('.toggle')!.getAttribute('aria-checked')).toBe('true');
+    expect(partyRow.querySelector('.toggle')!.getAttribute('aria-checked')).toBe('true');
+
+    // Disable Wedding: explicit active list contains only Party.
+    await act(async () => {
+      (weddingRow.querySelector('.toggle') as HTMLButtonElement).click();
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+    expect(updateSpy.mock.calls[0][1]).toEqual({ stickerPacks: { activePackIds: ['party'] } });
+    expect(partyRow.querySelector('.toggle')!.getAttribute('aria-checked')).toBe('true');
+    expect(weddingRow.querySelector('.toggle')!.getAttribute('aria-checked')).toBe('false');
+
+    // Disable Party too: explicit empty list disables all packs.
+    await act(async () => {
+      (partyRow.querySelector('.toggle') as HTMLButtonElement).click();
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalledTimes(2);
+    expect(updateSpy.mock.calls[1][1]).toEqual({ stickerPacks: { activePackIds: [] } });
+    expect(partyRow.querySelector('.toggle')!.getAttribute('aria-checked')).toBe('false');
+
+    // Re-enable Party.
+    await act(async () => {
+      (partyRow.querySelector('.toggle') as HTMLButtonElement).click();
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalledTimes(3);
+    expect(updateSpy.mock.calls[2][1]).toEqual({ stickerPacks: { activePackIds: ['party'] } });
   });
 });

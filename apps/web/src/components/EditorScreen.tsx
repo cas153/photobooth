@@ -105,12 +105,14 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
 
   // ---- Data loading ---------------------------------------------------------
   useEffect(() => {
-    api.getStickerPacks().then((p) => {
-      setPacks(p);
-      if (p.length > 0) setActivePack((cur) => cur || p[0]!.id);
+    const activeIds = config.stickerPacks?.activePackIds;
+    api.getStickerPacks().then((all) => {
+      const enabled = activeIds === undefined ? all : all.filter((pack) => activeIds.includes(pack.id));
+      setPacks(enabled);
+      setActivePack((cur) => (cur && enabled.some((pack) => pack.id === cur) ? cur : enabled[0]?.id ?? ''));
     }).catch(() => undefined);
     api.getBackgrounds().then(setBackgrounds).catch(() => undefined);
-  }, []);
+  }, [config.stickerPacks?.activePackIds]);
 
   // ---- Photo processing (mask cached; filter/brightness cheap) --------------
   // Brightness & chroma key are global admin settings (config.behavior) —

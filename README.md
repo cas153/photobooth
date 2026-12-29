@@ -102,9 +102,10 @@ Settings are grouped into three menu rows:
 2. **Edit Event** — tabs for **Attract Screen** (attract preview, active
    background preview, title, primary/accent colors, menu background),
    **Guest Features** (filters, stickers, background changing, auto-snap,
-   default background, snapshot countdown, photo collages, background
-   replacement), **View Photos** (photo library browse/delete), and
-   **Export Settings** (Immich export and email delivery).
+   default background, snapshot countdown, background replacement),
+   **Photo Templates** (photo collages and active sticker packs), **View
+   Photos** (photo library browse/delete), and **Export Settings** (Immich
+   export and email delivery).
 3. **Global settings** — tabs for **Camera** (camera source, mirror, default
    color filter, and the **Look visual editor**: foreground brightness and
    chroma key tuned against a live preview of the real camera feed; applies

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundItem, EventMeta, PublicConfig, StoredPhoto, ThemePack } from '@photobooth/shared';
+import type { BackgroundItem, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { buildEventUrl } from '../lib/event-url';
@@ -32,12 +32,13 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [save, setSave] = useState<SaveState>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showEventManager, setShowEventManager] = useState(false);
-  const [eventTab, setEventTab] = useState<'attract' | 'guest' | 'photos' | 'export'>('attract');
+  const [eventTab, setEventTab] = useState<'attract' | 'guest' | 'templates' | 'photos' | 'export'>('attract');
   const [globalTab, setGlobalTab] = useState<'camera' | 'server' | 'admin'>('camera');
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
   const [themes, setThemes] = useState<ThemePack[]>([]);
+  const [stickerPacks, setStickerPacks] = useState<StickerPack[]>([]);
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
   const [queue, setQueue] = useState<Awaited<ReturnType<typeof api.adminEmailQueue>>>([]);
   const [immichStatus, setImmichStatus] = useState<{ ok: boolean; message?: string; configured: boolean } | null>(null);
@@ -75,7 +76,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const refreshData = useCallback(async () => {
     if (!code) return;
-    const [cams, bgs, ph, q, imm, ev, srv, th] = await Promise.allSettled([
+    const [cams, bgs, ph, q, imm, ev, srv, th, sp] = await Promise.allSettled([
       listCameras(),
       api.getBackgrounds(),
       api.adminListPhotos(code),
@@ -84,6 +85,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       api.adminListEvents(code),
       api.adminServerHostname(code),
       api.getThemes(),
+      api.getStickerPacks(),
     ]);
     if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
     if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
@@ -96,6 +98,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       setSavedServerHostname(srv.value.hostname);
     }
     if (th.status === 'fulfilled') setThemes(th.value);
+    if (sp.status === 'fulfilled') setStickerPacks(sp.value);
   }, [code]);
 
   useEffect(() => {
@@ -398,6 +401,14 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             onClick={() => setEventTab('guest')}
           >
             Guest Features
+          </button>
+          <button
+            className={`admin-tab${eventTab === 'templates' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={eventTab === 'templates'}
+            onClick={() => setEventTab('templates')}
+          >
+            Photo Templates
           </button>
           <button
             className={`admin-tab${eventTab === 'photos' ? ' active' : ''}`}
@@ -765,6 +776,47 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
 
         <div className="admin-subsection">
+          <h3>Background replacement</h3>
+          <div className="admin-toggle-row">
+            <span>AI cutout segmentation (MediaPipe)</span>
+            <button
+              className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.aiSegmentationEnabled}
+              onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-bgmode">Default cutout method</label>
+            <select
+              id="a-bgmode"
+              value={behavior.defaultBackgroundMode}
+              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
+            >
+              <option value="none">None (original camera)</option>
+              <option value="chroma">Chroma key (green screen)</option>
+              <option value="ai">AI cutout (MediaPipe)</option>
+            </select>
+          </div>
+          <p className="small">
+            <b>How AI cutout works:</b> there is no model to install — on first
+            use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
+            runtime + model) from public CDNs, so the device needs internet that
+            first time. If the download fails (offline, blocked CDN) the booth
+            falls back to chroma key automatically — photos never fail. For an
+            offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
+            yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
+            (README → AI cutout).
+          </p>
+        </div>
+
+      </div>
+        )}
+
+        {eventTab === 'templates' && (
+          <div className="admin-card">
+            <h2>Photo Templates</h2>
+        <div className="admin-subsection">
           <h3>Photo collages</h3>
           <div className="admin-field">
             <label htmlFor="a-theme-pack">Active theme pack</label>
@@ -859,42 +911,50 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           )}
         </div>
 
-        <div className="admin-subsection">
-          <h3>Background replacement</h3>
-          <div className="admin-toggle-row">
-            <span>AI cutout segmentation (MediaPipe)</span>
-            <button
-              className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
-              role="switch"
-              aria-checked={behavior.aiSegmentationEnabled}
-              onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
-            />
+            <div className="admin-subsection">
+              <h3>Sticker Packs</h3>
+              <p className="small">
+                Enable the sticker packs guests can use. Disabled packs are hidden from the sticker tray.
+              </p>
+              {stickerPacks.length === 0 ? (
+                <p className="small">No sticker packs found. Add stickers to a theme pack or stickers/&lt;pack&gt;/.</p>
+              ) : (
+                stickerPacks.map((pack) => {
+                  const activeIds = draft.stickerPacks?.activePackIds;
+                  const active = activeIds === undefined ? true : activeIds.includes(pack.id);
+                  const toggle = () => {
+                    let nextIds: string[];
+                    if (activeIds === undefined) {
+                      nextIds = stickerPacks.map((p) => p.id).filter((id) => id !== pack.id);
+                    } else {
+                      nextIds = active
+                        ? activeIds.filter((id) => id !== pack.id)
+                        : [...activeIds, pack.id];
+                    }
+                    const next = { activePackIds: nextIds };
+                    setDraft({ ...draft, stickerPacks: next });
+                    void saveConfig({ stickerPacks: next });
+                  };
+                  return (
+                    <div key={pack.id} className="admin-toggle-row">
+                      <span>
+                        {pack.name}{' '}
+                        <span className="meta">
+                          ({pack.stickers.length} sticker{pack.stickers.length === 1 ? '' : 's'})
+                        </span>
+                      </span>
+                      <button
+                        className={`toggle${active ? ' on' : ''}`}
+                        role="switch"
+                        aria-checked={active}
+                        onClick={toggle}
+                      />
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
-          <div className="admin-field">
-            <label htmlFor="a-bgmode">Default cutout method</label>
-            <select
-              id="a-bgmode"
-              value={behavior.defaultBackgroundMode}
-              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
-            >
-              <option value="none">None (original camera)</option>
-              <option value="chroma">Chroma key (green screen)</option>
-              <option value="ai">AI cutout (MediaPipe)</option>
-            </select>
-          </div>
-          <p className="small">
-            <b>How AI cutout works:</b> there is no model to install — on first
-            use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
-            runtime + model) from public CDNs, so the device needs internet that
-            first time. If the download fails (offline, blocked CDN) the booth
-            falls back to chroma key automatically — photos never fail. For an
-            offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
-            yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
-            (README → AI cutout).
-          </p>
-        </div>
-
-      </div>
         )}
       </section>
 

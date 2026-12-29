@@ -161,6 +161,14 @@ export interface CollageConfig {
   activeTemplateIds: string[];
 }
 
+export interface StickerPackConfig {
+  /**
+   * Sticker pack ids enabled for the event. Omitted (undefined) means all
+   * packs are available; an explicit empty array disables all packs.
+   */
+  activePackIds?: string[];
+}
+
 export interface AppConfig {
   /**
    * Admin code hash. Booth-global now: the live value lives in data/state.json
@@ -175,6 +183,8 @@ export interface AppConfig {
   immich: ImmichConfig;
   smtp: SmtpConfig;
   collage: CollageConfig;
+  /** Event-level sticker pack selection. Omitted = all packs available. */
+  stickerPacks?: StickerPackConfig;
 }
 
 /** One booth event: its own config + photo library, listed in the admin menu. */
@@ -257,6 +267,9 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
     collage: {
       activeThemePackId: 'wedding',
       activeTemplateIds: ['wedding-classic-3', 'wedding-portrait-1'],
+    },
+    stickerPacks: {
+      activePackIds: undefined,
     },
   };
 }
