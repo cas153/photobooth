@@ -575,12 +575,43 @@ body {
   }
 }
 
+.look-canvas-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
 .look-preview canvas {
   width: 100%;
   height: auto;
   display: block;
   border-radius: 12px;
   background: #000;
+}
+
+.look-preview-paused {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 1rem;
+  border: none;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.look-preview-paused:hover {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.look-preview-eyeoff {
+  opacity: 0.9;
 }
 
 .look-controls {

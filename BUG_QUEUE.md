@@ -19,7 +19,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-010 | done | P1 | 2026-12-29 | Collage template preview in guest picker and admin |
 | BUG-011 | done | P2 | 2026-12-29 | Apply GNU GPLv3 license to the project |
 | BUG-012 | done | P2 | 2026-12-29 | Preview attract screen and active background in event settings |
-| BUG-013 | in_progress | P2 | 2026-12-29 | Pause admin camera preview by default until clicked |
+| BUG-013 | done | P2 | 2026-12-29 | Pause admin camera preview by default until clicked |
 | BUG-014 | done | P1 | 2026-12-29 | Auto-snap photos setting and configurable snapshot countdown |
 
 ## Entry template
@@ -417,7 +417,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 127 passed (server 54, web 73); `npm run build` — exit 0. Manual browser check on a scratch admin: the Preview card showed the attract screen (title, menu background, tap hint, gear, QR) and active background (None initially); editing title and menu background updated the attract preview live; selecting a default background updated the active-background preview to the chosen image while preserving the unsaved title and menu-background edits.
 
 ### BUG-013 — Pause admin camera preview by default until clicked
-- **Status:** in_progress
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-29
 - **Request:** "In the settings page pause the camera preview by default (with a slashed-through eye icon) until the user clicks the preview and opens the camera."
@@ -429,8 +429,8 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Camera errors still fall back to the sample subject with a Retry camera button.
   - Tests cover the initial paused state, the eye-off overlay, and clicking to open the camera.
   - Verification gates pass.
-- **Resolution:** _Queued — pending implementation._
-- **Verified:** _pending_
+- **Resolution:** Added a `'paused'` camera state to `LookEditor` and made it the initial state. The camera lifecycle effect now opens only after `cameraRequested` is set by clicking the preview; the sample fallback skips the paused state. The preview canvas is wrapped in a relative `.look-canvas-wrap` with a clickable `.look-preview-paused` overlay showing a slashed-through eye SVG icon, "Camera preview paused", and "Click to open the camera". Opening, live, and error states continue to render as before, including the sample fallback and Retry camera button. Added `.look-canvas-wrap`, `.look-preview-paused`, and `.look-preview-eyeoff` styles plus `look-editor.test.ts` covering the paused default, click-to-open, and error/retry flow.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 133 passed (server 54, web 79); `npm run build` — exit 0. Browser check on a scratch admin with `?demo=1`: the LookEditor started paused with the eye-off overlay and no live camera caption; clicking the overlay opened the synthetic demo camera and the caption changed to "Live camera — Demo camera (synthetic)". Vision confirmed the slashed-through eye icon and the paused/click hint.
 
 ### BUG-014 — Auto-snap photos setting and configurable snapshot countdown
 - **Status:** done

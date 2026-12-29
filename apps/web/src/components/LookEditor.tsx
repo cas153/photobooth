@@ -121,7 +121,7 @@ function drawStar(
   ctx.stroke();
 }
 
-type CamState = 'opening' | 'live' | 'error';
+type CamState = 'paused' | 'opening' | 'live' | 'error';
 
 export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   const [draft, setDraft] = useState<LookDraft>({
@@ -134,7 +134,8 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   });
   const [previewBgId, setPreviewBgId] = useState('none');
   const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
-  const [camState, setCamState] = useState<CamState>('opening');
+  const [cameraRequested, setCameraRequested] = useState(false);
+  const [camState, setCamState] = useState<CamState>('paused');
   const [camError, setCamError] = useState<string | null>(null);
   const [camLabel, setCamLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -197,8 +198,9 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     };
   }, [previewBgId, backgrounds]);
 
-  // ---- Camera lifecycle: (re)open whenever the configured source changes ----
+  // ---- Camera lifecycle: open only after the admin clicks the preview ----
   useEffect(() => {
+    if (!cameraRequested) return;
     let cancelled = false;
     let session: CameraSession | null = null;
     setCamState('opening');
@@ -229,7 +231,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
       session?.stop();
       sessionRef.current = null;
     };
-  }, [camera.deviceId, attempt]);
+  }, [cameraRequested, camera.deviceId, attempt]);
 
   // ---- Live render loop (~30fps, serialized so frames never overlap) ----
   // Uses a setTimeout chain instead of requestAnimationFrame: browsers
@@ -264,7 +266,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   // path must also work in hidden tabs (control changes still redraw once).
   // aiFailed is a dep so "Retry AI" (and the failure itself) redraw the sample.
   useEffect(() => {
-    if (camState === 'live') return;
+    if (camState === 'live' || camState === 'paused') return;
     void renderSource(getSampleCanvas());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camState, draft, bgImage, previewMode, aiFailed]);
@@ -391,23 +393,55 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
       />
 
       <div className="look-preview">
-        <canvas ref={canvasRef} width={PREVIEW_MAX} height={480} aria-label="Look preview" />
-        <p className="small look-caption">
-          {camState === 'live' && (
-            <>
-              ● <b>Live camera</b>
-              {camLabel ? ` — ${camLabel}` : ''} · mirrored: {camera.mirror ? 'on' : 'off'} ·
-              processed with the exact guest pipeline. These settings apply to <b>every</b> photo.
-            </>
+        <div className="look-canvas-wrap">
+          <canvas ref={canvasRef} width={PREVIEW_MAX} height={480} aria-label="Look preview" />
+          {camState === 'paused' && (
+            <button
+              className="look-preview-paused"
+              type="button"
+              onClick={() => setCameraRequested(true)}
+              aria-label="Open camera preview"
+            >
+              <svg
+                className="look-preview-eyeoff"
+                viewBox="0 0 24 24"
+                width="56"
+                height="56"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8s4-8 11-8c1.31 0 2.57.27 3.74.74" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+              <span>Camera preview paused</span>
+              <span className="small">Click to open the camera</span>
+            </button>
           )}
-          {camState === 'opening' && <>Starting camera…</>}
-          {camState === 'error' && (
-            <>
-              Sample subject on a chroma backdrop — no camera available, so tuning uses the
-              sample. These settings apply to <b>every</b> photo.
-            </>
-          )}
-        </p>
+        </div>
+        {camState !== 'paused' && (
+          <p className="small look-caption">
+            {camState === 'live' && (
+              <>
+                ● <b>Live camera</b>
+                {camLabel ? ` — ${camLabel}` : ''} · mirrored: {camera.mirror ? 'on' : 'off'} ·
+                processed with the exact guest pipeline. These settings apply to <b>every</b> photo.
+              </>
+            )}
+            {camState === 'opening' && <>Starting camera…</>}
+            {camState === 'error' && (
+              <>
+                Sample subject on a chroma backdrop — no camera available, so tuning uses the
+                sample. These settings apply to <b>every</b> photo.
+              </>
+            )}
+          </p>
+        )}
         {camState === 'error' && (
           <div className="look-cam-error">
             <span className="small">{camError}</span>
