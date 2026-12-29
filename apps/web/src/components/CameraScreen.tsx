@@ -329,7 +329,18 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   };
 
   const collageComplete = booth.template ? booth.rawPhotos.length >= booth.template.photos.length : false;
-  const busy = countdown !== null || opening || collageComplete;
+
+  // Auto-snap: when enabled, start the countdown automatically as soon as the
+  // camera is ready and again after each collage capture until every slot is
+  // filled. The shutter button stays disabled while auto-snapping.
+  useEffect(() => {
+    if (!config.behavior.autoSnap) return;
+    if (opening || error || countdown !== null || collageComplete) return;
+    if (!sessionRef.current) return;
+    takePhoto();
+  }, [config.behavior.autoSnap, opening, error, countdown, collageComplete, takePhoto]);
+
+  const busy = countdown !== null || opening || collageComplete || config.behavior.autoSnap;
 
   return (
     <div className="screen camera-screen">

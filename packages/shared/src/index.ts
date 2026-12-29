@@ -127,6 +127,8 @@ export interface BehaviorConfig {
   aiEdgeStrength: number;
   /** Seconds for the countdown before capture. */
   countdownSeconds: number;
+  /** Automatically start the countdown and capture without a shutter press. */
+  autoSnap: boolean;
 }
 
 export interface CameraConfig {
@@ -234,6 +236,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
       aiEdgeSharpness: 50,
       aiEdgeStrength: 70,
       countdownSeconds: 3,
+      autoSnap: false,
     },
     camera: {
       deviceId: '',

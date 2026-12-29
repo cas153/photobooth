@@ -4,7 +4,7 @@ A self-serve photobooth for home parties. Runs on any touch-screen tablet
 (iPad or Android) as an installable **PWA**, talks to a small **Node/Fastify**
 backend, and deploys with **Docker**.
 
-Guests tap → pose → 3-second countdown (three beeps + shutter) → decorate with
+Guests tap → pose → configurable countdown (one beep per number + shutter) → decorate with
 stickers, filters, and background replacement → save, email, or delete.
 Admins configure everything from a code-protected admin page.
 
@@ -105,7 +105,8 @@ Settings are grouped into five tabs:
   the exact guest pipeline; applies to every photo. Falls back to a sample
   subject when no camera is available.
 - **User behavior** — what guests can do: toggles for filters, stickers,
-  background changing; default background image; countdown.
+  background changing, auto-snap photos; default background image; snapshot
+  countdown length.
 - **Event & appearance** — title, primary/accent colors, menu background
   (color, gradient, or any image from `backgrounds/`).
 - **Integrations** — Immich export (connection test, "Export all now") and

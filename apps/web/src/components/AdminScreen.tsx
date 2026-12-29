@@ -677,6 +677,15 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
               onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
             />
           </div>
+          <div className="admin-toggle-row">
+            <span>Auto-snap photos</span>
+            <button
+              className={`toggle${behavior.autoSnap ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.autoSnap}
+              onClick={() => setBehavior({ autoSnap: !behavior.autoSnap })}
+            />
+          </div>
           <div className="admin-grid-2">
             <div className="admin-field">
               <label htmlFor="a-bgdefault">Default background</label>
@@ -694,7 +703,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
               </select>
             </div>
             <div className="admin-field">
-              <label htmlFor="a-countdown">Countdown (seconds)</label>
+              <label htmlFor="a-countdown">Snapshot countdown (seconds)</label>
               <input
                 id="a-countdown"
                 type="number"
@@ -703,6 +712,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                 value={behavior.countdownSeconds}
                 onChange={(e) => setBehavior({ countdownSeconds: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })}
               />
+              <p className="small">Counts down from this number to 1 (e.g. 5 → 5-4-3-2-1).</p>
             </div>
           </div>
         </div>

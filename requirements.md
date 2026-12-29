@@ -6,7 +6,7 @@ This app functions as a self-serve photobooth to be used during home parties as 
 
 The device will run on a touch-screen tablet, either iPad or Android. User-time interaction will be with a keyboardless touch device (keyboard features will be optionally shown with on-screen keyboard). Implement in a way that is largely cross-platform and can operate on device.
 
-The guests will look at either the front-facing camera on the device or through an external usb connected webcam and once they push "Take A Photo" they will have a 3 second countdown (with 3 beep sounds, one for each number, then the photo 'snapshot' sound).
+The guests will look at either the front-facing camera on the device or through an external usb connected webcam. Once they push "Take A Photo" — or automatically when the "auto-snap photos" setting is enabled — they will have a configurable snapshot countdown (default 3 seconds; e.g. 3-2-1 or 5-4-3-2-1) with one beep for each displayed number, then the photo 'snapshot' sound.
 
 After taking a photo, they will be able to add stickers and filters to the image or press "skip" to save or email (with an email picker).
 
@@ -36,7 +36,7 @@ The app will use either the integrated front-facing camera or an external usb ca
 The camera needs to be able to be post-processed with optional foreground lightness or artistic color features. The background needs to be optionally replaced with static background images - initially with a color chroma key correction but ideally with a background model. Search for open-source solutions to this that are compatible with the framework and languages this app is written in.
 
 ## Details: Admin Page
-There is an admin code for configuring the event: the admin password (default 0000), the menu appearance (title text, menu background, the theme colors), and behaviors (turn on/off the ability to add filters and stickers, active theme pack and collage templates), also the camera settings -- which camera source and relevant color filters on top of it.
+There is an admin code for configuring the event: the admin password (default 0000), the menu appearance (title text, menu background, the theme colors), and behaviors (turn on/off the ability to add filters and stickers, auto-snap photos, snapshot countdown length, active theme pack and collage templates), also the camera settings -- which camera source and relevant color filters on top of it.
 
 ## Details: Post-event settings
 Web services will upload to immich and send emails based off of backend configuration.

@@ -19,6 +19,8 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-010 | done | P1 | 2026-12-29 | Collage template preview in guest picker and admin |
 | BUG-011 | done | P2 | 2026-12-29 | Apply GNU GPLv3 license to the project |
 | BUG-012 | done | P2 | 2026-12-29 | Preview attract screen and active background in event settings |
+| BUG-013 | in_progress | P2 | 2026-12-29 | Pause admin camera preview by default until clicked |
+| BUG-014 | done | P1 | 2026-12-29 | Auto-snap photos setting and configurable snapshot countdown |
 
 ## Entry template
 
@@ -413,4 +415,35 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the preview rendering and live updates; verification gates pass.
 - **Resolution:** Added `AttractPreview` and `ActiveBackgroundPreview` components and a new **Preview** card at the top of Event settings. The attract preview renders the draft title, menu background (image or gradient/color), tap hint, gear and phone-QR controls; the active-background preview renders the image for `behavior.defaultBackgroundId` with a “None” placeholder when unset. Made `setBehavior` update the draft optimistically so the default-background preview is live, and changed `saveConfig` to merge only patched keys from the server response so unsaved title/menu-background edits are not overwritten by unrelated saves. Added preview styles and tests for both components plus the admin live-update flow.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 127 passed (server 54, web 73); `npm run build` — exit 0. Manual browser check on a scratch admin: the Preview card showed the attract screen (title, menu background, tap hint, gear, QR) and active background (None initially); editing title and menu background updated the attract preview live; selecting a default background updated the active-background preview to the chosen image while preserving the unsaved title and menu-background edits.
+
+### BUG-013 — Pause admin camera preview by default until clicked
+- **Status:** in_progress
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "In the settings page pause the camera preview by default (with a slashed-through eye icon) until the user clicks the preview and opens the camera."
+- **Repro / context:** Opening the admin settings page immediately calls `openCamera()` in `LookEditor`, starting the live camera feed before the admin has asked for it. This is surprising for privacy/performance and shows a live feed where a paused placeholder would be clearer.
+- **Acceptance criteria:**
+  - Admin settings camera preview starts paused and does not open the camera on mount.
+  - Paused preview shows a slashed-through eye icon overlay with a clear hint to open the camera.
+  - Clicking the preview opens the camera and starts the live preview; the paused overlay disappears.
+  - Camera errors still fall back to the sample subject with a Retry camera button.
+  - Tests cover the initial paused state, the eye-off overlay, and clicking to open the camera.
+  - Verification gates pass.
+- **Resolution:** _Queued — pending implementation._
+- **Verified:** _pending_
+
+### BUG-014 — Auto-snap photos setting and configurable snapshot countdown
+- **Status:** done
+- **Priority:** P1
+- **Reported:** 2026-12-29
+- **Request:** "Add a setting to auto-snap photos, and override the number on the snapshot countdown (i.e. 5-4-3-2-1 or 3-2-1). Requirements should relax to reflect this state."
+- **Repro / context:** The booth always waits for the guest to press the shutter button before starting the countdown, and `requirements.md` hard-codes a 3-second countdown. Admins need a way to let the booth take photos automatically and to choose a longer or shorter countdown sequence.
+- **Acceptance criteria:**
+  - Add an `autoSnap` boolean to the shared `BehaviorConfig` (default `false`) and expose a toggle in admin settings.
+  - When `autoSnap` is enabled, the camera screen automatically starts the countdown and captures without requiring a shutter press; multi-photo collage templates capture each slot in sequence.
+  - The snapshot countdown uses the configured `countdownSeconds` value (1–10), so setting 5 shows 5-4-3-2-1 and 3 shows 3-2-1, with one beep per displayed number and a shutter sound at capture.
+  - Update `requirements.md` (and README) to relax the fixed 3-second countdown requirement and document the auto-snap setting.
+  - Tests cover the auto-snap setting and countdown override; verification gates pass.
+- **Resolution:** Added `autoSnap: boolean` to the shared `BehaviorConfig` (default `false`) and an "Auto-snap photos" toggle in the admin Guest Features card. When enabled, `CameraScreen` automatically starts the countdown once the camera is ready and, for collage templates, starts the next countdown after each capture until every slot is filled; the shutter button is disabled while auto-snapping. The snapshot countdown already reads `behavior.countdownSeconds`; relabeled the admin control to "Snapshot countdown (seconds)" with a 5 → 5-4-3-2-1 hint. Relaxed `requirements.md` and `README.md` to describe a configurable countdown (default 3) and the auto-snap setting. Added tests for the admin toggle/countdown save path and `CameraScreen` auto-snap with a 5-4-3-2-1 countdown plus a manual 3-2-1 countdown.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 130 passed (server 54, web 76); `npm run build` — exit 0. Browser check on a scratch admin: the "Auto-snap photos" toggle and "Snapshot countdown (seconds)" input are present; toggling auto-snap persisted `behavior.autoSnap: true`, and setting the countdown to 5 persisted `behavior.countdownSeconds: 5`.
 

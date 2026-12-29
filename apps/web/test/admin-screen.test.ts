@@ -253,4 +253,48 @@ describe('AdminScreen layout', () => {
     expect(bgAfter!.getAttribute('style')).toContain('/backgrounds/beach.svg');
     expect(bgAfter!.textContent).toContain('Beach');
   });
+
+  it('toggles auto-snap and overrides the snapshot countdown', async () => {
+    mockAdminData();
+    const updateSpy = vi
+      .spyOn(api, 'adminUpdateConfig')
+      .mockResolvedValue(toPublicConfig(defaultConfig()));
+
+    await act(async () => {
+      root.render(
+        createElement(AdminScreen, {
+          config: toPublicConfig(defaultConfig()),
+          onConfigChanged: () => {},
+          onExit: () => {},
+        }),
+      );
+      await flush();
+    });
+
+    const autoSnapRow = Array.from(container.querySelectorAll('.admin-toggle-row')).find((row) =>
+      row.textContent?.includes('Auto-snap photos'),
+    ) as HTMLElement | null;
+    expect(autoSnapRow).not.toBeNull();
+    const toggle = autoSnapRow!.querySelector('.toggle') as HTMLButtonElement | null;
+    expect(toggle).not.toBeNull();
+    await act(async () => {
+      toggle!.click();
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalled();
+    const firstPatch = updateSpy.mock.calls[0][1] as { behavior?: { autoSnap?: boolean } };
+    expect(firstPatch.behavior?.autoSnap).toBe(true);
+
+    const countdown = container.querySelector('#a-countdown') as HTMLInputElement | null;
+    expect(countdown).not.toBeNull();
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(countdown!, '5');
+      countdown!.dispatchEvent(new Event('input', { bubbles: true }));
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalledTimes(2);
+    const secondPatch = updateSpy.mock.calls[1][1] as { behavior?: { countdownSeconds?: number } };
+    expect(secondPatch.behavior?.countdownSeconds).toBe(5);
+  });
 });
