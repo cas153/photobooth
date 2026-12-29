@@ -21,6 +21,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-012 | done | P2 | 2026-12-29 | Preview attract screen and active background in event settings |
 | BUG-013 | done | P2 | 2026-12-29 | Pause admin camera preview by default until clicked |
 | BUG-014 | done | P1 | 2026-12-29 | Auto-snap photos setting and configurable snapshot countdown |
+| BUG-015 | done | P2 | 2026-12-29 | Tabbed admin settings layout |
 
 ## Entry template
 
@@ -446,4 +447,19 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the auto-snap setting and countdown override; verification gates pass.
 - **Resolution:** Added `autoSnap: boolean` to the shared `BehaviorConfig` (default `false`) and an "Auto-snap photos" toggle in the admin Guest Features card. When enabled, `CameraScreen` automatically starts the countdown once the camera is ready and, for collage templates, starts the next countdown after each capture until every slot is filled; the shutter button is disabled while auto-snapping. The snapshot countdown already reads `behavior.countdownSeconds`; relabeled the admin control to "Snapshot countdown (seconds)" with a 5 → 5-4-3-2-1 hint. Relaxed `requirements.md` and `README.md` to describe a configurable countdown (default 3) and the auto-snap setting. Added tests for the admin toggle/countdown save path and `CameraScreen` auto-snap with a 5-4-3-2-1 countdown plus a manual 3-2-1 countdown.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 130 passed (server 54, web 76); `npm run build` — exit 0. Browser check on a scratch admin: the "Auto-snap photos" toggle and "Snapshot countdown (seconds)" input are present; toggling auto-snap persisted `behavior.autoSnap: true`, and setting the countdown to 5 persisted `behavior.countdownSeconds: 5`.
+
+### BUG-015 — Tabbed admin settings layout
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "The admin settings should be tabbed. Menu rows should be 1. Choose event (manage). 2. Edit Event: [ Attract Screen ] [ Guest Features ] [ View Photos ] [ Export Settings ]. 3. Global settings: [ Camera ] [ Server ] [ Admin access ]"
+- **Repro / context:** The admin page currently stacks all cards in one long scroll. Admins have to scroll past event layout, previews, photo library, integrations, guest features, camera, server, and admin controls to find what they need. The requested structure groups the page into three clear rows: event chooser/manager, event-specific tabs, and global settings tabs.
+- **Acceptance criteria:**
+  - Admin settings are organized into three menu rows: (1) Choose event / manage, (2) Edit Event tabs, (3) Global settings tabs.
+  - Edit Event row has tabs: Attract Screen, Guest Features, View Photos, Export Settings.
+  - Global settings row has tabs: Camera, Server, Admin access.
+  - Existing controls remain reachable and functional under the appropriate tab.
+  - Tests cover tab navigation and the presence of the three rows/tabs; verification gates pass.
+- **Resolution:** Reworked `AdminScreen.tsx` into three `.admin-row` sections: (1) **Choose event** with the event selector and Manage button, (2) **Edit Event** with `.admin-tabs` for **Attract Screen** (Preview + Event Layout cards), **Guest Features** (guest options, photo collages, background replacement), **View Photos** (Photo Library), and **Export Settings** (Integrations), and (3) **Global settings** with `.admin-tabs` for **Camera** (camera source, mirror, default color filter, and the Look editor), **Server**, and **Admin access**. Added `.admin-row` styles and updated `admin-screen.test.ts` to click through the tabs and verify the content. Updated README and requirements to document the tabbed layout.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 133 passed (server 54, web 79); `npm run build` — exit 0. Browser check on a scratch admin: the three rows rendered with headings Choose event, Edit Event, Global settings; the Edit Event tabs switched between Preview/Event Layout, Photo Library, Integrations, and Guest Features; the Global settings tabs switched between Camera, Server, and Admin access; the Look editor appears under Camera and not under Guest Features.
 

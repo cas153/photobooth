@@ -94,24 +94,22 @@ theme, toggles, email templates) live in `data/config.json` — also gitignored.
 
 ## Admin (⚙ bottom-right of the attract screen, or `/#/admin`)
 
-Default code **`0000`** — change it under *Library & admin → Admin code*.
-Settings are grouped into five tabs:
+Default code **`0000`** — change it under *Global settings → Admin access*.
+Settings are grouped into three menu rows:
 
-- **Camera config** — source device (guests never pick cameras), mirror,
-  default color filter, **background replacement** (AI cutout toggle +
-  default cutout method — see *AI cutout* below), and the **Look visual
-  editor**: foreground brightness and chroma key (color / tolerance / edge
-  softness) tuned against a **live preview of the real camera feed** running
-  the exact guest pipeline; applies to every photo. Falls back to a sample
-  subject when no camera is available.
-- **User behavior** — what guests can do: toggles for filters, stickers,
-  background changing, auto-snap photos; default background image; snapshot
-  countdown length.
-- **Event & appearance** — title, primary/accent colors, menu background
-  (color, gradient, or any image from `backgrounds/`).
-- **Integrations** — Immich export (connection test, "Export all now") and
-  email delivery (from/subject, queue view, flush/retry).
-- **Library & admin** — photo library (browse/delete) and the admin code.
+1. **Choose event** — pick the active event or open **Manage** to switch,
+   create, delete, or copy event links.
+2. **Edit Event** — tabs for **Attract Screen** (attract preview, active
+   background preview, title, primary/accent colors, menu background),
+   **Guest Features** (filters, stickers, background changing, auto-snap,
+   default background, snapshot countdown, photo collages, background
+   replacement), **View Photos** (photo library browse/delete), and
+   **Export Settings** (Immich export and email delivery).
+3. **Global settings** — tabs for **Camera** (camera source, mirror, default
+   color filter, and the **Look visual editor**: foreground brightness and
+   chroma key tuned against a live preview of the real camera feed; applies
+   to every photo), **Server** (server hostname for event links and QR
+   codes), and **Admin access** (change the admin code).
 
 ## Content
 

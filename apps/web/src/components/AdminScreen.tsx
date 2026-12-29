@@ -32,6 +32,8 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [save, setSave] = useState<SaveState>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showEventManager, setShowEventManager] = useState(false);
+  const [eventTab, setEventTab] = useState<'attract' | 'guest' | 'photos' | 'export'>('attract');
+  const [globalTab, setGlobalTab] = useState<'camera' | 'server' | 'admin'>('camera');
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
@@ -282,8 +284,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
-      {/* ---- Event selector: one-line dropdown + Manage button ---- */}
-      <div className="admin-event-bar">
+      {/* ---- Row 1: Choose event ---- */}
+      <section className="admin-row">
+        <h2 className="admin-section-title">Choose event</h2>
+        <div className="admin-event-bar">
         <div className="admin-field admin-event-select">
           <label htmlFor="a-event">Event</label>
           <select
@@ -373,10 +377,49 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </div>
         </div>
       )}
+      </section>
 
-      <h2 className="admin-section-title">Event settings</h2>
+      {/* ---- Row 2: Edit Event ---- */}
+      <section className="admin-row">
+        <h2 className="admin-section-title">Edit Event</h2>
+        <div className="admin-tabs" role="tablist" aria-label="Edit event sections">
+          <button
+            className={`admin-tab${eventTab === 'attract' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={eventTab === 'attract'}
+            onClick={() => setEventTab('attract')}
+          >
+            Attract Screen
+          </button>
+          <button
+            className={`admin-tab${eventTab === 'guest' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={eventTab === 'guest'}
+            onClick={() => setEventTab('guest')}
+          >
+            Guest Features
+          </button>
+          <button
+            className={`admin-tab${eventTab === 'photos' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={eventTab === 'photos'}
+            onClick={() => setEventTab('photos')}
+          >
+            View Photos
+          </button>
+          <button
+            className={`admin-tab${eventTab === 'export' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={eventTab === 'export'}
+            onClick={() => setEventTab('export')}
+          >
+            Export Settings
+          </button>
+        </div>
 
-      {/* ---- Event preview ---- */}
+        {eventTab === 'attract' && (
+          <>
+            {/* ---- Event preview ---- */}
       <div className="admin-card">
         <h2>Preview</h2>
         <div className="admin-preview-grid">
@@ -459,9 +502,11 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           )}
         </div>
       </div>
+          </>
+        )}
 
-      {/* ---- Photo Library ---- */}
-      <div className="admin-card">
+        {eventTab === 'photos' && (
+          <div className="admin-card">
         <h2>Photo Library</h2>
         <p className="small">{photos.length} photo{photos.length === 1 ? '' : 's'}</p>
         {photos.length === 0 && <p className="small">No photos yet.</p>}
@@ -491,9 +536,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           ))}
         </div>
       </div>
+        )}
 
-      {/* ---- Integrations ---- */}
-      <div className="admin-card">
+        {eventTab === 'export' && (
+          <div className="admin-card">
         <h2>Integrations</h2>
 
         <div className="admin-subsection">
@@ -643,9 +689,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           )}
         </div>
       </div>
+        )}
 
-      {/* ---- Guest Features ---- */}
-      <div className="admin-card">
+        {eventTab === 'guest' && (
+          <div className="admin-card">
         <h2>Guest Features</h2>
 
         <div className="admin-subsection">
@@ -847,26 +894,42 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </p>
         </div>
 
-        <div className="admin-subsection">
-          <h3>Look — brightness &amp; chroma key</h3>
-          <p className="small">
-            Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
-            and applied to <b>every</b> photo — guests keep only their filters. The preview runs
-            the same pipeline as the booth, so WYSIWYG.
-          </p>
-          <LookEditor
-            behavior={draft.behavior}
-            camera={draft.camera}
-            backgrounds={backgrounds}
-            onCommit={(patch) => void saveConfig({ behavior: patch })}
-          />
-        </div>
       </div>
+        )}
+      </section>
 
-      <h2 className="admin-section-title">Global settings</h2>
+      {/* ---- Row 3: Global settings ---- */}
+      <section className="admin-row">
+        <h2 className="admin-section-title">Global settings</h2>
+        <div className="admin-tabs" role="tablist" aria-label="Global settings sections">
+          <button
+            className={`admin-tab${globalTab === 'camera' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={globalTab === 'camera'}
+            onClick={() => setGlobalTab('camera')}
+          >
+            Camera
+          </button>
+          <button
+            className={`admin-tab${globalTab === 'server' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={globalTab === 'server'}
+            onClick={() => setGlobalTab('server')}
+          >
+            Server
+          </button>
+          <button
+            className={`admin-tab${globalTab === 'admin' ? ' active' : ''}`}
+            role="tab"
+            aria-selected={globalTab === 'admin'}
+            onClick={() => setGlobalTab('admin')}
+          >
+            Admin access
+          </button>
+        </div>
 
-      {/* ---- Server ---- */}
-      <div className="admin-card">
+        {globalTab === 'server' && (
+          <div className="admin-card">
         <h2>Server</h2>
         <div className="admin-field">
           <label htmlFor="a-server-hostname">Server hostname</label>
@@ -886,15 +949,17 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </p>
         </div>
       </div>
+        )}
 
-      {/* ---- Admin ---- */}
-      <div className="admin-card">
-        <h2>Admin</h2>
+        {globalTab === 'admin' && (
+          <div className="admin-card">
+        <h2>Admin access</h2>
         <ChangeCodeForm code={code} onCodeChanged={(c) => { setCode(c); sessionStorage.setItem('photobooth.admin', c); }} />
       </div>
+        )}
 
-      {/* ---- Camera (booth-global) ---- */}
-      <div className="admin-card">
+        {globalTab === 'camera' && (
+          <div className="admin-card">
         <h2>Camera</h2>
         <div className="admin-field">
           <label htmlFor="a-cam">Camera source</label>
@@ -950,7 +1015,24 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             ))}
           </select>
         </div>
+
+        <div className="admin-subsection">
+          <h3>Look — brightness &amp; chroma key</h3>
+          <p className="small">
+            Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
+            and applied to <b>every</b> photo — guests keep only their filters. The preview runs
+            the same pipeline as the booth, so WYSIWYG.
+          </p>
+          <LookEditor
+            behavior={draft.behavior}
+            camera={draft.camera}
+            backgrounds={backgrounds}
+            onCommit={(patch) => void saveConfig({ behavior: patch })}
+          />
+        </div>
       </div>
+        )}
+      </section>
     </div>
   );
 }

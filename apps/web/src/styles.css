@@ -758,6 +758,12 @@ body {
   align-items: stretch;
 }
 
+.admin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .admin-header {
   display: flex;
   align-items: center;

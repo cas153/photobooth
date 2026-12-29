@@ -32,6 +32,17 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+async function clickButton(text: string) {
+  const btn = Array.from(container.querySelectorAll('button')).find(
+    (b) => b.textContent?.trim() === text,
+  ) as HTMLButtonElement | null;
+  expect(btn).not.toBeNull();
+  await act(async () => {
+    btn!.click();
+    await flush();
+  });
+}
+
 beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -65,7 +76,7 @@ function mockAdminData(
 }
 
 describe('AdminScreen layout', () => {
-  it('renders event selector, event groupings, and global settings', async () => {
+  it('renders tabbed admin rows and event selector', async () => {
     mockAdminData();
     const config = toPublicConfig(defaultConfig());
     await act(async () => {
@@ -73,13 +84,37 @@ describe('AdminScreen layout', () => {
       await flush();
     });
 
-    expect(container.textContent).toContain('Event Layout');
-    expect(container.textContent).toContain('Photo Library');
-    expect(container.textContent).toContain('Integrations');
+    expect(container.textContent).toContain('Choose event');
+    expect(container.textContent).toContain('Edit Event');
+    expect(container.textContent).toContain('Global settings');
+    expect(container.textContent).toContain('Attract Screen');
     expect(container.textContent).toContain('Guest Features');
-    expect(container.textContent).toContain('Server');
-    expect(container.textContent).toContain('Admin');
+    expect(container.textContent).toContain('View Photos');
+    expect(container.textContent).toContain('Export Settings');
     expect(container.textContent).toContain('Camera');
+    expect(container.textContent).toContain('Server');
+    expect(container.textContent).toContain('Admin access');
+
+    // Attract Screen is the default Edit Event tab.
+    expect(container.textContent).toContain('Event Layout');
+
+    await clickButton('View Photos');
+    expect(container.textContent).toContain('Photo Library');
+
+    await clickButton('Export Settings');
+    expect(container.textContent).toContain('Integrations');
+
+    await clickButton('Guest Features');
+    expect(container.textContent).toContain('Photo collages');
+
+    await clickButton('Server');
+    expect(container.querySelector('#a-server-hostname')).not.toBeNull();
+
+    await clickButton('Admin access');
+    expect(container.querySelector('#a-newcode')).not.toBeNull();
+
+    await clickButton('Camera');
+    expect(container.querySelector('#a-cam')).not.toBeNull();
 
     const eventSelect = container.querySelector('#a-event') as HTMLSelectElement | null;
     expect(eventSelect).not.toBeNull();
@@ -103,6 +138,7 @@ describe('AdminScreen layout', () => {
       root.render(createElement(AdminScreen, { config, onConfigChanged: () => {}, onExit: () => {} }));
       await flush();
     });
+    await clickButton('Server');
 
     const input = container.querySelector('#a-server-hostname') as HTMLInputElement | null;
     expect(input).not.toBeNull();
@@ -178,6 +214,7 @@ describe('AdminScreen layout', () => {
       );
       await flush();
     });
+    await clickButton('Guest Features');
 
     expect(container.textContent).toContain('Photo collages');
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
@@ -239,6 +276,7 @@ describe('AdminScreen layout', () => {
     expect(bg!.getAttribute('style')).toContain('/backgrounds/party.svg');
     expect(bg!.textContent).toContain('Party Confetti');
 
+    await clickButton('Guest Features');
     const select = container.querySelector('#a-bgdefault') as HTMLSelectElement | null;
     expect(select).not.toBeNull();
     const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')!.set!;
@@ -249,6 +287,7 @@ describe('AdminScreen layout', () => {
     });
 
     expect(updateSpy).toHaveBeenCalled();
+    await clickButton('Attract Screen');
     const bgAfter = container.querySelector('.bg-preview') as HTMLElement | null;
     expect(bgAfter!.getAttribute('style')).toContain('/backgrounds/beach.svg');
     expect(bgAfter!.textContent).toContain('Beach');
@@ -270,6 +309,7 @@ describe('AdminScreen layout', () => {
       );
       await flush();
     });
+    await clickButton('Guest Features');
 
     const autoSnapRow = Array.from(container.querySelectorAll('.admin-toggle-row')).find((row) =>
       row.textContent?.includes('Auto-snap photos'),
