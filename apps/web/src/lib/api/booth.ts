@@ -4,6 +4,7 @@ import type {
   BackgroundItem,
   EmailPhotoResult,
   EventInfo,
+  ImmichPhotoResult,
   PhotoUploadMeta,
   PhotoUploadResult,
   PublicConfig,
@@ -23,6 +24,8 @@ export interface BoothApi {
   emailPhoto(photoId: string, email: string): Promise<EmailPhotoResult>;
   /** Guest-side delete of their own photo (uses the upload-time token). */
   deletePhoto(photoId: string, deleteToken: string): Promise<void>;
+  /** Upload a finalized photo to Immich (server skips when unavailable). */
+  uploadPhotoToImmich(photoId: string): Promise<ImmichPhotoResult>;
 }
 
 export const boothApi: BoothApi = {
@@ -64,5 +67,10 @@ export const boothApi: BoothApi = {
       headers: { 'x-delete-token': deleteToken },
     });
     await parseJson<{ ok: boolean }>(res);
+  },
+
+  async uploadPhotoToImmich(photoId) {
+    const res = await fetch(`/api/photos/${photoId}/immich`, { method: 'POST' });
+    return parseJson<ImmichPhotoResult>(res);
   },
 };

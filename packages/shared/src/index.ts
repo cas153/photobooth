@@ -323,6 +323,17 @@ export interface ImmichExportResult {
   albumAdded: number;
 }
 
+/** Result of uploading one finalized photo to Immich. */
+export interface ImmichPhotoResult {
+  uploaded: boolean;
+  duplicate: boolean;
+  /** True when Immich is not configured/enabled (guest flow continues). */
+  skipped: boolean;
+  assetId?: string;
+  albumAdded: boolean;
+  reason?: string;
+}
+
 export interface AdminCodeRequest {
   code: string;
 }

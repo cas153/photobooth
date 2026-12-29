@@ -117,6 +117,20 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
   };
 
   /**
+   * Next guest: kick off an optional Immich upload for the finalized photo,
+   * then reset the booth immediately. Immich is best-effort; the photo is
+   * already stored on the booth and can be exported later from admin.
+   */
+  const nextGuest = () => {
+    if (photo) {
+      void api.uploadPhotoToImmich(photo.id).catch(() => {
+        /* Immich is optional; do not block the next guest on it. */
+      });
+    }
+    onRestart();
+  };
+
+  /**
    * Retry path: clears the uploaded copy (the old "delete" affordance, now
    * folded into retry so guests never see destructive language) and returns
    * to the camera. If clearing fails we stay put and say why — the guest is
@@ -177,7 +191,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
         <button className="btn btn-ghost" onClick={() => void retake()} disabled={uploading}>
           ↺ Try again
         </button>
-        <button className="btn btn-primary" onClick={onRestart}>
+        <button className="btn btn-primary" onClick={nextGuest}>
           Next Guest →
         </button>
       </div>

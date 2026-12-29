@@ -5,11 +5,13 @@ import {
   toPublicConfig,
   type EmailPhotoResult,
   type EventInfo,
+  type ImmichPhotoResult,
   type PhotoMime,
   type PhotoUploadResult,
 } from '@photobooth/shared';
 import { eventIdFromRequest } from '../lib/request-event.js';
 import type { ContentCatalog } from '../modules/catalog.js';
+import { uploadPhotoToImmich } from '../modules/immich.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
 export interface PublicRouteDeps {
@@ -64,6 +66,21 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     });
     const result: PhotoUploadResult = { photo, duplicate, deleteToken };
     return reply.code(duplicate ? 200 : 201).send(result);
+  });
+
+  /** Finalize: upload one photo to Immich when configured (skipped otherwise). */
+  app.post<{ Params: { id: string } }>('/api/photos/:id/immich', async (req, reply) => {
+    const eventId = eventIdFromRequest(req);
+    const svc = runtime.forEvent(eventId);
+    const photo = svc.photos.get(req.params.id);
+    if (!photo) return reply.code(404).send({ error: 'photo not found' });
+    const client = runtime.syncImmich(eventId);
+    const response: ImmichPhotoResult = await uploadPhotoToImmich(
+      client,
+      photo,
+      (id, patch) => svc.photos.updateMeta(id, patch),
+    );
+    return response;
   });
 
   /** Guest-side delete: requires the delete token issued at upload time. */

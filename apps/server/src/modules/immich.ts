@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ImmichConfig, StoredPhoto } from '@photobooth/shared';
+import type { ImmichConfig, ImmichPhotoResult, StoredPhoto } from '@photobooth/shared';
 import type { PhotoRepository } from './photos.js';
 
 /** Input/output contract for an Immich-compatible upload client. */
@@ -153,4 +153,42 @@ export async function exportToImmich(
     }
   }
   return result;
+}
+
+/**
+ * Upload one finalized photo to Immich when the client is enabled. Returns a
+ * skipped result when Immich is unavailable so the guest flow can continue.
+ */
+export async function uploadPhotoToImmich(
+  client: ImmichUploader,
+  photo: StoredPhoto,
+  updateMeta: (id: string, patch: Partial<StoredPhoto>) => void,
+): Promise<ImmichPhotoResult> {
+  if (!client.enabled) {
+    return { uploaded: false, duplicate: false, skipped: true, albumAdded: false, reason: 'Immich not configured/enabled' };
+  }
+  if (photo.immichAssetId) {
+    return { uploaded: false, duplicate: true, skipped: false, assetId: photo.immichAssetId, albumAdded: false };
+  }
+  try {
+    const { assetId, duplicate } = await client.upload(photo);
+    updateMeta(photo.id, { immichAssetId: assetId });
+    let albumAdded = false;
+    let reason: string | undefined;
+    try {
+      await client.addToAlbum([assetId]);
+      albumAdded = true;
+    } catch (err) {
+      reason = err instanceof Error ? err.message : String(err);
+    }
+    return { uploaded: !duplicate, duplicate, skipped: false, assetId, albumAdded, reason };
+  } catch (err) {
+    return {
+      uploaded: false,
+      duplicate: false,
+      skipped: false,
+      albumAdded: false,
+      reason: err instanceof Error ? err.message : String(err),
+    };
+  }
 }

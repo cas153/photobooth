@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
@@ -8,7 +8,7 @@ import { EventStore } from '../src/modules/events.js';
 import { EmailQueue } from '../src/modules/email-queue.js';
 import { PhotoStore } from '../src/modules/photos.js';
 import { ContentCatalog } from '../src/modules/catalog.js';
-import { ImmichClient, exportToImmich } from '../src/modules/immich.js';
+import { ImmichClient, exportToImmich, uploadPhotoToImmich } from '../src/modules/immich.js';
 import { buildApp } from '../src/app.js';
 
 let dir: string;
@@ -333,6 +333,49 @@ describe('ImmichClient + exportToImmich', () => {
     const result = await exportToImmich(client, store.list(), () => {});
     expect(result.failed).toHaveLength(1);
     expect(result.uploaded).toBe(0);
+  });
+
+  describe('uploadPhotoToImmich (single finalized photo)', () => {
+    it('skips when Immich is not enabled', async () => {
+      const store = new PhotoStore(dir);
+      const { photo } = store.save({
+        buffer: Buffer.from('final'),
+        mime: 'image/jpeg',
+        sessionId: 's',
+        seq: 0,
+        cameraLabel: 'C',
+        cameraId: '',
+      });
+      const client = new ImmichClient({ enabled: false, baseUrl: '', albumId: '' }, '', store.directory());
+      const result = await uploadPhotoToImmich(client, photo, (id, patch) => store.updateMeta(id, patch));
+      expect(result.skipped).toBe(true);
+      expect(result.uploaded).toBe(false);
+      expect(store.get(photo.id)!.immichAssetId).toBeUndefined();
+    });
+
+    it('uploads a finalized photo and records the asset id', async () => {
+      const store = new PhotoStore(dir);
+      const { photo } = store.save({
+        buffer: Buffer.from('final'),
+        mime: 'image/jpeg',
+        sessionId: 's',
+        seq: 0,
+        cameraLabel: 'C',
+        cameraId: '',
+      });
+      const fetchImpl = mockFetch({
+        method: 'POST',
+        urlPart: '/api/assets',
+        status: 201,
+        body: { status: 'created', id: 'imm-final-1' },
+      });
+      const client = new ImmichClient({ enabled: true, baseUrl: 'http://immich.test', albumId: '' }, 'key', store.directory(), fetchImpl);
+      const result = await uploadPhotoToImmich(client, photo, (id, patch) => store.updateMeta(id, patch));
+      expect(result.uploaded).toBe(true);
+      expect(result.skipped).toBe(false);
+      expect(result.assetId).toBe('imm-final-1');
+      expect(store.get(photo.id)!.immichAssetId).toBe('imm-final-1');
+    });
   });
 });
 
@@ -768,5 +811,76 @@ describe('HTTP API (app.inject)', () => {
       payload: { email: 'a@b.co' },
     });
     expect(res.statusCode).toBe(404);
+  });
+
+  it('POST /api/photos/:id/immich skips when Immich is unavailable', async () => {
+    const upload = await app.inject({
+      method: 'POST',
+      url: '/api/photos?sessionId=s&seq=0',
+      headers: { 'content-type': 'image/jpeg' },
+      payload: Buffer.from('final-no-immich'),
+    });
+    expect(upload.statusCode).toBe(201);
+    const photoId = upload.json().photo.id as string;
+    const res = await app.inject({ method: 'POST', url: `/api/photos/${photoId}/immich` });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().skipped).toBe(true);
+    expect(res.json().uploaded).toBe(false);
+    expect(services.photos.get(photoId)?.immichAssetId).toBeUndefined();
+  });
+
+  it('POST /api/photos/:id/immich 404s for unknown photo', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/photos/does-not-exist/immich' });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('POST /api/photos/:id/immich uploads when Immich is configured', async () => {
+    const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('/api/assets') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ status: 'created', id: 'imm-http-1' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const immichDir = mkdtempSync(join(tmpdir(), 'photobooth-immich-'));
+    let immichApp: Awaited<ReturnType<typeof buildApp>>['app'] | null = null;
+    try {
+      const built = await buildApp({
+        dataDir: immichDir,
+        backgroundsDir: join(immichDir, 'backgrounds'),
+        stickersDir: join(immichDir, 'stickers'),
+        webDistDir: join(immichDir, 'no-dist'),
+        adminCodeSeed: '0000',
+        immichApiKey: 'key',
+        env: { IMMICH_ENABLED: 'true', IMMICH_BASE_URL: 'http://immich.test' },
+      });
+      immichApp = built.app;
+      await immichApp.ready();
+      const upload = await immichApp.inject({
+        method: 'POST',
+        url: '/api/photos?sessionId=s&seq=0&camera=C&cameraId=',
+        headers: { 'content-type': 'image/jpeg' },
+        payload: Buffer.from('final-jpeg'),
+      });
+      expect(upload.statusCode).toBe(201);
+      const photoId = upload.json().photo.id as string;
+      const res = await immichApp.inject({ method: 'POST', url: `/api/photos/${photoId}/immich` });
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.uploaded).toBe(true);
+      expect(body.assetId).toBe('imm-http-1');
+      expect(body.skipped).toBe(false);
+      const stored = built.services.runtime.forEvent(null).photos.get(photoId);
+      expect(stored?.immichAssetId).toBe('imm-http-1');
+      expect(fetchMock).toHaveBeenCalled();
+    } finally {
+      if (immichApp) await immichApp.close();
+      vi.unstubAllGlobals();
+      rmSync(immichDir, { recursive: true, force: true });
+    }
   });
 });

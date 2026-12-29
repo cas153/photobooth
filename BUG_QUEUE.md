@@ -11,7 +11,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-002 | done | P2 | 2026-12-29 | AI segmentation live preview lag and props disappearing |
 | BUG-003 | done | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
 | BUG-004 | done | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
-| BUG-005 | queued | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
+| BUG-005 | done | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
 
 ## Entry template
@@ -190,7 +190,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
     the Close button dismisses the dialog.
 
 ### BUG-005 — Upload finalized photo to Immich on "Next guest"
-- **Status:** queued
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-29
 - **Request:** Small bug fix: when a photo is finalized (by pressing the "next
@@ -205,8 +205,27 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Existing upload/delete flow and error handling remain intact.
   - Tests cover the upload trigger and the Immich-unavailable fallback.
   - `npm run typecheck`, `npm run test`, `npm run build` pass.
-- **Resolution:** _pending_
-- **Verified:** _pending_
+- **Resolution:**
+  - Added `ImmichPhotoResult` to the shared contract and
+    `uploadPhotoToImmich()` in `apps/server/src/modules/immich.ts`. It returns
+    `skipped: true` when Immich is not configured/enabled, reuses an existing
+    `immichAssetId`, uploads the stored photo, records the asset id, attempts
+    the album add, and reports failures without throwing.
+  - Added public `POST /api/photos/:id/immich`, which resolves the user's event,
+    returns 404 for an unknown photo, and returns the upload result.
+  - Added `BoothApi.uploadPhotoToImmich(photoId)` to the web API facade.
+  - `SaveScreen`'s "Next Guest" handler now kicks off the Immich upload for
+    the finalized photo and resets the booth immediately. Upload errors are
+    caught so the guest flow is never blocked; the photo remains on the booth
+    and can still be exported from admin.
+  - Added server unit tests for the skipped and successful single-photo paths,
+    HTTP tests for the unavailable fallback, unknown-photo 404, and configured
+    upload with a mocked Immich fetch, plus jsdom tests proving "Next Guest"
+    triggers the upload and still restarts when it fails.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 89 passed (server 44, web 45)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
 
 ### BUG-006 — Auto-commit milestones when an issue is closed
 - **Status:** done
