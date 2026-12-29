@@ -1,6 +1,6 @@
 /**
  * Countdown sounds — synthesized with WebAudio, no audio files needed.
- * Two beeps then a shutter "click" per the requirements.
+ * One beep per countdown tick (3, 2, 1), then a shutter "click".
  */
 
 let ctx: AudioContext | null = null;

@@ -1,15 +1,17 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import type { EmailQueueEntry, EmailStatus } from '@photobooth/shared';
+import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 const QUEUE_FILE = 'email-queue.json';
 
-function writeJsonAtomic(file: string, value: unknown): void {
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
-  renameSync(tmp, file);
+/** Input/output contract for the durable email queue module. */
+export interface EmailQueueStore {
+  list(): EmailQueueEntry[];
+  enqueue(photoId: string, photoFile: string, email: string): EmailQueueEntry;
+  mark(id: string, status: EmailStatus, lastError?: string): EmailQueueEntry | undefined;
+  pending(): EmailQueueEntry[];
+  path(): string;
 }
 
 /**
@@ -18,24 +20,15 @@ function writeJsonAtomic(file: string, value: unknown): void {
  * for later sending." Entries are persisted BEFORE delivery is attempted,
  * so a crash or offline kiosk never loses a guest's photo request.
  */
-export class EmailQueue {
+export class EmailQueue implements EmailQueueStore {
   private readonly file: string;
   private entries: EmailQueueEntry[];
 
   constructor(dataDir: string) {
     this.file = resolve(dataDir, QUEUE_FILE);
-    this.entries = this.load();
-  }
-
-  private load(): EmailQueueEntry[] {
-    if (existsSync(this.file)) {
-      try {
-        return JSON.parse(readFileSync(this.file, 'utf8')) as EmailQueueEntry[];
-      } catch {
-        console.error('[email-queue] corrupt queue file, starting empty');
-      }
-    }
-    return [];
+    this.entries = readJsonFile<EmailQueueEntry[]>(this.file, [], () =>
+      console.error('[email-queue] corrupt queue file, starting empty'),
+    );
   }
 
   private persist(): void {

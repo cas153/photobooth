@@ -4,7 +4,7 @@ A self-serve photobooth for home parties. Runs on any touch-screen tablet
 (iPad or Android) as an installable **PWA**, talks to a small **Node/Fastify**
 backend, and deploys with **Docker**.
 
-Guests tap → pose → 3-second countdown (two beeps + shutter) → decorate with
+Guests tap → pose → 3-second countdown (three beeps + shutter) → decorate with
 stickers, filters, and background replacement → save, email, or delete.
 Admins configure everything from a code-protected admin page.
 
@@ -79,7 +79,7 @@ theme, toggles, email templates) live in `data/config.json` — also gitignored.
 1. **Attract** — themed title screen; tap anywhere to start.
 2. **Camera** — live preview (source device chosen by the host in the admin
    page; guests never pick cameras), background picker.
-3. **Countdown** — 3… 2… 1 with two beeps, then a shutter sound + flash.
+3. **Countdown** — 3… 2… 1 with a beep on each number, then a shutter sound + flash.
 4. **Editor** — stickers (drag / pinch-scale / two-finger rotate; red ✕
    deletes), 8 artistic filters, and background re-pick. Brightness and
    chroma key are **not** guest controls — the host tunes them up front in
@@ -202,6 +202,9 @@ Tests cover: config store + admin auth, photo store dedupe, email queue
 durability, Immich client (mocked fetch: upload/album/duplicate/failure
 paths), chroma-key pixel math, filter/brightness/composite math, and the
 full HTTP API via `fastify.inject`.
+
+Agent bug-fix requests are queued asynchronously in `BUG_QUEUE.md`; see
+`AGENTS.md` for the queue workflow and verification rules.
 
 ## Known MVP limitations (roadmap)
 

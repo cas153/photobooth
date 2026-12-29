@@ -1,0 +1,188 @@
+# Bug Fix Queue
+
+Async request queue for this project. Human requests are appended here and
+picked up in the agent loop when context budget allows (see `AGENTS.md`).
+
+## Queue
+
+| ID | Status | Priority | Reported | Title |
+|----|--------|----------|----------|-------|
+| BUG-001 | done | P1 | 2026-12-29 | Missing beep on "1" in 3-2-1 countdown |
+| BUG-002 | done | P2 | 2026-12-29 | AI segmentation live preview lag and props disappearing |
+| BUG-003 | in_progress | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
+| BUG-004 | queued | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
+| BUG-005 | queued | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
+| BUG-006 | in_progress | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
+
+## Entry template
+
+```markdown
+### BUG-<nnn> — <title>
+- **Status:** queued | in_progress | done
+- **Priority:** P0 | P1 | P2 | P3
+- **Reported:** YYYY-MM-DD
+- **Request:** <verbatim intent>
+- **Repro / context:** <steps or observed behavior>
+- **Acceptance criteria:**
+  - <criterion>
+- **Resolution:** <what changed>
+- **Verified:** <commands/results>
+```
+
+## Entries
+
+### BUG-001 — Missing beep on "1" in 3-2-1 countdown
+- **Status:** done
+- **Priority:** P1
+- **Reported:** 2026-12-29
+- **Request:** The 3-2-1 snapshot countdown is missing the beep sound on "1".
+- **Repro / context:** Tap the shutter; the countdown shows 3, 2, 1. Only 3
+  and 2 beep; the "1" tick is silent before the shutter click.
+- **Clarification:** The original written requirement was wrong for the
+  3-2-1 sequence. It should play **3 beeps** (one for each displayed number
+  3, 2, 1) followed by the camera click after.
+- **Acceptance criteria:**
+  - One beep plays for each displayed countdown number (3, 2, 1).
+  - The final beep on "1" uses the higher pitch (`playBeep(1)`).
+  - After the countdown finishes, the shutter/camera click plays at capture.
+- **Resolution:** Updated `apps/web/src/components/CameraScreen.tsx` and
+  `apps/web/src/hooks/useCountdown.ts` to call `playBeep` for every countdown
+  tick; updated `apps/web/src/lib/sound.ts`, `requirements.md`, and `README.md`
+  to document three beeps.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 72 passed (server 37, web 35)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+
+### BUG-002 — AI segmentation live preview lag and props disappearing
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** The AI segmented chroma key could use improvements: the delay
+  in the background mask over the camera feed is noticeable, and props held
+  up often disappear.
+- **Repro / context:** Use the camera screen with a background selected in AI
+  cutout mode. The composited preview's cutout mask updates slower than the
+  live video, so the person/background edge visibly lags. Holding props (hats,
+  signs, toys) near the body causes them to be dropped from the cutout because
+  the selfie segmentation model only predicts the person.
+- **Acceptance criteria:**
+  - Investigate and document the causes of the mask lag and prop loss.
+  - Reduce the live-preview mask latency where practical without regressing
+    chroma-key mode or the AI-unavailable fallback.
+  - Preserve non-background props in AI mode where feasible.
+  - Verify with `npm run typecheck`, `npm run test`, and `npm run build`.
+- **Resolution:**
+  - **Lag root cause:** `maskToBuffer` in `apps/web/src/lib/segmenter.ts`
+    treated GPU masks as texture-only because `hasFloat32Array()` /
+    `hasUint8Array()` return false for GPU textures, even though
+    `getAsFloat32Array()` reads them back. That forced the slow CPU delegate.
+    It now reads GPU masks directly and only falls back to CPU on readback
+    errors. Also switched the selfie model to the 16:9 landscape variant
+    (`selfie_segmenter_landscape`, 256×144, ~2× faster), use the VIDEO callback
+    API to avoid extra result copies, and lowered the mask-loop pacing floor
+    from 100 ms to 16 ms in `apps/web/src/components/CameraScreen.tsx` and
+    `apps/web/src/lib/live-preview.ts`.
+  - **Prop preservation:** added `chromaCoverage()` to
+    `apps/web/src/lib/chroma.ts`. In AI mode, `computeMask` now detects whether
+    the frame actually has a chroma-key backdrop (coverage > 20% within 0.15
+    of the configured key colour) and, when it does, unions the chroma mask
+    with the AI person mask so props classified as background are kept. A
+    normal room does not trigger the union.
+  - Added `chromaCoverage` unit tests and updated ADR 0003 to reflect the live
+    preview, landscape model, GPU readback, and chroma-assisted prop union.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 76 passed (server 37, web 39)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+  - Local demo on `:8080/?demo=1`, AI cutout with Beach: console shows
+    `Graph successfully started running.` with no GPU-readback/CPU-fallback
+    warning; preview canvas is 480×270 and composites the Beach background.
+  - Synthetic prop test in the browser: chroma coverage 0.758 (> 0.2), prop
+    chroma alpha 255, AI alpha 0, union alpha 255 — prop preserved.
+
+### BUG-003 — Event URL loading mutates active event; active event should be per-user
+- **Status:** in_progress
+- **Priority:** P1
+- **Reported:** 2026-12-29
+- **Request:** Refine event functionality. Loading an event URL changes the
+  active event. The active event should be user state, not server-wide state;
+  an admin should not switch one person from one event to another. Add tests
+  around event handling.
+- **Repro / context:** Opening an event URL (e.g., `/e/<code>`) appears to
+  mutate the server-wide active event, affecting other clients. Admin event
+  switching should not change another user's active event.
+- **Acceptance criteria:**
+  - Loading an event URL does not change the server-wide active event.
+  - Active event is tracked per user/session (client-side or session-scoped)
+    rather than server-wide.
+  - Admin switching an event does not change other users' active event.
+  - Tests cover event URL loading, per-user active event, and admin-switching
+    isolation.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:** _pending_
+- **Verified:** _pending_
+
+### BUG-004 — Crowd collaboration: "Open On Your Phone" QR button/dialog
+- **Status:** queued
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** Add a feature request to encourage crowd collaboration — start
+  with an "Open On Your Phone" button on the user main page (bottom left
+  corner) that temporarily shows a QR code in a dialog (30 seconds auto
+  closing with a close button).
+- **Repro / context:** The user main page currently has no phone-sharing
+  affordance. The button should open a dialog with a QR code pointing to the
+  event URL (likely the short link `/e/<code>` or the app URL). The dialog
+  auto-closes after 30 seconds and has a close button.
+- **Acceptance criteria:**
+  - "Open On Your Phone" button appears bottom-left on the user main page.
+  - Clicking it opens a dialog showing a QR code for the current event URL.
+  - Dialog auto-closes after 30 seconds and has a close button.
+  - QR code is scannable and points to the correct URL.
+  - Tests cover button presence, dialog open/close, and auto-close.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:** _pending_
+- **Verified:** _pending_
+
+### BUG-005 — Upload finalized photo to Immich on "Next guest"
+- **Status:** queued
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** Small bug fix: when a photo is finalized (by pressing the "next
+  guest" button), upload it to Immich if available.
+- **Repro / context:** After capture and editing, pressing "Next guest"
+  finalizes the photo. If Immich is configured/available, the finalized photo
+  should be uploaded. Currently it is not uploaded (or only uploaded
+  elsewhere).
+- **Acceptance criteria:**
+  - On "Next guest" finalization, upload the finalized photo to Immich when
+    Immich is configured/available.
+  - Existing upload/delete flow and error handling remain intact.
+  - Tests cover the upload trigger and the Immich-unavailable fallback.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:** _pending_
+- **Verified:** _pending_
+
+### BUG-006 — Auto-commit milestones when an issue is closed
+- **Status:** in_progress
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** Github is now live. Let's automatically commit our milestones each
+  time an issue is closed.
+- **Repro / context:** The repository now has a live GitHub remote. Milestones
+  are tracked as `BUG_QUEUE.md` entries; closing one (moving it to `done`)
+  currently leaves the working tree uncommitted. We want the milestone committed
+  automatically when an issue is closed.
+- **Acceptance criteria:**
+  - Define "issue closed" as a `BUG_QUEUE.md` entry moving to `done` (the
+    project's issue queue).
+  - Add a project rule in `AGENTS.md` requiring a commit after each closed
+    issue.
+  - Add a helper script that verifies the entry is `done`, stages the working
+    tree, and commits with a message referencing the BUG ID(s).
+  - Commit the current closed milestones (BUG-001, BUG-002) using the new
+    process.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass before the commit.
+- **Resolution:** _pending_
+- **Verified:** _pending_

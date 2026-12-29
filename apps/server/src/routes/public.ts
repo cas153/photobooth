@@ -1,0 +1,90 @@
+import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import {
+  isValidEmail,
+  toPublicConfig,
+  type EmailPhotoResult,
+  type PhotoMime,
+  type PhotoUploadResult,
+} from '@photobooth/shared';
+import type { ContentCatalog } from '../modules/catalog.js';
+import type { EventRuntime } from '../modules/runtime.js';
+
+export interface PublicRouteDeps {
+  runtime: EventRuntime;
+  catalog: ContentCatalog;
+}
+
+/**
+ * Guest-facing API: health, public config, content catalogs, photo upload,
+ * guest-side delete (delete token), and email delivery. Each handler reads
+ * the active event's stores from `runtime.current` at request time.
+ */
+export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps): void {
+  const { runtime, catalog } = deps;
+
+  app.get('/api/health', async () => ({ ok: true, ts: new Date().toISOString() }));
+
+  app.get('/api/config', async () => toPublicConfig(runtime.current.config.get()));
+
+  app.get('/api/backgrounds', async () => catalog.backgrounds());
+
+  app.get('/api/stickers', async () => catalog.stickerPacks());
+
+  app.post('/api/photos', async (req, reply) => {
+    const ctype = req.headers['content-type'] ?? '';
+    const mime: PhotoMime = ctype.includes('image/png') ? 'image/png' : 'image/jpeg';
+    if (!['image/jpeg', 'image/png'].includes(mime) || !Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return reply.code(400).send({ error: 'expected image/jpeg or image/png binary body' });
+    }
+    const q = req.query as Record<string, string | undefined>;
+    const sessionId = q.sessionId && q.sessionId.length <= 64 ? q.sessionId : randomUUID();
+    const seq = Math.max(0, Math.min(9999, Number.parseInt(q.seq ?? '0', 10) || 0));
+    const cameraLabel = (q.camera ?? 'unknown').slice(0, 120);
+    const cameraId = (q.cameraId ?? '').slice(0, 120);
+
+    const svc = runtime.current;
+    const { photo, duplicate, deleteToken } = svc.photos.save({
+      buffer: req.body,
+      mime,
+      sessionId,
+      seq,
+      cameraLabel,
+      cameraId,
+    });
+    const result: PhotoUploadResult = { photo, duplicate, deleteToken };
+    return reply.code(duplicate ? 200 : 201).send(result);
+  });
+
+  /** Guest-side delete: requires the delete token issued at upload time. */
+  app.delete<{ Params: { id: string } }>('/api/photos/:id', async (req, reply) => {
+    const token = req.headers['x-delete-token'];
+    const svc = runtime.current;
+    const photo = svc.photos.get(req.params.id);
+    if (!photo || typeof token !== 'string' || photo.deleteToken !== token) {
+      return reply.code(403).send({ error: 'invalid or missing x-delete-token' });
+    }
+    svc.photos.remove(photo.id);
+    return { ok: true };
+  });
+
+  app.post<{ Params: { id: string }; Body: { email?: string } }>('/api/photos/:id/email', async (req, reply) => {
+    const svc = runtime.current;
+    const photo = svc.photos.get(req.params.id);
+    if (!photo) return reply.code(404).send({ error: 'photo not found' });
+    const email = (req.body?.email ?? '').trim().toLowerCase();
+    if (!isValidEmail(email)) return reply.code(400).send({ error: 'invalid email address' });
+
+    // Durable-first: persist the mapping before attempting delivery.
+    const entry = svc.emails.enqueue(photo.id, photo.file, email);
+    const result = await runtime.syncSmtp().deliver(entry);
+    const updated = svc.emails.mark(entry.id, result.ok ? 'sent' : 'queued', result.reason);
+    const response: EmailPhotoResult = {
+      queued: true,
+      delivered: result.ok,
+      status: updated?.status ?? 'queued',
+      reason: result.reason,
+    };
+    return response;
+  });
+}

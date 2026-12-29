@@ -19,6 +19,12 @@ export interface CameraSession {
   stop(): void;
 }
 
+/** Input/output contract for a camera source (webcam or synthetic demo). */
+export interface CameraSource {
+  listDevices(): Promise<CameraInfo[]>;
+  open(preferredDeviceId?: string, facingMode?: 'user' | 'environment'): Promise<CameraSession>;
+}
+
 export async function listCameras(): Promise<CameraInfo[]> {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const devices = await navigator.mediaDevices.enumerateDevices();
@@ -46,48 +52,7 @@ export async function openCamera(
   preferredDeviceId?: string,
   facingMode: 'user' | 'environment' = 'user',
 ): Promise<CameraSession> {
-  if (isDemoMode()) return openDemoStream();
-
-  const constraints: MediaStreamConstraints = {
-    video: preferredDeviceId
-      ? { deviceId: { exact: preferredDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-      : { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-    audio: false,
-  };
-
-  let stream: MediaStream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia(constraints);
-  } catch (err) {
-    // iPad Safari can reject exact-device constraints; retry loosely once.
-    if (!preferredDeviceId) throw err;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-    } catch {
-      throw err;
-    }
-  }
-
-  const track = stream.getVideoTracks()[0];
-  const settings = track?.getSettings();
-  const device: CameraInfo = {
-    id: settings?.deviceId ?? preferredDeviceId ?? 'default',
-    kind: 'uvc',
-    label: track?.label || 'Camera',
-    capabilities: {
-      preview: true,
-      stills: true,
-      maxStill: settings?.width && settings?.height ? { w: settings.width, h: settings.height } : undefined,
-    },
-  };
-
-  return {
-    stream,
-    device,
-    stop() {
-      stream.getTracks().forEach((t) => t.stop());
-    },
-  };
+  return isDemoMode() ? demoSource.open() : webcamSource.open(preferredDeviceId, facingMode);
 }
 
 /**
@@ -167,4 +132,62 @@ export function captureFrame(video: HTMLVideoElement, mirror: boolean): HTMLCanv
   }
   ctx.drawImage(video, 0, 0, w, h);
   return canvas;
+}
+
+/** Real getUserMedia source (ADR 0002: UVC webcams + tablet cameras). */
+export const webcamSource: CameraSource = {
+  listDevices: listCameras,
+  open: (preferredDeviceId, facingMode = 'user') => openWebcam(preferredDeviceId, facingMode),
+};
+
+/** Synthetic camera source used by ?demo=1. */
+export const demoSource: CameraSource = {
+  listDevices: async () => [],
+  open: () => openDemoStream(),
+};
+
+async function openWebcam(
+  preferredDeviceId?: string,
+  facingMode: 'user' | 'environment' = 'user',
+): Promise<CameraSession> {
+  const constraints: MediaStreamConstraints = {
+    video: preferredDeviceId
+      ? { deviceId: { exact: preferredDeviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      : { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    audio: false,
+  };
+
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (err) {
+    // iPad Safari can reject exact-device constraints; retry loosely once.
+    if (!preferredDeviceId) throw err;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch {
+      throw err;
+    }
+  }
+
+  const track = stream.getVideoTracks()[0];
+  const settings = track?.getSettings();
+  const device: CameraInfo = {
+    id: settings?.deviceId ?? preferredDeviceId ?? 'default',
+    kind: 'uvc',
+    label: track?.label || 'Camera',
+    capabilities: {
+      preview: true,
+      stills: true,
+      maxStill: settings?.width && settings?.height ? { w: settings.width, h: settings.height } : undefined,
+    },
+  };
+
+  return {
+    stream,
+    device,
+    stop() {
+      stream.getTracks().forEach((t) => t.stop());
+    },
+  };
 }

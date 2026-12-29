@@ -1,29 +1,12 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import {
-  defaultConfig,
-  type AppConfig,
-} from '@photobooth/shared';
+import { resolve } from 'node:path';
+import { defaultConfig, type AppConfig } from '@photobooth/shared';
+import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
-export function hashAdminCode(code: string): string {
-  return createHash('sha256').update(code).digest('hex');
-}
-
-export function verifyAdminCode(code: string, hash: string): boolean {
-  const a = Buffer.from(hashAdminCode(code), 'utf8');
-  const b = Buffer.from(hash, 'utf8');
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-/** Atomic write: temp file + rename, so a crash never leaves half a config. */
-function writeJsonAtomic(file: string, value: unknown): void {
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
-  renameSync(tmp, file);
-}
-
+/**
+ * Per-event config store (data/events/<id>/config.json).
+ * `get()` returns the current config; `update()` deep-merges a patch and
+ * persists immediately, returning the merged result.
+ */
 export class ConfigStore {
   private readonly file: string;
   private config: AppConfig;
@@ -34,14 +17,12 @@ export class ConfigStore {
   }
 
   private load(): AppConfig {
-    if (existsSync(this.file)) {
-      try {
-        const parsed = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<AppConfig>;
-        // adminCodeHash is booth-global (data/state.json) now — never seeded here.
-        return mergeConfig(defaultConfig(), parsed);
-      } catch (err) {
-        console.error('[config] failed to read config.json, using defaults:', err);
-      }
+    const parsed = readJsonFile<Partial<AppConfig> | null>(this.file, null, (err) =>
+      console.error('[config] failed to read config.json, using defaults:', err),
+    );
+    if (parsed) {
+      // adminCodeHash is booth-global (data/state.json) — never seeded here.
+      return mergeConfig(defaultConfig(), parsed);
     }
     const cfg = defaultConfig();
     writeJsonAtomic(this.file, cfg);

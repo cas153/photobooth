@@ -100,3 +100,28 @@ export function hexToRgb(hex: string): [number, number, number] {
     Number.parseInt(h.slice(4, 6), 16),
   ];
 }
+
+/**
+ * Fraction of pixels whose normalized chroma distance from `keyColor` is
+ * below `maxDistance` (default 0.15). Used to detect whether a frame was
+ * actually shot against a chroma-key backdrop before enabling prop
+ * preservation, so a normal room is not mistaken for a green screen.
+ */
+export function chromaCoverage(
+  data: Uint8ClampedArray,
+  keyColor: [number, number, number],
+  maxDistance = 0.15,
+): number {
+  const invMax = 1 / maxKeyDistance(keyColor);
+  const [kr, kg, kb] = keyColor;
+  let count = 0;
+  const pixels = data.length / 4;
+  for (let i = 0; i < data.length; i += 4) {
+    const dr = (data[i]! - kr) / 255;
+    const dg = (data[i + 1]! - kg) / 255;
+    const db = (data[i + 2]! - kb) / 255;
+    const d = Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db) * invMax;
+    if (d < maxDistance) count++;
+  }
+  return pixels > 0 ? count / pixels : 0;
+}

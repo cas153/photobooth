@@ -1,6 +1,28 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ImmichConfig, StoredPhoto } from '@photobooth/shared';
+import type { PhotoRepository } from './photos.js';
+
+/** Input/output contract for an Immich-compatible upload client. */
+export interface ImmichUploader {
+  readonly enabled: boolean;
+  upload(photo: StoredPhoto): Promise<{ assetId: string; duplicate: boolean }>;
+  addToAlbum(assetIds: string[]): Promise<void>;
+}
+
+/**
+ * Merge env-provided Immich connection settings over the stored config: a
+ * non-empty env value wins, so a .env / Docker environment can configure
+ * export without touching the admin page. Booth-global (same for all events).
+ */
+export function resolveImmichConfig(config: ImmichConfig, env: NodeJS.ProcessEnv = process.env): ImmichConfig {
+  const enabledEnv = env.IMMICH_ENABLED?.trim();
+  return {
+    enabled: enabledEnv ? /^(1|true|yes|on)$/i.test(enabledEnv) : config.enabled,
+    baseUrl: env.IMMICH_BASE_URL || config.baseUrl,
+    albumId: env.IMMICH_ALBUM_ID || config.albumId,
+  };
+}
 
 /**
  * Immich REST client (see ADR 0004):
@@ -10,7 +32,7 @@ import type { ImmichConfig, StoredPhoto } from '@photobooth/shared';
  *
  * The API key comes from env (IMMICH_API_KEY) and is never persisted.
  */
-export class ImmichClient {
+export class ImmichClient implements ImmichUploader {
   constructor(
     private config: ImmichConfig,
     private readonly apiKey: string,
@@ -99,9 +121,12 @@ export interface ExportResult {
 /**
  * Idempotent bulk export: skips photos already carrying an immichAssetId,
  * uploads the rest, then adds everything fresh to the album in one call.
+ *
+ * Input: an uploader, the stored photos, and a metadata-update callback.
+ * Output: per-batch counts + failures (one entry per failed photo).
  */
 export async function exportToImmich(
-  client: ImmichClient,
+  client: ImmichUploader,
   photos: StoredPhoto[],
   updateMeta: (id: string, patch: Partial<StoredPhoto>) => void,
 ): Promise<ExportResult> {

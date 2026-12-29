@@ -258,3 +258,82 @@ export function toPublicConfig(config: AppConfig): PublicConfig {
   const { adminCodeHash: _hash, ...rest } = config;
   return rest;
 }
+
+/** Shared email validation (server routes + guest save screen). */
+export function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+// ---------------------------------------------------------------------------
+// HTTP module contracts — explicit input/output shapes for the booth API
+// ---------------------------------------------------------------------------
+
+/** Query metadata sent with a photo upload (POST /api/photos). */
+export interface PhotoUploadMeta {
+  sessionId: string;
+  seq: number;
+  camera: string;
+  cameraId: string;
+}
+
+export interface PhotoUploadResult {
+  photo: StoredPhoto;
+  duplicate: boolean;
+  /** Secret issued at upload time; required to delete the guest's own photo. */
+  deleteToken: string;
+}
+
+export interface EmailPhotoRequest {
+  email: string;
+}
+
+export interface EmailPhotoResult {
+  queued: boolean;
+  delivered: boolean;
+  status: EmailStatus;
+  reason?: string;
+}
+
+export interface EmailFlushResult {
+  flushed: number;
+  results: { id: string; ok: boolean; reason?: string }[];
+}
+
+export interface ImmichStatusResult {
+  ok: boolean;
+  version?: string;
+  message?: string;
+  configured: boolean;
+  albumId: string;
+}
+
+export interface ImmichExportResult {
+  uploaded: number;
+  duplicates: number;
+  failed: { photoId: string; error: string }[];
+  albumAdded: number;
+}
+
+export interface AdminCodeRequest {
+  code: string;
+}
+
+export interface AdminVerifyResult {
+  ok: true;
+}
+
+export interface EventCreateResult {
+  event: EventMeta;
+  config: PublicConfig;
+}
+
+export interface EventActivateResult {
+  ok: true;
+  config: PublicConfig;
+}
+
+export interface EventDeleteResult {
+  ok: true;
+  activeId: string;
+  config?: PublicConfig;
+}

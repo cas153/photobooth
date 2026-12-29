@@ -1,23 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-  renameSync,
-} from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { PhotoMime, StoredPhoto } from '@photobooth/shared';
+import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 const INDEX_FILE = 'index.json';
-
-function writeJsonAtomic(file: string, value: unknown): void {
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
-  renameSync(tmp, file);
-}
 
 export interface SavePhotoInput {
   buffer: Buffer;
@@ -35,11 +22,22 @@ export interface SavePhotoResult {
   deleteToken: string;
 }
 
+/** Input/output contract for the photo storage module. */
+export interface PhotoRepository {
+  list(): StoredPhoto[];
+  get(id: string): StoredPhoto | undefined;
+  findBySha(sha256: string): StoredPhoto | undefined;
+  save(input: SavePhotoInput): SavePhotoResult;
+  updateMeta(id: string, patch: Partial<StoredPhoto>): StoredPhoto | undefined;
+  remove(id: string): boolean;
+  directory(): string;
+}
+
 /**
  * Filesystem photo store: data/photos/<id>.<ext> + index.json metadata.
  * Dedupes by sha256 so re-uploads of the same frame don't pile up.
  */
-export class PhotoStore {
+export class PhotoStore implements PhotoRepository {
   private readonly dir: string;
   private readonly indexFile: string;
   private index: StoredPhoto[];
@@ -48,18 +46,9 @@ export class PhotoStore {
     this.dir = resolve(dataDir, 'photos');
     this.indexFile = join(this.dir, INDEX_FILE);
     mkdirSync(this.dir, { recursive: true });
-    this.index = this.loadIndex();
-  }
-
-  private loadIndex(): StoredPhoto[] {
-    if (existsSync(this.indexFile)) {
-      try {
-        return JSON.parse(readFileSync(this.indexFile, 'utf8')) as StoredPhoto[];
-      } catch {
-        console.error('[photos] corrupt index.json, starting empty');
-      }
-    }
-    return [];
+    this.index = readJsonFile<StoredPhoto[]>(this.indexFile, [], () =>
+      console.error('[photos] corrupt index.json, starting empty'),
+    );
   }
 
   private persist(): void {

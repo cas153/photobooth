@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Live camera screen: preview, background picker, countdown with two beeps
- * then shutter, capture → editor. The camera source itself is configured by
+ * Live camera screen: preview, background picker, countdown with one beep per
+ * displayed number, then shutter, capture → editor. The camera source itself is configured by
  * the host in the admin page (guests never pick devices).
  *
  * While a background-replacement mode is active the preview runs the guest
@@ -196,14 +196,15 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       // ---- AI: decoupled mask generation + full-rate display ----
       const MASK_MAX_DIM = 480; // segmentation input size
       const DISPLAY_INTERVAL = 16; // ~60fps display cap
-      const MIN_MASK_GAP = 100; // ms floor between mask attempts
+      const MIN_MASK_GAP = 16; // ms floor between mask attempts (matches one display frame)
       let latestMask: Uint8ClampedArray | null = null;
       let displayBusy = false;
 
       // Mask loop: snapshot the freshest frame, segment it, keep the newest
-      // mask. Paced at ~max(100ms, segment duration) after each run so the
-      // main thread stays free for display frames — CPU-delegate inference
-      // blocks it for the whole call.
+      // mask. Paced at ~max(16ms, segment duration) after each run so the
+      // GPU path refreshes at ~50fps while slow CPU inference naturally
+      // backs off. A slow CPU call still blocks the main thread for its
+      // duration, so the floor keeps the display loop breathing.
       const maskLoop = async (): Promise<void> => {
         const video = videoRef.current;
         if (!video || video.readyState < 2 || dead || run !== previewRun.current) return;
@@ -273,16 +274,16 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
     clearTimers();
     setError(null);
 
-    // Requirements: 3s countdown with two beeps, then the shutter sound at
-    // capture. Beep #1 fires showing N, beep #2 firing showing N-1.
+    // Requirements: one beep per displayed countdown number (3, 2, 1), then
+    // the shutter sound at capture. A beep fires showing N, then N-1, … 1.
     setCountdown(countdownSeconds);
-    playBeep(3); // beep #1
+    playBeep(countdownSeconds); // beep at N
 
     for (let i = 1; i < countdownSeconds; i++) {
       countdownTimers.current.push(
         window.setTimeout(() => {
           setCountdown(countdownSeconds - i);
-          if (i === 1 && countdownSeconds >= 2) playBeep(2); // beep #2
+          playBeep(countdownSeconds - i); // beep at N-i (including 1)
         }, i * 1000),
       );
     }

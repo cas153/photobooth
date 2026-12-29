@@ -10,7 +10,7 @@
  *   2. composePhoto(raw, mask, opts) → final canvas
  */
 
-import { chromaKey, hexToRgb } from './chroma';
+import { chromaCoverage, chromaKey, hexToRgb } from './chroma';
 import {
   applyBrightness,
   applyFilter,
@@ -143,6 +143,26 @@ export async function computeMask(
   for (let i = 3; i < out.length; i += 4) out[i] = scaled[i]!;
   // Admin-tuned edge shaping (sharpness/strength) applied to every AI mask.
   shapeAiMask(out, opts.aiSharpness, opts.aiStrength);
+
+  // The selfie model only knows "person". When the frame is shot against a
+  // chroma-key backdrop, union the chroma mask in so props the guest holds
+  // up (which the model classifies as background) stay in the foreground.
+  // Only do this when a substantial share of the frame is actually near the
+  // configured key colour; otherwise a normal room would be kept whole.
+  const rawBuf = toBuf(raw);
+  const key = hexToRgb(opts.keyColor);
+  if (chromaCoverage(rawBuf.data, key) > 0.2) {
+    chromaKey(rawBuf.data, {
+      keyColor: key,
+      tolerance: opts.tolerance,
+      softness: opts.softness,
+    });
+    for (let i = 3; i < out.length; i += 4) {
+      const ai = out[i]!;
+      const c = rawBuf.data[i]!;
+      out[i] = ai > c ? ai : c;
+    }
+  }
   return out;
 }
 

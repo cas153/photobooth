@@ -8,7 +8,6 @@ import {
   rmSync,
   statSync,
   writeFileSync,
-  renameSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
@@ -17,7 +16,9 @@ import {
   type AppConfig,
   type EventMeta,
 } from '@photobooth/shared';
-import { hashAdminCode, mergeConfig } from './config.js';
+import { writeJsonAtomic } from '../lib/json-file.js';
+import { hashAdminCode } from './auth.js';
+import { mergeConfig } from './config.js';
 
 /** Booth-global state shared across events (data/state.json). */
 interface BoothState {
@@ -37,15 +38,22 @@ const EVENTS_DIR = 'events';
 const CODE_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const CODE_LENGTH = 6;
 
-function writeJsonAtomic(file: string, value: unknown): void {
-  mkdirSync(resolve(file, '..'), { recursive: true });
-  const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-  writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
-  renameSync(tmp, file);
-}
-
 function newEventId(): string {
   return `evt_${Date.now().toString(36)}_${randomBytes(4).toString('hex')}`;
+}
+
+/** Input/output contract for the event registry module. */
+export interface EventRegistry {
+  activeId(): string;
+  eventDir(id: string): string;
+  count(): number;
+  adminCodeHash(): string;
+  setAdminCode(code: string): void;
+  list(): EventMeta[];
+  create(name: string): EventMeta;
+  activate(id: string): boolean;
+  remove(id: string): boolean;
+  idForCode(code: string): string | null;
 }
 
 /**
@@ -60,7 +68,7 @@ function newEventId(): string {
  * legacy files are migrated into a first event automatically (copy → verify →
  * remove, so a failure never loses data).
  */
-export class EventStore {
+export class EventStore implements EventRegistry {
   private readonly dataDir: string;
   private readonly eventsDir: string;
   private readonly stateFile: string;
@@ -372,7 +380,7 @@ export class EventStore {
     if (!dirs.includes(id)) return false;
     rmSync(this.eventDir(id), { recursive: true, force: true });
     if (this.state.activeEventId === id) {
-      this.state.activeEventId = this.listEventDirs()[0];
+      this.state.activeEventId = this.listEventDirs()[0]!;
       this.persistState();
     }
     return true;

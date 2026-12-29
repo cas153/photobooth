@@ -16,13 +16,19 @@ function humanize(id: string): string {
     .trim();
 }
 
+/** Input/output contract for the on-disk content catalog module. */
+export interface ContentCatalogReader {
+  backgrounds(): BackgroundItem[];
+  stickerPacks(): StickerPack[];
+}
+
 /**
  * Scans the content directories on every request (they're small and may be
  * hot-edited at the event):
  *   backgrounds/<file>.{png,jpg,...}          → flat list
  *   stickers/<pack>/<file>.{png,svg,...}      → packs by subfolder
  */
-export class ContentCatalog {
+export class ContentCatalog implements ContentCatalogReader {
   constructor(
     private readonly backgroundsDir: string,
     private readonly stickersDir: string,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chromaKey, chromaDistance, hexToRgb } from '../src/lib/chroma';
+import { chromaKey, chromaDistance, chromaCoverage, hexToRgb } from '../src/lib/chroma';
 
 const GREEN: [number, number, number] = [0, 177, 64]; // #00b140
 
@@ -37,6 +37,36 @@ describe('chromaDistance', () => {
       expect(d).toBeGreaterThanOrEqual(0);
       expect(d).toBeLessThanOrEqual(1.0001);
     }
+  });
+});
+
+describe('chromaCoverage', () => {
+  it('is 1 when every pixel is the key color', () => {
+    const data = new Uint8ClampedArray([0, 177, 64, 255, 0, 177, 64, 255]);
+    expect(chromaCoverage(data, GREEN)).toBe(1);
+  });
+
+  it('is 0 for colors far from the key', () => {
+    const data = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]);
+    expect(chromaCoverage(data, GREEN)).toBe(0);
+  });
+
+  it('returns 0 for an empty buffer', () => {
+    expect(chromaCoverage(new Uint8ClampedArray(0), GREEN)).toBe(0);
+  });
+
+  it('respects the maxDistance threshold', () => {
+    // Near-key gray is within 0.15 of a gray key, but skin is only within a
+    // wider threshold (distance ~0.215), and saturated red is farther still.
+    const gray: [number, number, number] = [171, 183, 183];
+    const data = new Uint8ClampedArray([
+      171, 183, 183, 255, // exact key
+      175, 187, 187, 255, // slightly noisy key
+      232, 185, 138, 255, // skin (~0.215)
+      255, 0, 0, 255,     // red prop (~0.921)
+    ]);
+    expect(chromaCoverage(data, gray, 0.15)).toBeCloseTo(2 / 4, 6);
+    expect(chromaCoverage(data, gray, 0.5)).toBeCloseTo(3 / 4, 6);
   });
 });
 

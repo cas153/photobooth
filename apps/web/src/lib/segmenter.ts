@@ -5,19 +5,23 @@
  * the instance. Every failure path resolves to `null` so callers can fall
  * back to chroma key or "no replacement" without crashing the booth.
  *
+ * Model: the landscape selfie segmenter (256×144) is used because the booth
+ * camera is 16:9 and it is roughly 2× faster than the square model. It is
+ * still a person-only model; see `process.ts` for chroma-assisted prop
+ * preservation.
+ *
  * Delegate policy: GPU by default, CPU for Firefox (upstream GPU mask
- * readback bug #5879) or `?ai=cpu`. If the GPU delegate is created but its
- * masks turn out not to be CPU-readable (texture-only — the same failure
- * class as the Firefox bug, seen in headless/odd-GPU browsers), we switch
- * to the CPU delegate and retry once, so a rendering-backend quirk can
- * never dead-end the AI tier.
+ * readback bug #5879) or `?ai=cpu`. MediaPipe's GPU masks live in a texture;
+ * we read them back with `getAsFloat32Array()` (the `hasFloat32Array()` /
+ * `hasUint8Array()` probes return false for texture-only masks even though
+ * readback works). Only if readback throws do we switch to CPU and retry.
  */
 
 import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 
 const WASM_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite';
 
 let segmenterPromise: Promise<ImageSegmenter | null> | null = null;
 let activeDelegate: 'GPU' | 'CPU' | null = null;
@@ -31,7 +35,7 @@ type Delegate = 'GPU' | 'CPU';
  * mask comes back empty or errors). The maintainer-recommended workaround is
  * the CPU delegate, which skips the WebGL readback entirely. Firefox desktop
  * and iOS (FxiOS) go straight to CPU; every other browser keeps the GPU
- * (with a runtime CPU retry if its masks turn out texture-only).
+ * (with a runtime CPU retry if its masks turn out unreadable).
  */
 function isFirefox(): boolean {
   return /firefox|fxios/i.test(navigator.userAgent);
@@ -42,8 +46,8 @@ async function createSegmenter(delegate: Delegate): Promise<ImageSegmenter> {
   const vision = await FilesetResolver.forVisionTasks(WASM_BASE);
   return ImageSegmenter.createFromOptions(vision, {
     baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: 'IMAGE',
-    outputCategoryMask: true,
+    runningMode: 'VIDEO',
+    outputCategoryMask: false,
     outputConfidenceMasks: true,
   });
 }
@@ -85,16 +89,14 @@ export function getSegmenter(): Promise<ImageSegmenter | null> {
 type MaskLike = {
   width: number;
   height: number;
-  hasFloat32Array(): boolean;
-  hasUint8Array(): boolean;
   getAsFloat32Array(): Float32Array;
   getAsUint8Array(): Uint8Array;
 };
 
 /**
  * Convert a MediaPipe mask into an RGBA buffer whose alpha channel carries
- * the person confidence (0–255). Returns null when the mask is texture-only
- * (not CPU-readable in this browser) — callers treat that as a failure.
+ * the person confidence (0–255). Returns null if the mask cannot be read
+ * back at all — callers treat that as a failure.
  */
 function maskToBuffer(
   mask: MaskLike,
@@ -102,7 +104,8 @@ function maskToBuffer(
   const w = mask.width;
   const h = mask.height;
   const out = new Uint8ClampedArray(w * h * 4);
-  if (mask.hasFloat32Array()) {
+
+  try {
     const f = mask.getAsFloat32Array(); // single channel, ~0..1
     for (let i = 0; i < w * h; i++) {
       const conf = Math.max(0, Math.min(1, f[i] ?? 0));
@@ -113,8 +116,11 @@ function maskToBuffer(
       out[o + 3] = Math.round(conf * 255);
     }
     return { data: out, width: w, height: h };
+  } catch {
+    // Some backends only expose a uint8 copy; use it as a fallback.
   }
-  if (mask.hasUint8Array()) {
+
+  try {
     const u = mask.getAsUint8Array(); // single channel, 0..255
     for (let i = 0; i < w * h; i++) {
       const o = i * 4;
@@ -124,20 +130,34 @@ function maskToBuffer(
       out[o + 3] = u[i] ?? 0;
     }
     return { data: out, width: w, height: h };
+  } catch {
+    return null;
   }
-  return null; // texture-only
 }
 
-/** Run segmentation on a canvas with the given segmenter; null on any failure. */
+let lastTimestamp = 0;
+function nextTimestamp(): number {
+  const now = performance.now();
+  lastTimestamp = Math.max(now, lastTimestamp + 1);
+  return lastTimestamp;
+}
+
+/**
+ * Run segmentation on a canvas with the given segmenter; null on any failure.
+ * Uses the VIDEO callback API so MediaPipe can hand us the mask without an
+ * extra result copy (the callback result is only valid inside the callback).
+ */
 function segmentWith(
   segmenter: ImageSegmenter,
   canvas: HTMLCanvasElement,
 ): { data: Uint8ClampedArray; width: number; height: number } | null {
-  const result = segmenter.segment(canvas);
-  // confidenceMasks[0] holds per-pixel person confidence as a single channel.
-  const mask = result.confidenceMasks?.[0] ?? result.categoryMask;
-  if (!mask) return null;
-  return maskToBuffer(mask as MaskLike);
+  let buf: { data: Uint8ClampedArray; width: number; height: number } | null = null;
+  segmenter.segmentForVideo(canvas, nextTimestamp(), (result) => {
+    // confidenceMasks[0] holds per-pixel person confidence as a single channel.
+    const mask = result.confidenceMasks?.[0];
+    if (mask) buf = maskToBuffer(mask as MaskLike);
+  });
+  return buf;
 }
 
 /**
@@ -154,13 +174,11 @@ export async function segmentPerson(
     let buf = segmentWith(segmenter, canvas);
     if (buf) return buf;
 
-    // Texture-only mask (or empty result): the GPU backend created fine but
-    // can't hand us CPU-readable pixels — the same failure class as the
-    // Firefox readPixels bug, just outside Firefox. Switch to the CPU
-    // delegate and retry once; the CPU segmenter is cached for later calls.
+    // Readback failed: switch to the CPU delegate and retry once; the CPU
+    // segmenter is cached for later calls.
     if (activeDelegate === 'GPU') {
       console.warn(
-        '[segmenter] GPU mask not CPU-readable (texture-only); switching to CPU delegate and retrying',
+        '[segmenter] GPU mask readback failed; switching to CPU delegate and retrying',
       );
       activeDelegate = 'CPU';
       segmenterPromise = createSegmenter('CPU').catch((err) => {
@@ -174,7 +192,7 @@ export async function segmentPerson(
     if (!buf) {
       // Log it — a silent null here is indistinguishable from "no person".
       console.warn(
-        '[segmenter] segmentation mask not CPU-readable in this browser — AI cutout unavailable here',
+        '[segmenter] segmentation mask unreadable in this browser — AI cutout unavailable here',
       );
       return null;
     }

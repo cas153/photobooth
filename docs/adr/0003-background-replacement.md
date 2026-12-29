@@ -43,6 +43,9 @@ follow-up (copy `node_modules/@mediapipe/tasks-vision/wasm` into `public/`).
 
 - Background choice UI: `none` (original), chroma-key backgrounds (require a
   keyed backdrop or tolerate imperfection), AI backgrounds (any image).
-- All processing happens on the captured still, not the live stream — keeps the
-  countdown path fast and avoids per-frame ML on tablet GPUs.
+- Live preview runs the pipeline per frame with a decoupled mask loop; the
+  selfie segmenter uses the landscape model (256×144) and reads GPU masks back
+  directly, avoiding the CPU fallback. When a chroma backdrop is detected
+  (a substantial share of pixels near the configured key colour), the chroma
+  mask is unioned with the AI mask so props held by the guest are preserved.
 - `BackgroundMode` is part of the shared config contract and admin-toggleable.

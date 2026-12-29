@@ -6,7 +6,7 @@ This app functions as a self-serve photobooth to be used during home parties as 
 
 The device will run on a touch-screen tablet, either iPad or Android. User-time interaction will be with a keyboardless touch device (keyboard features will be optionally shown with on-screen keyboard). Implement in a way that is largely cross-platform and can operate on device.
 
-The guests will look at either the front-facing camera on the device or through an external usb connected webcam and once they push "Take A Photo" they will have a 3 second countdown (with 2 beep sounds then the photo 'snapshot' sound).
+The guests will look at either the front-facing camera on the device or through an external usb connected webcam and once they push "Take A Photo" they will have a 3 second countdown (with 3 beep sounds, one for each number, then the photo 'snapshot' sound).
 
 After taking a photo, they will be able to add stickers and filters to the image or press "skip" to save or email (with an email picker).
 
