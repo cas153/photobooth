@@ -70,7 +70,7 @@ describe('Phone QR dialog', () => {
 
 describe('Attract screen phone QR button', () => {
   it('shows the button and opens the dialog on click without starting the booth', async () => {
-    vi.spyOn(api, 'getEventInfo').mockResolvedValue({ id: 'evt1', name: 'Test Event', code: 'abc123' });
+    vi.spyOn(api, 'getEventInfo').mockResolvedValue({ id: 'evt1', name: 'Test Event', code: 'abc123', serverHostname: '' });
     const onStart = vi.fn();
     const config = toPublicConfig(defaultConfig());
 
@@ -98,5 +98,34 @@ describe('Attract screen phone QR button', () => {
       close.click();
     });
     expect(container.querySelector('.phone-qr-overlay')).toBeNull();
+  });
+
+  it('uses the configured server hostname for the QR link', async () => {
+    vi.spyOn(api, 'getEventInfo').mockResolvedValue({
+      id: 'evt1',
+      name: 'Test Event',
+      code: 'abc123',
+      serverHostname: 'https://booth.example.com',
+    });
+    const config = toPublicConfig(defaultConfig());
+
+    await act(async () => {
+      root.render(createElement(AttractScreen, { config, onStart: () => {}, onAdmin: () => {} }));
+      await Promise.resolve();
+    });
+
+    const button = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Open On Your Phone'),
+    );
+    expect(button).toBeTruthy();
+
+    await act(async () => {
+      button!.click();
+      await Promise.resolve();
+    });
+
+    const img = container.querySelector('img.phone-qr-img') as HTMLImageElement | null;
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute('alt')).toContain('https://booth.example.com/e/abc123');
   });
 });

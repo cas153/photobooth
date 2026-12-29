@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EventInfo, PublicConfig } from '@photobooth/shared';
 import { api } from '../lib/api';
+import { buildEventUrl } from '../lib/event-url';
 import { PhoneQrDialog } from './PhoneQrDialog';
 
 interface Props {
@@ -46,7 +47,7 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
   };
 
   const eventUrl = eventInfo
-    ? new URL(`/e/${eventInfo.code}`, window.location.origin).toString()
+    ? buildEventUrl(eventInfo.code, eventInfo.serverHostname)
     : window.location.href;
 
   return (

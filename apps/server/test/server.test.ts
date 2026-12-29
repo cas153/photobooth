@@ -184,6 +184,39 @@ describe('EventStore', () => {
     expect(secondConfig.get().immich.baseUrl).toBe('http://immich.test');
     expect(firstConfig.get().immich.albumId).toBe('album-first');
   });
+
+  it('stores a booth-global server hostname', () => {
+    const events = new EventStore(dir, '0000');
+    expect(events.serverHostname()).toBe('');
+    events.setServerHostname('booth.example.com');
+    expect(events.serverHostname()).toBe('booth.example.com');
+    const reloaded = new EventStore(dir);
+    expect(reloaded.serverHostname()).toBe('booth.example.com');
+  });
+
+  it('stores booth-global camera settings and migrates from the default event', () => {
+    const events = new EventStore(dir, '0000');
+    const first = events.list()[0];
+    const firstConfig = new ConfigStore(events.eventDir(first.id));
+    firstConfig.update({ camera: { deviceId: 'cam-1', mirror: false, colorFilter: 'sepia' } });
+
+    // Simulate an older state.json that has no camera field.
+    const stateFile = join(dir, 'state.json');
+    const state = JSON.parse(readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
+    delete state.camera;
+    writeFileSync(stateFile, JSON.stringify(state));
+
+    const reloaded = new EventStore(dir, '0000');
+    expect(reloaded.camera().deviceId).toBe('cam-1');
+    expect(reloaded.camera().mirror).toBe(false);
+    expect(reloaded.camera().colorFilter).toBe('sepia');
+
+    reloaded.setCamera({ mirror: true });
+    expect(reloaded.camera().mirror).toBe(true);
+    expect(reloaded.camera().deviceId).toBe('cam-1');
+    const reloaded2 = new EventStore(dir);
+    expect(reloaded2.camera().mirror).toBe(true);
+  });
 });
 
 describe('EmailQueue', () => {
@@ -943,5 +976,58 @@ describe('HTTP API (app.inject)', () => {
       vi.unstubAllGlobals();
       rmSync(immichDir, { recursive: true, force: true });
     }
+  });
+
+  it('admin server hostname round-trips and /api/event includes it', async () => {
+    const H = { 'x-admin-code': '0000', 'Content-Type': 'application/json' };
+    const initial = await app.inject({ method: 'GET', url: '/api/admin/server', headers: H });
+    expect(initial.statusCode).toBe(200);
+    expect(initial.json().hostname).toBe('');
+
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/server',
+      headers: H,
+      payload: { hostname: 'booth.example.com' },
+    });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().hostname).toBe('booth.example.com');
+
+    const eventInfo = await app.inject({ method: 'GET', url: '/api/event' });
+    expect(eventInfo.statusCode).toBe(200);
+    expect(eventInfo.json().serverHostname).toBe('booth.example.com');
+  });
+
+  it('camera config updates are booth-global and not per-event', async () => {
+    const H = { 'x-admin-code': '0000', 'Content-Type': 'application/json' };
+    const update = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/config',
+      headers: H,
+      payload: { camera: { deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' } },
+    });
+    expect(update.statusCode).toBe(200);
+    expect(update.json().camera).toEqual({ deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' });
+
+    // Create a second event and switch to it; the global camera follows.
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events',
+      headers: H,
+      payload: { name: 'Second' },
+    });
+    expect(created.statusCode).toBe(201);
+    const secondId = created.json().event.id as string;
+    const activated = await app.inject({
+      method: 'POST',
+      url: `/api/admin/events/${secondId}/activate`,
+      headers: H,
+    });
+    expect(activated.statusCode).toBe(200);
+    expect(activated.json().config.camera).toEqual({ deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' });
+
+    // The event config file itself should not carry the global camera override.
+    const secondConfig = new ConfigStore(services.events.eventDir(secondId));
+    expect(secondConfig.get().camera.deviceId).not.toBe('cam-global');
   });
 });

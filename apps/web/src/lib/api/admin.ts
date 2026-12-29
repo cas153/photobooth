@@ -10,6 +10,7 @@ import type {
   ImmichExportResult,
   ImmichStatusResult,
   PublicConfig,
+  ServerInfo,
   StoredPhoto,
 } from '@photobooth/shared';
 import { getJson, parseJson } from './client';
@@ -24,6 +25,8 @@ export interface AdminApi {
   adminFlushEmails(code: string): Promise<EmailFlushResult>;
   adminImmichStatus(code: string): Promise<ImmichStatusResult>;
   adminExportImmich(code: string): Promise<ImmichExportResult>;
+  adminServerHostname(code: string): Promise<ServerInfo>;
+  adminSetServerHostname(code: string, hostname: string): Promise<ServerInfo>;
   adminListEvents(code: string): Promise<EventMeta[]>;
   adminCreateEvent(code: string, name: string): Promise<EventCreateResult>;
   adminActivateEvent(code: string, id: string): Promise<EventActivateResult>;
@@ -92,6 +95,18 @@ export const adminApi: AdminApi = {
       headers: adminHeaders(code),
     });
     return parseJson<ImmichExportResult>(res);
+  },
+
+  adminServerHostname: (code) =>
+    getJson<ServerInfo>('/api/admin/server', { headers: adminHeaders(code) }),
+
+  async adminSetServerHostname(code, hostname) {
+    const res = await fetch('/api/admin/server', {
+      method: 'PUT',
+      headers: jsonHeaders(code),
+      body: JSON.stringify({ hostname }),
+    });
+    return parseJson<ServerInfo>(res);
   },
 
   adminListEvents: (code) =>

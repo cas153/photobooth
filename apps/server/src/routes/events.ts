@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import {
-  toPublicConfig,
   type EventActivateResult,
   type EventCreateResult,
   type EventDeleteResult,
@@ -34,7 +33,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps):
     setEventCookie(reply, event.id);
     const response: EventCreateResult = {
       event,
-      config: toPublicConfig(runtime.forEvent(event.id).config.get()),
+      config: runtime.publicConfig(event.id),
     };
     return reply.code(201).send(response);
   });
@@ -46,7 +45,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps):
     setEventCookie(reply, req.params.id);
     const response: EventActivateResult = {
       ok: true,
-      config: toPublicConfig(runtime.forEvent(req.params.id).config.get()),
+      config: runtime.publicConfig(req.params.id),
     };
     return response;
   });
@@ -66,7 +65,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps):
     const response: EventDeleteResult = {
       ok: true,
       activeId: wasActive ? fallbackId : currentActive,
-      ...(wasActive ? { config: toPublicConfig(runtime.forEvent(fallbackId).config.get()) } : {}),
+      ...(wasActive ? { config: runtime.publicConfig(fallbackId) } : {}),
     };
     return response;
   });

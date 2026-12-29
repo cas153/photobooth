@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  toPublicConfig,
   type AdminCodeRequest,
+  type CameraConfig,
   type EmailFlushResult,
   type ImmichExportResult,
   type ImmichStatusResult,
+  type ServerHostnameRequest,
+  type ServerInfo,
 } from '@photobooth/shared';
 import { eventIdFromRequest } from '../lib/request-event.js';
 import { exportToImmich } from '../modules/immich.js';
@@ -24,13 +26,27 @@ export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps):
 
   app.post('/api/admin/verify', async (_req, reply) => ({ ok: true }));
 
-  app.put<{ Body: Record<string, unknown> }>('/api/admin/config', async (req, reply) => {
+  app.get('/api/admin/server', async (): Promise<ServerInfo> => ({ hostname: runtime.events.serverHostname() }));
+
+  app.put<{ Body: ServerHostnameRequest }>('/api/admin/server', async (req): Promise<ServerInfo> => {
+    const hostname = (req.body?.hostname ?? '').trim().slice(0, 200);
+    runtime.events.setServerHostname(hostname);
+    return { hostname };
+  });
+
+  app.put<{ Body: Record<string, unknown> }>('/api/admin/config', async (req) => {
     const body = req.body ?? {};
     // Never let the client rewrite the hash directly; use the dedicated route.
     delete body.adminCodeHash;
-    const svc = runtime.forEvent(eventIdFromRequest(req));
-    const next = svc.config.update(body as never);
-    return toPublicConfig(next);
+    // Camera settings are booth-global (state.json), not per-event.
+    const cameraPatch = body.camera;
+    delete body.camera;
+    if (cameraPatch && typeof cameraPatch === 'object') {
+      runtime.events.setCamera(cameraPatch as Partial<CameraConfig>);
+    }
+    const eventId = eventIdFromRequest(req);
+    runtime.forEvent(eventId).config.update(body as never);
+    return runtime.publicConfig(eventId);
   });
 
   app.post<{ Body: AdminCodeRequest }>('/api/admin/code', async (req, reply) => {

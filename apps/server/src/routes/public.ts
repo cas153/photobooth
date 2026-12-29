@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import {
   isValidEmail,
-  toPublicConfig,
   type EmailPhotoResult,
   type EventInfo,
   type ImmichPhotoResult,
@@ -29,13 +28,18 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
 
   app.get('/api/health', async () => ({ ok: true, ts: new Date().toISOString() }));
 
-  app.get('/api/config', async (req) => toPublicConfig(runtime.forEvent(eventIdFromRequest(req)).config.get()));
+  app.get('/api/config', async (req) => runtime.publicConfig(eventIdFromRequest(req)));
 
   app.get('/api/event', async (req, reply) => {
     const svc = runtime.forEvent(eventIdFromRequest(req));
     const event = runtime.events.get(svc.eventId);
     if (!event) return reply.code(404).send({ error: 'event not found' });
-    const info: EventInfo = { id: event.id, name: event.name, code: event.code };
+    const info: EventInfo = {
+      id: event.id,
+      name: event.name,
+      code: event.code,
+      serverHostname: runtime.events.serverHostname(),
+    };
     return info;
   });
 

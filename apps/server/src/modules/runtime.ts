@@ -1,4 +1,4 @@
-import type { ImmichConfig } from '@photobooth/shared';
+import { toPublicConfig, type ImmichConfig, type PublicConfig } from '@photobooth/shared';
 import { ConfigStore } from './config.js';
 import { EmailQueue } from './email-queue.js';
 import { EventStore } from './events.js';
@@ -71,6 +71,12 @@ export class EventRuntime {
 
   get current(): ActiveEventServices {
     return this.forEvent(null);
+  }
+
+  /** Event config with the booth-global camera settings merged in. */
+  publicConfig(eventId?: string | null): PublicConfig {
+    const svc = this.forEvent(eventId);
+    return toPublicConfig({ ...svc.config.get(), camera: this.events.camera() });
   }
 
   /** Resolved Immich config (stored config merged with env overrides). */

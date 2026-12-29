@@ -14,6 +14,7 @@ import {
   DEFAULT_ADMIN_CODE,
   defaultConfig,
   type AppConfig,
+  type CameraConfig,
   type EventMeta,
 } from '@photobooth/shared';
 import { writeJsonAtomic } from '../lib/json-file.js';
@@ -25,6 +26,10 @@ interface BoothState {
   /** Default event for users without a `pb_event` cookie (server-wide fallback). */
   activeEventId: string;
   adminCodeHash: string;
+  /** Public hostname used for event links/QR codes (empty = page origin). */
+  serverHostname: string;
+  /** Booth-global camera settings (same for every event). */
+  camera: CameraConfig;
 }
 
 /** Per-event metadata stored in <event>/meta.json. */
@@ -53,6 +58,10 @@ export interface EventRegistry {
   get(id: string): EventMeta | null;
   adminCodeHash(): string;
   setAdminCode(code: string): void;
+  serverHostname(): string;
+  setServerHostname(hostname: string): void;
+  camera(): CameraConfig;
+  setCamera(patch: Partial<CameraConfig>): CameraConfig;
   list(activeId?: string): EventMeta[];
   create(name: string, baseEventId?: string): EventMeta;
   remove(id: string): boolean;
@@ -104,7 +113,7 @@ export class EventStore implements EventRegistry {
    * directory is valid (a booth that hasn't captured yet) — success is whether
    * the copy threw, not whether it produced files.
    */
-  private migrateLegacyIfNeeded(): { id: string; adminCodeHash?: string } | null {
+  private migrateLegacyIfNeeded(): { id: string; adminCodeHash?: string; camera?: CameraConfig } | null {
     if (this.listEventDirs().length > 0) return null; // events already exist
     const legacyConfig = resolve(this.dataDir, 'config.json');
     const legacyPhotos = resolve(this.dataDir, 'photos');
@@ -116,11 +125,13 @@ export class EventStore implements EventRegistry {
     mkdirSync(join(dir, 'photos'), { recursive: true });
 
     let adminCodeHash: string | undefined;
+    let camera: CameraConfig | undefined;
     let ok = true;
     if (existsSync(legacyConfig)) {
       try {
         const cfg = JSON.parse(readFileSync(legacyConfig, 'utf8')) as Partial<AppConfig>;
         adminCodeHash = cfg.adminCodeHash;
+        camera = cfg.camera;
         delete cfg.adminCodeHash; // admin code is booth-global now (state.json)
         writeJsonAtomic(join(dir, 'config.json'), cfg);
       } catch (err) {
@@ -160,35 +171,59 @@ export class EventStore implements EventRegistry {
       console.error('[events] migration copied data but failed to remove legacy files:', err);
     }
     console.log(`[events] migrated legacy data into event ${id}`);
-    return { id, adminCodeHash };
+    return { id, adminCodeHash, camera };
   }
 
   // ---- State ---------------------------------------------------------------
 
+  private readEventCamera(id: string): CameraConfig | null {
+    try {
+      const cfgFile = join(this.eventDir(id), 'config.json');
+      if (!existsSync(cfgFile)) return null;
+      const cfg = JSON.parse(readFileSync(cfgFile, 'utf8')) as Partial<AppConfig>;
+      return cfg.camera ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   private loadOrCreateState(
-    migrated: { id: string; adminCodeHash?: string } | null,
+    migrated: { id: string; adminCodeHash?: string; camera?: CameraConfig } | null,
     adminCodeSeed?: string,
   ): BoothState {
     const dirs = this.listEventDirs();
     const seedHash = hashAdminCode(adminCodeSeed ?? DEFAULT_ADMIN_CODE);
+    let state: BoothState | null = null;
     if (existsSync(this.stateFile)) {
       try {
         const s = JSON.parse(readFileSync(this.stateFile, 'utf8')) as Partial<BoothState>;
         const activeId = dirs.includes(s.activeEventId ?? '') ? (s.activeEventId as string) : dirs[0];
         if (activeId) {
-          return { activeEventId: activeId, adminCodeHash: s.adminCodeHash ?? seedHash };
+          state = {
+            activeEventId: activeId,
+            adminCodeHash: s.adminCodeHash ?? seedHash,
+            serverHostname: s.serverHostname ?? '',
+            camera: s.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera,
+          };
         }
       } catch (err) {
         console.error('[events] corrupt state.json, recreating:', err);
       }
     }
     // No valid state: use the migrated event, the first existing one, or make one.
-    let activeId = migrated?.id ?? dirs[0];
-    const adminCodeHash = migrated?.adminCodeHash ?? seedHash;
-    if (!activeId || !dirs.includes(activeId)) {
-      activeId = this.createEventDir(defaultConfig());
+    if (!state) {
+      let activeId = migrated?.id ?? dirs[0];
+      const adminCodeHash = migrated?.adminCodeHash ?? seedHash;
+      if (!activeId || !dirs.includes(activeId)) {
+        activeId = this.createEventDir(defaultConfig());
+      }
+      state = {
+        activeEventId: activeId,
+        adminCodeHash,
+        serverHostname: '',
+        camera: migrated?.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera,
+      };
     }
-    const state: BoothState = { activeEventId: activeId, adminCodeHash };
     writeJsonAtomic(this.stateFile, state);
     return state;
   }
@@ -312,6 +347,29 @@ export class EventStore implements EventRegistry {
   setAdminCode(code: string): void {
     this.state.adminCodeHash = hashAdminCode(code);
     this.persistState();
+  }
+
+  serverHostname(): string {
+    return this.state.serverHostname;
+  }
+
+  setServerHostname(hostname: string): void {
+    this.state.serverHostname = hostname.trim().slice(0, 200);
+    this.persistState();
+  }
+
+  camera(): CameraConfig {
+    return this.state.camera;
+  }
+
+  setCamera(patch: Partial<CameraConfig>): CameraConfig {
+    const next = { ...this.state.camera };
+    if (patch.deviceId !== undefined) next.deviceId = patch.deviceId;
+    if (patch.mirror !== undefined) next.mirror = patch.mirror;
+    if (patch.colorFilter !== undefined) next.colorFilter = patch.colorFilter;
+    this.state.camera = next;
+    this.persistState();
+    return this.state.camera;
   }
 
   private eventMeta(id: string, activeId: string = this.state.activeEventId): EventMeta {

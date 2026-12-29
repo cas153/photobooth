@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { BackgroundItem, EventMeta, PublicConfig, StoredPhoto } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
+import { buildEventUrl } from '../lib/event-url';
 import { FILTERS } from '../lib/pipeline';
 import { LookEditor } from './LookEditor';
 
@@ -13,21 +14,13 @@ interface Props {
 
 type SaveState = { kind: 'ok' | 'err'; text: string } | null;
 
-type TabId = 'camera' | 'behavior' | 'event' | 'integrations' | 'library';
-
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'camera', label: 'Camera config' },
-  { id: 'behavior', label: 'User behavior' },
-  { id: 'event', label: 'Event & appearance' },
-  { id: 'integrations', label: 'Integrations' },
-  { id: 'library', label: 'Library & admin' },
-];
-
 /**
  * Admin page (route: #/admin). Gated by the admin code (default 0000).
- * Tabbed settings: Camera config (source, mirror, filter, Look editor),
- * User behavior (guest options), Event & appearance, Integrations (Immich +
- * email), and Library & admin (photos + code).
+ *
+ * Event configuration and booth-global settings are separated:
+ * - Event: selector + Manage panel, then Event Layout, Photo Library,
+ *   Integrations and Guest Features.
+ * - Global: Server (hostname), Admin (code) and Camera.
  */
 export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [code, setCode] = useState<string>('');
@@ -35,7 +28,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [draft, setDraft] = useState<PublicConfig>(config);
   const [save, setSave] = useState<SaveState>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>('camera');
+  const [showEventManager, setShowEventManager] = useState(false);
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
   const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
@@ -47,6 +40,9 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [newEventName, setNewEventName] = useState('');
   const [eventBusy, setEventBusy] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  // Booth-global server hostname (used for event links / phone QR).
+  const [serverHostname, setServerHostname] = useState('');
+  const [savedServerHostname, setSavedServerHostname] = useState('');
 
   const requireCode = useCallback(async (c: string): Promise<boolean> => {
     try {
@@ -73,13 +69,14 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const refreshData = useCallback(async () => {
     if (!code) return;
-    const [cams, bgs, ph, q, imm, ev] = await Promise.allSettled([
+    const [cams, bgs, ph, q, imm, ev, srv] = await Promise.allSettled([
       listCameras(),
       api.getBackgrounds(),
       api.adminListPhotos(code),
       api.adminEmailQueue(code),
       api.adminImmichStatus(code),
       api.adminListEvents(code),
+      api.adminServerHostname(code),
     ]);
     if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
     if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
@@ -87,6 +84,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
     if (q.status === 'fulfilled') setQueue(q.value);
     if (imm.status === 'fulfilled') setImmichStatus(imm.value);
     if (ev.status === 'fulfilled') setEvents(ev.value);
+    if (srv.status === 'fulfilled') {
+      setServerHostname(srv.value.hostname);
+      setSavedServerHostname(srv.value.hostname);
+    }
   }, [code]);
 
   useEffect(() => {
@@ -183,11 +184,26 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
 
   const copyEventLink = async (code: string) => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/e/${code}`);
+      await navigator.clipboard.writeText(buildEventUrl(code, serverHostname));
       setCopiedCode(code);
       window.setTimeout(() => setCopiedCode(null), 1500);
     } catch {
       /* clipboard unavailable (non-secure context) — nothing to do */
+    }
+  };
+
+  const saveServerHostname = async () => {
+    if (serverHostname === savedServerHostname) return;
+    setBusy('server');
+    try {
+      const res = await api.adminSetServerHostname(code, serverHostname);
+      setServerHostname(res.hostname);
+      setSavedServerHostname(res.hostname);
+      flashSave('ok', 'Server hostname saved ✓');
+    } catch (err) {
+      flashSave('err', err instanceof Error ? err.message : 'Save failed');
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -227,6 +243,9 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const setBehavior = (patch: Record<string, unknown>) =>
     void saveConfig({ behavior: { ...behavior, ...patch } });
 
+  const activeEvent = events.find((e) => e.active) ?? events[0];
+  const activeEventId = activeEvent?.id ?? '';
+
   return (
     <div className="screen admin-screen">
       <div className="admin-header">
@@ -242,93 +261,103 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
-      <nav className="admin-tabs" role="tablist" aria-label="Settings sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={activeTab === t.id}
-            className={`admin-tab${activeTab === t.id ? ' active' : ''}`}
-            onClick={() => setActiveTab(t.id)}
+      {/* ---- Event selector: one-line dropdown + Manage button ---- */}
+      <div className="admin-event-bar">
+        <div className="admin-field admin-event-select">
+          <label htmlFor="a-event">Event</label>
+          <select
+            id="a-event"
+            value={activeEventId}
+            disabled={eventBusy || events.length === 0}
+            onChange={(e) => void switchEvent(e.target.value)}
           >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {activeTab === 'event' && (
-        <>
-      {/* ---- Events (switch / create / delete) ---- */}
-      <div className="admin-card">
-        <h2>Events</h2>
-        <p className="small">
-          Each event keeps its own appearance, behaviour and photo library. The
-          active event is the one selected in this browser right now.
-        </p>
-        <ul className="event-list">
-          {events.map((ev) => (
-            <li key={ev.id} className={`event-row${ev.active ? ' active' : ''}`}>
-              <div className="event-info">
-                <span className="event-name">{ev.name}</span>
-                <span className="small">
-                  {ev.photoCount} photo{ev.photoCount === 1 ? '' : 's'}
-                  {' · '}
-                  <button
-                    className="event-code"
-                    onClick={() => void copyEventLink(ev.code)}
-                    title="Copy this event's link"
-                  >
-                    /e/{ev.code}
-                    {copiedCode === ev.code ? ' ✓' : ''}
-                  </button>
-                </span>
-              </div>
-              {ev.active ? (
-                <span className="event-badge">Active</span>
-              ) : (
-                <button className="btn btn-ghost" disabled={eventBusy} onClick={() => void switchEvent(ev.id)}>
-                  Switch
-                </button>
-              )}
-              <button
-                className="btn btn-ghost event-delete"
-                disabled={eventBusy || events.length <= 1}
-                onClick={() => void deleteEvent(ev)}
-                title={events.length <= 1 ? 'Cannot delete the last event' : 'Delete this event and its photos'}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="admin-field">
-          <label htmlFor="a-newevent">New event</label>
-          <div className="event-create">
-            <input
-              id="a-newevent"
-              type="text"
-              placeholder="e.g. Sarah's Wedding"
-              value={newEventName}
-              onChange={(e) => setNewEventName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void createEvent();
-              }}
-            />
-            <button
-              className="btn btn-primary"
-              disabled={eventBusy || !newEventName.trim()}
-              onClick={() => void createEvent()}
-            >
-              Create
-            </button>
-          </div>
-          <p className="small">Copies the current settings under a new name and becomes active.</p>
+            {events.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.name}
+              </option>
+            ))}
+          </select>
         </div>
+        <button className="btn btn-ghost" onClick={() => setShowEventManager((v) => !v)}>
+          Manage
+        </button>
       </div>
 
-      {/* ---- Event & appearance ---- */}
+      {/* ---- Event selection / management panel ---- */}
+      {showEventManager && (
+        <div className="admin-card">
+          <h2>Manage events</h2>
+          <p className="small">
+            Each event keeps its own appearance, behaviour and photo library. The active event is the
+            one selected in this browser right now.
+          </p>
+          <ul className="event-list">
+            {events.map((ev) => (
+              <li key={ev.id} className={`event-row${ev.active ? ' active' : ''}`}>
+                <div className="event-info">
+                  <span className="event-name">{ev.name}</span>
+                  <span className="small">
+                    {ev.photoCount} photo{ev.photoCount === 1 ? '' : 's'}
+                    {' · '}
+                    <button
+                      className="event-code"
+                      onClick={() => void copyEventLink(ev.code)}
+                      title="Copy this event's link"
+                    >
+                      /e/{ev.code}
+                      {copiedCode === ev.code ? ' ✓' : ''}
+                    </button>
+                  </span>
+                </div>
+                {ev.active ? (
+                  <span className="event-badge">Active</span>
+                ) : (
+                  <button className="btn btn-ghost" disabled={eventBusy} onClick={() => void switchEvent(ev.id)}>
+                    Switch
+                  </button>
+                )}
+                <button
+                  className="btn btn-ghost event-delete"
+                  disabled={eventBusy || events.length <= 1}
+                  onClick={() => void deleteEvent(ev)}
+                  title={events.length <= 1 ? 'Cannot delete the last event' : 'Delete this event and its photos'}
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="admin-field">
+            <label htmlFor="a-newevent">New event</label>
+            <div className="event-create">
+              <input
+                id="a-newevent"
+                type="text"
+                placeholder="e.g. Sarah's Wedding"
+                value={newEventName}
+                onChange={(e) => setNewEventName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void createEvent();
+                }}
+              />
+              <button
+                className="btn btn-primary"
+                disabled={eventBusy || !newEventName.trim()}
+                onClick={() => void createEvent()}
+              >
+                Create
+              </button>
+            </div>
+            <p className="small">Copies the current settings under a new name and becomes active.</p>
+          </div>
+        </div>
+      )}
+
+      <h2 className="admin-section-title">Event settings</h2>
+
+      {/* ---- Event Layout ---- */}
       <div className="admin-card">
-        <h2>Event & appearance</h2>
+        <h2>Event Layout</h2>
         <div className="admin-field">
           <label htmlFor="a-title">Title text</label>
           <input
@@ -392,77 +421,335 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
-        </>
-      )}
-
-      {activeTab === 'behavior' && (
-        <>
-      {/* ---- Guest behaviors ---- */}
+      {/* ---- Photo Library ---- */}
       <div className="admin-card">
-        <h2>Guest options</h2>
-        <div className="admin-toggle-row">
-          <span>Filters</span>
-          <button
-            className={`toggle${behavior.filtersEnabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={behavior.filtersEnabled}
-            onClick={() => setBehavior({ filtersEnabled: !behavior.filtersEnabled })}
-          />
-        </div>
-        <div className="admin-toggle-row">
-          <span>Stickers</span>
-          <button
-            className={`toggle${behavior.stickersEnabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={behavior.stickersEnabled}
-            onClick={() => setBehavior({ stickersEnabled: !behavior.stickersEnabled })}
-          />
-        </div>
-        <div className="admin-toggle-row">
-          <span>Guests can change background</span>
-          <button
-            className={`toggle${behavior.backgroundChangeAllowed ? ' on' : ''}`}
-            role="switch"
-            aria-checked={behavior.backgroundChangeAllowed}
-            onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
-          />
-        </div>
-        <div className="admin-grid-2">
-          <div className="admin-field">
-            <label htmlFor="a-bgdefault">Default background</label>
-            <select
-              id="a-bgdefault"
-              value={behavior.defaultBackgroundId}
-              onChange={(e) => setBehavior({ defaultBackgroundId: e.target.value })}
-            >
-              <option value="none">None</option>
-              {backgrounds.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="admin-field">
-            <label htmlFor="a-countdown">Countdown (seconds)</label>
-            <input
-              id="a-countdown"
-              type="number"
-              min={1}
-              max={10}
-              value={behavior.countdownSeconds}
-              onChange={(e) => setBehavior({ countdownSeconds: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })}
-            />
-          </div>
+        <h2>Photo Library</h2>
+        <p className="small">{photos.length} photo{photos.length === 1 ? '' : 's'}</p>
+        {photos.length === 0 && <p className="small">No photos yet.</p>}
+        <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {photos.slice(0, 50).map((p) => (
+            <div key={p.id} className="admin-photo-row">
+              <img src={p.file} alt="" loading="lazy" />
+              <span className="meta">
+                {p.capturedAt.replace('T', ' ').slice(0, 19)} · {p.camera.label} · {(p.bytes / 1024).toFixed(0)} KB
+                {p.immichAssetId ? ' · ✓ Immich' : ''}
+              </span>
+              <button
+                className="btn btn-danger"
+                style={{ minHeight: 44, padding: '0.4rem 0.8rem' }}
+                onClick={async () => {
+                  try {
+                    await api.adminDeletePhoto(code, p.id);
+                    void refreshData();
+                  } catch (err) {
+                    setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          ))}
         </div>
       </div>
 
-        </>
-      )}
+      {/* ---- Integrations ---- */}
+      <div className="admin-card">
+        <h2>Integrations</h2>
 
-      {activeTab === 'camera' && (
-        <>
-      {/* ---- Camera ---- */}
+        <div className="admin-subsection">
+          <h3>
+            Immich export{' '}
+            {immichStatus && (
+              <span className={`status-pill ${immichStatus.ok ? 'ok' : immichStatus.configured ? 'warn' : 'err'}`}>
+                {immichStatus.ok ? 'connected' : immichStatus.configured ? 'unreachable' : 'not configured'}
+              </span>
+            )}
+          </h3>
+          <p className="small">
+            API key comes from the <code>IMMICH_API_KEY</code> env var (never stored in config).
+            Set <code>IMMICH_BASE_URL</code> there or below; album ID is configured per event below.
+          </p>
+          <div className="admin-toggle-row">
+            <span>Enable Immich export</span>
+            <button
+              className={`toggle${draft.immich.enabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={draft.immich.enabled}
+              onClick={() => {
+                const next = { ...draft.immich, enabled: !draft.immich.enabled };
+                setDraft({ ...draft, immich: next });
+                void saveConfig({ immich: next });
+              }}
+            />
+          </div>
+          <div className="admin-grid-2">
+            <div className="admin-field">
+              <label htmlFor="a-immich-url">Base URL</label>
+              <input
+                id="a-immich-url"
+                type="text"
+                placeholder="http://immich-host:2283"
+                value={draft.immich.baseUrl}
+                onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, baseUrl: e.target.value } })}
+                onBlur={() => void saveConfig({ immich: draft.immich })}
+              />
+            </div>
+            <div className="admin-field">
+              <label htmlFor="a-immich-album">Album ID (this event)</label>
+              <input
+                id="a-immich-album"
+                type="text"
+                value={draft.immich.albumId}
+                onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, albumId: e.target.value } })}
+                onBlur={() => void saveConfig({ immich: draft.immich })}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+            <button className="btn" disabled={busy === 'immich'} onClick={async () => {
+              setBusy('immich');
+              try {
+                const st = await api.adminImmichStatus(code);
+                setImmichStatus(st);
+              } finally {
+                setBusy(null);
+              }
+            }}>
+              Test connection
+            </button>
+            <button className="btn btn-accent" disabled={busy === 'export'} onClick={async () => {
+              setBusy('export');
+              try {
+                const res = await api.adminExportImmich(code);
+                setSave({ kind: 'ok', text: `Immich: ${res.uploaded} uploaded, ${res.duplicates} duplicates, ${res.failed.length} failed, ${res.albumAdded} added to album.` });
+                void refreshData();
+              } catch (err) {
+                setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Export failed' });
+              } finally {
+                setBusy(null);
+              }
+            }}>
+              ⬆ Export all photos now
+            </button>
+          </div>
+        </div>
+
+        <div className="admin-subsection">
+          <h3>Email delivery</h3>
+          <p className="small">
+            SMTP credentials come from env (<code>SMTP_HOST/PORT/USER/PASS/FROM</code>). Without
+            them, guest requests queue to <code>data/email-queue.json</code> for later sending.
+          </p>
+          <div className="admin-toggle-row">
+            <span>Email enabled</span>
+            <button
+              className={`toggle${draft.smtp.enabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={draft.smtp.enabled}
+              onClick={() => {
+                const next = { ...draft.smtp, enabled: !draft.smtp.enabled };
+                setDraft({ ...draft, smtp: next });
+                void saveConfig({ smtp: next });
+              }}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-smtp-from">From</label>
+            <input
+              id="a-smtp-from"
+              type="text"
+              placeholder="booth@example.com"
+              value={draft.smtp.from}
+              onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, from: e.target.value } })}
+              onBlur={() => void saveConfig({ smtp: draft.smtp })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-smtp-subject">Subject</label>
+            <input
+              id="a-smtp-subject"
+              type="text"
+              value={draft.smtp.subject}
+              onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, subject: e.target.value } })}
+              onBlur={() => void saveConfig({ smtp: draft.smtp })}
+            />
+          </div>
+          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <span className="small">Queue: {queue.length} ({queue.filter((q) => q.status === 'sent').length} sent)</span>
+            <button className="btn" disabled={busy === 'flush'} onClick={async () => {
+              setBusy('flush');
+              try {
+                const res = await api.adminFlushEmails(code);
+                setSave({ kind: 'ok', text: `Flushed ${res.flushed} queue entries.` });
+                void refreshData();
+              } finally {
+                setBusy(null);
+              }
+            }}>
+              ✉ Flush queue (retry)
+            </button>
+          </div>
+          {queue.length > 0 && (
+            <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+              {queue.slice(-20).reverse().map((q) => (
+                <div key={q.id} className="admin-photo-row" style={{ background: 'transparent', padding: '0.3rem 0' }}>
+                  <span className={`status-pill ${q.status === 'sent' ? 'ok' : q.status === 'failed' ? 'err' : 'warn'}`}>
+                    {q.status}
+                  </span>
+                  <span className="meta">{q.email} → {q.photoId}{q.lastError ? ` (${q.lastError})` : ''}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ---- Guest Features ---- */}
+      <div className="admin-card">
+        <h2>Guest Features</h2>
+
+        <div className="admin-subsection">
+          <h3>Guest options</h3>
+          <div className="admin-toggle-row">
+            <span>Filters</span>
+            <button
+              className={`toggle${behavior.filtersEnabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.filtersEnabled}
+              onClick={() => setBehavior({ filtersEnabled: !behavior.filtersEnabled })}
+            />
+          </div>
+          <div className="admin-toggle-row">
+            <span>Stickers</span>
+            <button
+              className={`toggle${behavior.stickersEnabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.stickersEnabled}
+              onClick={() => setBehavior({ stickersEnabled: !behavior.stickersEnabled })}
+            />
+          </div>
+          <div className="admin-toggle-row">
+            <span>Guests can change background</span>
+            <button
+              className={`toggle${behavior.backgroundChangeAllowed ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.backgroundChangeAllowed}
+              onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
+            />
+          </div>
+          <div className="admin-grid-2">
+            <div className="admin-field">
+              <label htmlFor="a-bgdefault">Default background</label>
+              <select
+                id="a-bgdefault"
+                value={behavior.defaultBackgroundId}
+                onChange={(e) => setBehavior({ defaultBackgroundId: e.target.value })}
+              >
+                <option value="none">None</option>
+                {backgrounds.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="admin-field">
+              <label htmlFor="a-countdown">Countdown (seconds)</label>
+              <input
+                id="a-countdown"
+                type="number"
+                min={1}
+                max={10}
+                value={behavior.countdownSeconds}
+                onChange={(e) => setBehavior({ countdownSeconds: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="admin-subsection">
+          <h3>Background replacement</h3>
+          <div className="admin-toggle-row">
+            <span>AI cutout segmentation (MediaPipe)</span>
+            <button
+              className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
+              role="switch"
+              aria-checked={behavior.aiSegmentationEnabled}
+              onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-bgmode">Default cutout method</label>
+            <select
+              id="a-bgmode"
+              value={behavior.defaultBackgroundMode}
+              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
+            >
+              <option value="none">None (original camera)</option>
+              <option value="chroma">Chroma key (green screen)</option>
+              <option value="ai">AI cutout (MediaPipe)</option>
+            </select>
+          </div>
+          <p className="small">
+            <b>How AI cutout works:</b> there is no model to install — on first
+            use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
+            runtime + model) from public CDNs, so the device needs internet that
+            first time. If the download fails (offline, blocked CDN) the booth
+            falls back to chroma key automatically — photos never fail. For an
+            offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
+            yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
+            (README → AI cutout).
+          </p>
+        </div>
+
+        <div className="admin-subsection">
+          <h3>Look — brightness &amp; chroma key</h3>
+          <p className="small">
+            Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
+            and applied to <b>every</b> photo — guests keep only their filters. The preview runs
+            the same pipeline as the booth, so WYSIWYG.
+          </p>
+          <LookEditor
+            behavior={draft.behavior}
+            camera={draft.camera}
+            backgrounds={backgrounds}
+            onCommit={(patch) => void saveConfig({ behavior: patch })}
+          />
+        </div>
+      </div>
+
+      <h2 className="admin-section-title">Global settings</h2>
+
+      {/* ---- Server ---- */}
+      <div className="admin-card">
+        <h2>Server</h2>
+        <div className="admin-field">
+          <label htmlFor="a-server-hostname">Server hostname</label>
+          <input
+            id="a-server-hostname"
+            type="text"
+            placeholder="photobooth.example.com or https://booth.example.com"
+            value={serverHostname}
+            onChange={(e) => setServerHostname(e.target.value)}
+            onBlur={() => void saveServerHostname()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void saveServerHostname();
+            }}
+          />
+          <p className="small">
+            Used for event links and the “Open On Your Phone” QR code. Leave blank to use this page's origin.
+          </p>
+        </div>
+      </div>
+
+      {/* ---- Admin ---- */}
+      <div className="admin-card">
+        <h2>Admin</h2>
+        <ChangeCodeForm code={code} onCodeChanged={(c) => { setCode(c); sessionStorage.setItem('photobooth.admin', c); }} />
+      </div>
+
+      {/* ---- Camera (booth-global) ---- */}
       <div className="admin-card">
         <h2>Camera</h2>
         <div className="admin-field">
@@ -489,7 +776,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </p>
         </div>
         <div className="admin-toggle-row">
-          <span>Mirror preview & capture</span>
+          <span>Mirror preview &amp; capture</span>
           <button
             className={`toggle${draft.camera.mirror ? ' on' : ''}`}
             role="switch"
@@ -520,255 +807,6 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </select>
         </div>
       </div>
-
-      {/* ---- Background replacement (cutout method: chroma vs AI) ---- */}
-      <div className="admin-card">
-        <h2>Background replacement</h2>
-        <div className="admin-toggle-row">
-          <span>AI cutout segmentation (MediaPipe)</span>
-          <button
-            className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={behavior.aiSegmentationEnabled}
-            onClick={() => setBehavior({ aiSegmentationEnabled: !behavior.aiSegmentationEnabled })}
-          />
-        </div>
-        <div className="admin-field">
-          <label htmlFor="a-bgmode">Default cutout method</label>
-          <select
-            id="a-bgmode"
-            value={behavior.defaultBackgroundMode}
-            onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
-          >
-            <option value="none">None (original camera)</option>
-            <option value="chroma">Chroma key (green screen)</option>
-            <option value="ai">AI cutout (MediaPipe)</option>
-          </select>
-        </div>
-        <p className="small">
-          <b>How AI cutout works:</b> there is no model to install — on first
-          use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
-          runtime + model) from public CDNs, so the device needs internet that
-          first time. If the download fails (offline, blocked CDN) the booth
-          falls back to chroma key automatically — photos never fail. For an
-          offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
-          yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
-          (README → AI cutout).
-        </p>
-      </div>
-
-      {/* ---- Look (visual editor: brightness + chroma key) ---- */}
-      <div className="admin-card">
-        <h2>Look — brightness &amp; chroma key</h2>
-        <p className="small">
-          Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
-          and applied to <b>every</b> photo — guests keep only their filters. The preview runs
-          the same pipeline as the booth, so WYSIWYG.
-        </p>
-        <LookEditor
-          behavior={draft.behavior}
-          camera={draft.camera}
-          backgrounds={backgrounds}
-          onCommit={(patch) => void saveConfig({ behavior: patch })}
-        />
-      </div>
-        </>
-      )}
-
-      {activeTab === 'integrations' && (
-        <>
-      {/* ---- Immich export ---- */}
-      <div className="admin-card">
-        <h2>
-          Immich export{' '}
-          {immichStatus && (
-            <span className={`status-pill ${immichStatus.ok ? 'ok' : immichStatus.configured ? 'warn' : 'err'}`}>
-              {immichStatus.ok ? 'connected' : immichStatus.configured ? 'unreachable' : 'not configured'}
-            </span>
-          )}
-        </h2>
-        <p className="small">
-          API key comes from the <code>IMMICH_API_KEY</code> env var (never stored in config).
-          Set <code>IMMICH_BASE_URL</code> there or below; album ID is configured per event below.
-        </p>
-        <div className="admin-toggle-row">
-          <span>Enable Immich export</span>
-          <button
-            className={`toggle${draft.immich.enabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={draft.immich.enabled}
-            onClick={() => {
-              const next = { ...draft.immich, enabled: !draft.immich.enabled };
-              setDraft({ ...draft, immich: next });
-              void saveConfig({ immich: next });
-            }}
-          />
-        </div>
-        <div className="admin-grid-2">
-          <div className="admin-field">
-            <label htmlFor="a-immich-url">Base URL</label>
-            <input
-              id="a-immich-url"
-              type="text"
-              placeholder="http://immich-host:2283"
-              value={draft.immich.baseUrl}
-              onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, baseUrl: e.target.value } })}
-              onBlur={() => void saveConfig({ immich: draft.immich })}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="a-immich-album">Album ID (this event)</label>
-            <input
-              id="a-immich-album"
-              type="text"
-              value={draft.immich.albumId}
-              onChange={(e) => setDraft({ ...draft, immich: { ...draft.immich, albumId: e.target.value } })}
-              onBlur={() => void saveConfig({ immich: draft.immich })}
-            />
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-          <button className="btn" disabled={busy === 'immich'} onClick={async () => {
-            setBusy('immich');
-            try {
-              const st = await api.adminImmichStatus(code);
-              setImmichStatus(st);
-            } finally {
-              setBusy(null);
-            }
-          }}>
-            Test connection
-          </button>
-          <button className="btn btn-accent" disabled={busy === 'export'} onClick={async () => {
-            setBusy('export');
-            try {
-              const res = await api.adminExportImmich(code);
-              setSave({ kind: 'ok', text: `Immich: ${res.uploaded} uploaded, ${res.duplicates} duplicates, ${res.failed.length} failed, ${res.albumAdded} added to album.` });
-              void refreshData();
-            } catch (err) {
-              setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Export failed' });
-            } finally {
-              setBusy(null);
-            }
-          }}>
-            ⬆ Export all photos now
-          </button>
-        </div>
-      </div>
-
-      {/* ---- Email ---- */}
-      <div className="admin-card">
-        <h2>Email delivery</h2>
-        <p className="small">
-          SMTP credentials come from env (<code>SMTP_HOST/PORT/USER/PASS/FROM</code>). Without
-          them, guest requests queue to <code>data/email-queue.json</code> for later sending.
-        </p>
-        <div className="admin-toggle-row">
-          <span>Email enabled</span>
-          <button
-            className={`toggle${draft.smtp.enabled ? ' on' : ''}`}
-            role="switch"
-            aria-checked={draft.smtp.enabled}
-            onClick={() => {
-              const next = { ...draft.smtp, enabled: !draft.smtp.enabled };
-              setDraft({ ...draft, smtp: next });
-              void saveConfig({ smtp: next });
-            }}
-          />
-        </div>
-        <div className="admin-field">
-          <label htmlFor="a-smtp-from">From</label>
-          <input
-            id="a-smtp-from"
-            type="text"
-            placeholder="booth@example.com"
-            value={draft.smtp.from}
-            onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, from: e.target.value } })}
-            onBlur={() => void saveConfig({ smtp: draft.smtp })}
-          />
-        </div>
-        <div className="admin-field">
-          <label htmlFor="a-smtp-subject">Subject</label>
-          <input
-            id="a-smtp-subject"
-            type="text"
-            value={draft.smtp.subject}
-            onChange={(e) => setDraft({ ...draft, smtp: { ...draft.smtp, subject: e.target.value } })}
-            onBlur={() => void saveConfig({ smtp: draft.smtp })}
-          />
-        </div>
-        <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="small">Queue: {queue.length} ({queue.filter((q) => q.status === 'sent').length} sent)</span>
-          <button className="btn" disabled={busy === 'flush'} onClick={async () => {
-            setBusy('flush');
-            try {
-              const res = await api.adminFlushEmails(code);
-              setSave({ kind: 'ok', text: `Flushed ${res.flushed} queue entries.` });
-              void refreshData();
-            } finally {
-              setBusy(null);
-            }
-          }}>
-            ✉ Flush queue (retry)
-          </button>
-        </div>
-        {queue.length > 0 && (
-          <div style={{ maxHeight: 180, overflowY: 'auto' }}>
-            {queue.slice(-20).reverse().map((q) => (
-              <div key={q.id} className="admin-photo-row" style={{ background: 'transparent', padding: '0.3rem 0' }}>
-                <span className={`status-pill ${q.status === 'sent' ? 'ok' : q.status === 'failed' ? 'err' : 'warn'}`}>
-                  {q.status}
-                </span>
-                <span className="meta">{q.email} → {q.photoId}{q.lastError ? ` (${q.lastError})` : ''}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-        </>
-      )}
-
-      {activeTab === 'library' && (
-        <>
-      {/* ---- Photo library ---- */}
-      <div className="admin-card">
-        <h2>Photo library ({photos.length})</h2>
-        {photos.length === 0 && <p className="small">No photos yet.</p>}
-        <div style={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {photos.slice(0, 50).map((p) => (
-            <div key={p.id} className="admin-photo-row">
-              <img src={p.file} alt="" loading="lazy" />
-              <span className="meta">
-                {p.capturedAt.replace('T', ' ').slice(0, 19)} · {p.camera.label} · {(p.bytes / 1024).toFixed(0)} KB
-                {p.immichAssetId ? ' · ✓ Immich' : ''}
-              </span>
-              <button
-                className="btn btn-danger"
-                style={{ minHeight: 44, padding: '0.4rem 0.8rem' }}
-                onClick={async () => {
-                  try {
-                    await api.adminDeletePhoto(code, p.id);
-                    void refreshData();
-                  } catch (err) {
-                    setSave({ kind: 'err', text: err instanceof Error ? err.message : 'Delete failed' });
-                  }
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ---- Admin code ---- */}
-      <div className="admin-card">
-        <h2>Admin code</h2>
-        <ChangeCodeForm code={code} onCodeChanged={(c) => { setCode(c); sessionStorage.setItem('photobooth.admin', c); }} />
-      </div>
-        </>
-      )}
     </div>
   );
 }

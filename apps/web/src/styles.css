@@ -734,6 +734,42 @@ body {
   gap: 1rem;
 }
 
+.admin-event-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.admin-event-select {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.admin-section-title {
+  margin: 0.6rem 0 0;
+  font-size: 1.35rem;
+}
+
+.admin-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text-dim);
+}
+
+.admin-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+}
+
+.admin-subsection:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
 .admin-card {
   background: var(--surface);
   border-radius: var(--radius);

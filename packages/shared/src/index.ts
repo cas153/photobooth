@@ -187,6 +187,17 @@ export interface EventInfo {
   name: string;
   /** Short code used by the /e/<code> event link. */
   code: string;
+  /** Configured booth hostname for event links/QR codes (empty = page origin). */
+  serverHostname: string;
+}
+
+/** Booth-global server settings. */
+export interface ServerInfo {
+  hostname: string;
+}
+
+export interface ServerHostnameRequest {
+  hostname: string;
 }
 
 

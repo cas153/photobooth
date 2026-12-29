@@ -14,6 +14,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-005 | done | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
 | BUG-007 | done | P2 | 2026-12-29 | Immich album ID should be per-event, not server-wide |
+| BUG-008 | done | P2 | 2026-12-29 | Reorganize admin panel: split event config from global settings |
 
 ## Entry template
 
@@ -299,3 +300,47 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - `npm run typecheck` — exit 0 (shared, server, web)
   - `npm run test` — 92 passed (server 47, web 45)
   - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+
+### BUG-008 — Reorganize admin panel: split event config from global settings
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Reorganize admin panel. First we need to split event configuration with global server configuration. The event should be visible with a one-line dropdown with a 'Manage' button beside it that opens the event selection). Below the event all event settings should go into the following groupings: Event Layout, Photo Library, Integrations, Guest Features. Global settings should be below it: Server (server hostname), Admin (set Admin code), Camera."
+- **Repro / context:** The admin panel currently groups everything behind tabs (Camera, Behavior, Event & appearance, Integrations, Library) and mixes event management with event config. Event-scoped and booth-global settings are not clearly separated.
+- **Acceptance criteria:**
+  - Admin panel separates per-event configuration from booth-global configuration.
+  - Top event row shows a one-line event dropdown with a "Manage" button beside it; the Manage button opens the event selection/management UI (switch, create, delete).
+  - Event settings are grouped under: Event Layout, Photo Library, Integrations, Guest Features.
+  - Global settings are grouped under: Server (server hostname), Admin (set Admin code), Camera.
+  - Existing admin functionality remains intact: config edits, event switching/creating/deleting, photo library, Immich, email queue, admin code, and camera settings.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:**
+  - Replaced the admin tabs with a single-page layout. The top event bar is a one-line
+    event `<select>` plus a **Manage** button that toggles the event selection/management
+    panel (switch, create, delete, copy links).
+  - Event settings are grouped as **Event Layout**, **Photo Library**, **Integrations**
+    (Immich + Email), and **Guest Features** (guest options, background replacement,
+    Look editor). Global settings are **Server** (hostname), **Admin** (code), and
+    **Camera**.
+  - Added a booth-global `serverHostname` setting in `data/state.json`, with
+    `/api/admin/server` GET/PUT, and included it in `EventInfo`. Event links, the
+    admin copy-link button, and the "Open On Your Phone" QR dialog now use it
+    (falling back to the page origin when blank).
+  - Moved camera settings out of per-event config into booth-global state
+    (`data/state.json`), merging them into `/api/config` and event activation
+    responses. `PUT /api/admin/config` intercepts `camera` patches and updates
+    the global camera instead of the event config. Existing state.json files
+    migrate the default event's camera into global state.
+  - Added `apps/web/src/lib/event-url.ts` for shared event URL building.
+  - Added tests for global server hostname/camera storage and migration, HTTP
+    server/camera endpoints, the admin screen layout (event dropdown, Manage
+    panel, section headings), server-hostname saving, and QR URL hostname use.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 99 passed (server 51, web 48)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+  - Manual browser check on a scratch server: admin page renders Event Layout,
+    Photo Library, Integrations, Guest Features, Global settings, Server, Admin,
+    Camera; Manage opens the event list; server hostname saves and the phone QR
+    link becomes `http://booth.example.com/e/<code>`.
+
