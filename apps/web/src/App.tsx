@@ -60,19 +60,23 @@ export function App() {
   const [composing, setComposing] = useState(false);
   const idleTimer = useRef<number | null>(null);
 
-  // Load config + apply theme CSS variables.
+  // Load config.
   useEffect(() => {
     api
       .getConfig()
-      .then((cfg) => {
-        setConfig(cfg);
-        const root = document.documentElement;
-        root.style.setProperty('--primary', cfg.theme.primary);
-        root.style.setProperty('--accent', cfg.theme.accent);
-        document.title = cfg.title || 'Photobooth';
-      })
+      .then((cfg) => setConfig(cfg))
       .catch((err: Error) => setConfigError(err.message));
   }, []);
+
+  // Apply theme CSS variables and document title whenever config changes.
+  useEffect(() => {
+    if (!config) return;
+    const root = document.documentElement;
+    root.style.setProperty('--primary', config.theme.primary);
+    root.style.setProperty('--accent', config.theme.accent);
+    root.style.setProperty('--theme-text', config.theme.text);
+    document.title = config.title || 'Photobooth';
+  }, [config]);
 
   // Hash routing for the admin page (no server-side routing needed).
   useEffect(() => {

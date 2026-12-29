@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { defaultConfig, toPublicConfig } from '@photobooth/shared';
 import { AttractPreview } from '../src/components/AttractPreview';
+import { AttractScreen } from '../src/components/AttractScreen';
 import { ActiveBackgroundPreview } from '../src/components/ActiveBackgroundPreview';
+import { api } from '../src/lib/api';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.restoreAllMocks();
 });
 
 describe('AttractPreview', () => {
@@ -50,6 +53,57 @@ describe('AttractPreview', () => {
     expect(preview).not.toBeNull();
     expect(preview!.textContent).toContain('Party Booth');
     expect(preview!.getAttribute('style')).toContain('/backgrounds/party.svg');
+  });
+
+  it('applies Button, Text, and Highlight colors to the attract preview', async () => {
+    const config = toPublicConfig(defaultConfig());
+    config.theme.primary = '#123456';
+    config.theme.text = '#abcdef';
+    config.theme.accent = '#654321';
+
+    await act(async () => {
+      root.render(createElement(AttractPreview, { config }));
+    });
+
+    const preview = container.querySelector('.attract-preview') as HTMLElement;
+    expect(preview.style.color).toBe('rgb(171, 205, 239)');
+
+    const tap = preview.querySelector('.tap-hint') as HTMLElement;
+    expect(tap.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(tap.style.borderColor).toBe('rgb(101, 67, 33)');
+    expect(tap.style.color).toBe('rgb(171, 205, 239)');
+  });
+});
+
+describe('AttractScreen theme colors', () => {
+  it('applies Button, Text, and Highlight colors to the attract screen', async () => {
+    vi.spyOn(api, 'getEventInfo').mockResolvedValue({
+      id: 'evt1',
+      name: 'Test Event',
+      code: 'abc123',
+      serverHostname: '',
+    });
+    const config = toPublicConfig(defaultConfig());
+    config.theme.primary = '#123456';
+    config.theme.text = '#abcdef';
+    config.theme.accent = '#654321';
+
+    await act(async () => {
+      root.render(createElement(AttractScreen, { config, onStart: () => {}, onAdmin: () => {} }));
+      await Promise.resolve();
+    });
+
+    const screen = container.querySelector('.attract') as HTMLElement;
+    expect(screen.style.color).toBe('rgb(171, 205, 239)');
+
+    const tap = container.querySelector('.tap-hint') as HTMLElement;
+    expect(tap.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(tap.style.borderColor).toBe('rgb(101, 67, 33)');
+    expect(tap.style.color).toBe('rgb(171, 205, 239)');
+
+    const phoneBtn = container.querySelector('.phone-qr-btn') as HTMLElement;
+    expect(phoneBtn.style.borderColor).toBe('rgb(101, 67, 33)');
+    expect(phoneBtn.style.color).toBe('rgb(171, 205, 239)');
   });
 });
 

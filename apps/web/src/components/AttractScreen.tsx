@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { EventInfo, PublicConfig } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { buildEventUrl } from '../lib/event-url';
@@ -14,7 +14,9 @@ interface Props {
 export function AttractScreen({ config, onStart, onAdmin }: Props) {
   const bg = config.theme.menuBackground;
   const isImage = /\.(png|jpe?g|webp|svg)$/i.test(bg);
-  const style = isImage ? { backgroundImage: `url(${bg})` } : { background: bg };
+  const style: CSSProperties = isImage
+    ? { backgroundImage: `url(${bg})`, color: config.theme.text }
+    : { background: bg, color: config.theme.text };
 
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
   const [showPhoneQr, setShowPhoneQr] = useState(false);
@@ -53,7 +55,16 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
   return (
     <div className="screen attract" style={style} onClick={onStart} role="button" tabIndex={0}>
       <h1>{config.title || 'Photobooth'}</h1>
-      <div className="tap-hint">Tap anywhere to start</div>
+      <div
+        className="tap-hint"
+        style={{
+          background: config.theme.primary,
+          border: `2px solid ${config.theme.accent}`,
+          color: config.theme.text,
+        }}
+      >
+        Tap anywhere to start
+      </div>
       <button
         className="btn btn-icon btn-ghost admin-gear"
         aria-label="Admin settings"
@@ -66,6 +77,7 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
       </button>
       <button
         className="btn btn-ghost phone-qr-btn"
+        style={{ borderColor: config.theme.accent, color: config.theme.text }}
         onClick={(e) => {
           e.stopPropagation();
           void openPhoneQr();

@@ -703,11 +703,12 @@ describe('HTTP API (app.inject)', () => {
       method: 'PUT',
       url: '/api/admin/config',
       headers: { 'x-admin-code': '0000' },
-      payload: { title: 'New Title', theme: { primary: '#ff0000', accent: '#00ff00', menuBackground: 'x' } },
+      payload: { title: 'New Title', theme: { primary: '#ff0000', accent: '#00ff00', text: '#0000ff', menuBackground: 'x' } },
     });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().title).toBe('New Title');
     expect(ok.json().theme.primary).toBe('#ff0000');
+    expect(ok.json().theme.text).toBe('#0000ff');
     // persisted to the ACTIVE event's config.json
     expect(basename(services.config.path())).toBe('config.json');
     const reloaded = new ConfigStore(services.events.eventDir(services.events.defaultId()));

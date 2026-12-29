@@ -100,7 +100,7 @@ Settings are grouped into three menu rows:
 1. **Choose event** — pick the active event or open **Manage** to switch,
    create, delete, or copy event links.
 2. **Edit Event** — tabs for **Attract Screen** (attract preview, active
-   background preview, title, primary/accent colors, menu background),
+   background preview, title, button/text/highlight colors, menu background),
    **Guest Features** (filters, stickers, background changing, auto-snap,
    default background, snapshot countdown, background replacement),
    **Photo Templates** (photo collages and active sticker packs), **View

@@ -84,10 +84,12 @@ export interface EmailQueueEntry {
 export type BackgroundMode = 'none' | 'chroma' | 'ai';
 
 export interface ThemeConfig {
-  /** Primary accent (buttons, highlights). */
+  /** Button color: primary buttons and call-to-action controls. */
   primary: string;
-  /** Secondary accent. */
+  /** Highlight color: focus borders, active states, and accent details. */
   accent: string;
+  /** Attract-screen text color. */
+  text: string;
   /** Attract-screen / menu background: a color or /backgrounds/<file> path. */
   menuBackground: string;
 }
@@ -230,6 +232,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
     theme: {
       primary: '#e11d48',
       accent: '#f59e0b',
+      text: '#f8fafc',
       menuBackground: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #4c1d95 100%)',
     },
     behavior: {

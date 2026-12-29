@@ -23,6 +23,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-014 | done | P1 | 2026-12-29 | Auto-snap photos setting and configurable snapshot countdown |
 | BUG-015 | done | P2 | 2026-12-29 | Tabbed admin settings layout |
 | BUG-016 | done | P2 | 2026-12-29 | Photo Templates tab and active Sticker Packs |
+| BUG-017 | done | P2 | 2026-12-29 | Attract theme colors and labels |
 
 ## Entry template
 
@@ -478,4 +479,18 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the new tab and sticker-pack toggles; verification gates pass.
 - **Resolution:** Added a **Photo Templates** tab to Edit Event (between Guest Features and View Photos) and moved the Photo collages subsection out of Guest Features into that tab. Added a sister **Sticker Packs** subsection that lists sticker packs and toggles them per event via `stickerPacks.activePackIds` in the shared `AppConfig` contract. Semantics: omitted/undefined means all packs available (preserves existing behaviour); an explicit empty array disables all packs. The admin screen loads sticker packs via `/api/stickers`, persists changes through `saveConfig`, and the guest EditorScreen filters the sticker tray to the event's active packs. Updated tests, README, and requirements.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 134 passed (server 54, web 80); `npm run build` — exit 0. Browser check on a scratch admin: Edit Event tabs are Attract Screen, Guest Features, Photo Templates, View Photos, Export Settings; Guest Features no longer shows Photo collages; Photo Templates shows Photo collages and Sticker Packs with toggles for Birthday, Christmas, Easter, Graduation, Halloween, Party, and Wedding. Disabling Party persisted `stickerPacks.activePackIds` without `party`; re-enabling restored the full explicit list.
+
+### BUG-017 — Attract theme colors and labels
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "The primary color and accent color don't change anything for the attract theme. Maybe call the colors Button Color, Text Color, and Highlight Color?"
+- **Repro / context:** The Event Layout card exposes Primary color and Accent color. Changing them does not visibly affect the attract screen/theme. The user wants the colors to actually drive the attract theme and suggests clearer labels: Button Color, Text Color, and Highlight Color.
+- **Acceptance criteria:**
+  - Theme colors are wired into the attract screen/theme so changing them visibly updates the attract UI.
+  - Admin labels use Button Color, Text Color, and Highlight Color (mapped to the existing theme fields sensibly).
+  - Preview reflects the changes live.
+  - Tests cover the color mapping and labels; verification gates pass.
+- **Resolution:** Added a `text` field to the shared `ThemeConfig` (default `#f8fafc`) and wired the three colors into the attract theme: `primary` = Button Color (tap-hint background), `accent` = Highlight Color (tap-hint border and phone-QR button border), and `text` = Text Color (attract title, tap hint, and phone-QR button text). Renamed the admin labels to **Button Color**, **Text Color**, and **Highlight Color** in a three-column color grid. The attract preview now applies the draft colors live, and the saved attract screen applies them via the config props; `App.tsx` also re-applies `--primary`, `--accent`, and `--theme-text` whenever config changes. Updated tests, README, and requirements.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 137 passed (server 54, web 83); `npm run build` — exit 0. Browser check on a scratch admin: labels are Button Color / Text Color / Highlight Color; changing the inputs live-updated the attract preview to text `rgb(171, 205, 239)`, button `rgb(18, 52, 86)`, and highlight border `rgb(101, 67, 33)`. Blurring Text Color persisted `theme.primary=#123456`, `theme.text=#abcdef`, `theme.accent=#654321`; reloading the guest attract screen showed the same colors and root CSS variables.
 

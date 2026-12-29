@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { PublicConfig } from '@photobooth/shared';
 
 interface Props {
@@ -13,7 +14,9 @@ interface Props {
 export function AttractPreview({ config, className = '' }: Props) {
   const bg = config.theme.menuBackground;
   const isImage = /\.(png|jpe?g|webp|svg)$/i.test(bg);
-  const style = isImage ? { backgroundImage: `url(${bg})` } : { background: bg };
+  const style: CSSProperties = isImage
+    ? { backgroundImage: `url(${bg})`, color: config.theme.text }
+    : { background: bg, color: config.theme.text };
 
   return (
     <div
@@ -24,7 +27,16 @@ export function AttractPreview({ config, className = '' }: Props) {
     >
       <div className="attract-preview-inner">
         <h1>{config.title || 'Photobooth'}</h1>
-        <div className="tap-hint">Tap anywhere to start</div>
+        <div
+          className="tap-hint"
+          style={{
+            background: config.theme.primary,
+            border: `2px solid ${config.theme.accent}`,
+            color: config.theme.text,
+          }}
+        >
+          Tap anywhere to start
+        </div>
       </div>
       <span className="attract-preview-gear" aria-hidden="true">
         ⚙

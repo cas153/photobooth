@@ -461,9 +461,9 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             onBlur={() => void saveConfig({ title: draft.title })}
           />
         </div>
-        <div className="admin-grid-2">
+        <div className="admin-grid-3">
           <div className="admin-field">
-            <label htmlFor="a-primary">Primary color</label>
+            <label htmlFor="a-primary">Button Color</label>
             <input
               id="a-primary"
               type="color"
@@ -473,7 +473,17 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             />
           </div>
           <div className="admin-field">
-            <label htmlFor="a-accent">Accent color</label>
+            <label htmlFor="a-text">Text Color</label>
+            <input
+              id="a-text"
+              type="color"
+              value={draft.theme.text}
+              onChange={(e) => setDraft({ ...draft, theme: { ...draft.theme, text: e.target.value } })}
+              onBlur={() => void saveConfig({ theme: draft.theme })}
+            />
+          </div>
+          <div className="admin-field">
+            <label htmlFor="a-accent">Highlight Color</label>
             <input
               id="a-accent"
               type="color"

@@ -417,4 +417,65 @@ describe('AdminScreen layout', () => {
     expect(updateSpy).toHaveBeenCalledTimes(3);
     expect(updateSpy.mock.calls[2][1]).toEqual({ stickerPacks: { activePackIds: ['party'] } });
   });
+
+  it('labels theme colors as Button, Text, and Highlight and updates the attract preview live', async () => {
+    mockAdminData();
+    const config = toPublicConfig(defaultConfig());
+    const updateSpy = vi
+      .spyOn(api, 'adminUpdateConfig')
+      .mockImplementation(async (_code, patch) => ({
+        ...config,
+        ...(patch as Partial<PublicConfig>),
+      }) as PublicConfig);
+
+    await act(async () => {
+      root.render(
+        createElement(AdminScreen, {
+          config,
+          onConfigChanged: () => {},
+          onExit: () => {},
+        }),
+      );
+      await flush();
+    });
+
+    expect(container.querySelector('label[for="a-primary"]')?.textContent).toBe('Button Color');
+    expect(container.querySelector('label[for="a-text"]')?.textContent).toBe('Text Color');
+    expect(container.querySelector('label[for="a-accent"]')?.textContent).toBe('Highlight Color');
+
+    const preview = container.querySelector('.attract-preview') as HTMLElement;
+    const tap = preview.querySelector('.tap-hint') as HTMLElement;
+
+    const setColor = async (id: string, value: string) => {
+      const input = container.querySelector(`#${id}`) as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+      await act(async () => {
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await Promise.resolve();
+      });
+    };
+
+    await setColor('a-primary', '#123456');
+    await setColor('a-text', '#abcdef');
+    await setColor('a-accent', '#654321');
+
+    expect(preview.style.color).toBe('rgb(171, 205, 239)');
+    expect(tap.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    expect(tap.style.borderColor).toBe('rgb(101, 67, 33)');
+    expect(tap.style.color).toBe('rgb(171, 205, 239)');
+
+    const textInput = container.querySelector('#a-text') as HTMLInputElement;
+    await act(async () => {
+      textInput.dispatchEvent(new Event('focusout', { bubbles: true }));
+      await flush();
+    });
+    expect(updateSpy).toHaveBeenCalled();
+    const patch = updateSpy.mock.calls[0][1] as {
+      theme?: { text?: string; primary?: string; accent?: string };
+    };
+    expect(patch.theme?.text).toBe('#abcdef');
+    expect(patch.theme?.primary).toBe('#123456');
+    expect(patch.theme?.accent).toBe('#654321');
+  });
 });

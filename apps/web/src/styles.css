@@ -4,6 +4,7 @@
 :root {
   --primary: #e11d48;
   --accent: #f59e0b;
+  --theme-text: #f8fafc;
   --bg: #0f172a;
   --surface: #1e293b;
   --surface-2: #334155;
@@ -997,6 +998,12 @@ body {
   gap: 0.9rem;
 }
 
+.admin-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+}
+
 .admin-photo-row {
   display: flex;
   align-items: center;
@@ -1276,7 +1283,7 @@ code {
   align-items: center;
   gap: 0.5rem;
   padding: 0.8rem;
-  color: #fff;
+  color: inherit;
   text-shadow: 0 2px 12px rgb(0 0 0 / 0.55);
 }
 
