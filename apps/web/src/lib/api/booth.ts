@@ -3,6 +3,7 @@
 import type {
   BackgroundItem,
   EmailPhotoResult,
+  EventInfo,
   PhotoUploadMeta,
   PhotoUploadResult,
   PublicConfig,
@@ -12,6 +13,8 @@ import { getJson, parseJson } from './client';
 
 export interface BoothApi {
   getConfig(): Promise<PublicConfig>;
+  /** Current user's selected event identity (used by the phone QR link). */
+  getEventInfo(): Promise<EventInfo>;
   getBackgrounds(): Promise<BackgroundItem[]>;
   getStickerPacks(): Promise<StickerPack[]>;
   /** Upload a captured photo (JPEG blob). Returns stored metadata + delete token. */
@@ -24,6 +27,8 @@ export interface BoothApi {
 
 export const boothApi: BoothApi = {
   getConfig: () => getJson<PublicConfig>('/api/config'),
+
+  getEventInfo: () => getJson<EventInfo>('/api/event'),
 
   getBackgrounds: () => getJson<BackgroundItem[]>('/api/backgrounds'),
 

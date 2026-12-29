@@ -10,7 +10,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-001 | done | P1 | 2026-12-29 | Missing beep on "1" in 3-2-1 countdown |
 | BUG-002 | done | P2 | 2026-12-29 | AI segmentation live preview lag and props disappearing |
 | BUG-003 | done | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
-| BUG-004 | queued | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
+| BUG-004 | done | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
 | BUG-005 | queued | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
 
@@ -148,7 +148,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
     without cookie still gets `Photobooth`.
 
 ### BUG-004 — Crowd collaboration: "Open On Your Phone" QR button/dialog
-- **Status:** queued
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-29
 - **Request:** Add a feature request to encourage crowd collaboration — start
@@ -166,8 +166,28 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - QR code is scannable and points to the correct URL.
   - Tests cover button presence, dialog open/close, and auto-close.
   - `npm run typecheck`, `npm run test`, `npm run build` pass.
-- **Resolution:** _pending_
-- **Verified:** _pending_
+- **Resolution:**
+  - Added `EventInfo` to the shared contract and a public `GET /api/event`
+    route that returns the current user's event `{ id, name, code }` (resolved
+    from the `pb_event` cookie). Added `EventStore.get(id)` and
+    `BoothApi.getEventInfo()`.
+  - Added `apps/web/src/components/PhoneQrDialog.tsx`, which renders a modal
+    dialog with a locally generated QR code (`qrcode-generator`), a Close
+    button, and a 30-second auto-close timer.
+  - Added an "📱 Open On Your Phone" button to the bottom-left of
+    `AttractScreen`; clicking stops event propagation so it does not start the
+    booth, fetches the current event, and opens the dialog. Added matching CSS
+    in `styles.css`.
+  - Added server coverage for `/api/event` and jsdom component tests for the
+    button, dialog open/close, QR image, manual close, and 30-second auto-close.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 82 passed (server 39, web 43)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+  - Browser check against a temp-data server on `:8093`: the button renders
+    bottom-left (computed `bottom: 19.2px`, `left: 19.2px`); clicking opens the
+    dialog with a QR image whose alt URL is `http://localhost:8093/e/uh1db0`;
+    the Close button dismisses the dialog.
 
 ### BUG-005 — Upload finalized photo to Immich on "Next guest"
 - **Status:** queued

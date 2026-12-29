@@ -181,6 +181,15 @@ export interface EventMeta {
   active: boolean;
 }
 
+/** Public event identity for the current user's selected event. */
+export interface EventInfo {
+  id: string;
+  name: string;
+  /** Short code used by the /e/<code> event link. */
+  code: string;
+}
+
+
 export const DEFAULT_ADMIN_CODE = '0000';
 
 export function defaultConfig(adminCodeHash?: string): AppConfig {

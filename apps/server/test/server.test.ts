@@ -648,6 +648,32 @@ describe('HTTP API (app.inject)', () => {
     expect(unknown.json().title).toBe(first.name);
   });
 
+  it('public /api/event returns the current user event code', async () => {
+    const H = { 'x-admin-code': '0000' };
+    const list = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as {
+      id: string;
+      code: string;
+    }[];
+    const first = list[0];
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/events',
+      headers: { ...H, 'Content-Type': 'application/json' },
+      payload: { name: 'Second' },
+    });
+    const second = (created.json() as { event: { id: string; code: string } }).event;
+    const fresh = await app.inject({ method: 'GET', url: '/api/event' });
+    expect(fresh.json().id).toBe(first.id);
+    expect(fresh.json().code).toBe(first.code);
+    const selected = await app.inject({
+      method: 'GET',
+      url: '/api/event',
+      headers: { Cookie: eventCookie(created) },
+    });
+    expect(selected.json().id).toBe(second.id);
+    expect(selected.json().code).toBe(second.code);
+  });
+
   it('per-user event selection isolates photo libraries and static photo files', async () => {
     const H = { 'x-admin-code': '0000' };
     const list = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as {

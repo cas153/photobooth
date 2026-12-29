@@ -50,6 +50,7 @@ export interface EventRegistry {
   eventDir(id: string): string;
   count(): number;
   has(id: string): boolean;
+  get(id: string): EventMeta | null;
   adminCodeHash(): string;
   setAdminCode(code: string): void;
   list(activeId?: string): EventMeta[];
@@ -298,6 +299,10 @@ export class EventStore implements EventRegistry {
 
   has(id: string): boolean {
     return this.listEventDirs().includes(id);
+  }
+
+  get(id: string): EventMeta | null {
+    return this.has(id) ? this.eventMeta(id, id) : null;
   }
 
   adminCodeHash(): string {

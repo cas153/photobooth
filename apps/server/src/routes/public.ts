@@ -4,6 +4,7 @@ import {
   isValidEmail,
   toPublicConfig,
   type EmailPhotoResult,
+  type EventInfo,
   type PhotoMime,
   type PhotoUploadResult,
 } from '@photobooth/shared';
@@ -27,6 +28,14 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
   app.get('/api/health', async () => ({ ok: true, ts: new Date().toISOString() }));
 
   app.get('/api/config', async (req) => toPublicConfig(runtime.forEvent(eventIdFromRequest(req)).config.get()));
+
+  app.get('/api/event', async (req, reply) => {
+    const svc = runtime.forEvent(eventIdFromRequest(req));
+    const event = runtime.events.get(svc.eventId);
+    if (!event) return reply.code(404).send({ error: 'event not found' });
+    const info: EventInfo = { id: event.id, name: event.name, code: event.code };
+    return info;
+  });
 
   app.get('/api/backgrounds', async () => catalog.backgrounds());
 

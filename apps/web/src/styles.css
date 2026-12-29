@@ -152,6 +152,78 @@ body {
   opacity: 0.9;
 }
 
+.attract .phone-qr-btn {
+  position: absolute;
+  bottom: 1.2rem;
+  left: 1.2rem;
+  opacity: 0.85;
+  z-index: 10;
+}
+
+.attract .phone-qr-btn:hover {
+  opacity: 1;
+}
+
+.attract .phone-qr-error {
+  position: absolute;
+  bottom: 5rem;
+  left: 1.2rem;
+  color: var(--danger);
+  background: rgb(0 0 0 / 0.6);
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+}
+
+.phone-qr-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.phone-qr-card {
+  background: #fff;
+  color: #111;
+  padding: 1.5rem;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 90vw;
+  max-height: 90vh;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+  text-align: center;
+}
+
+.phone-qr-card h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.phone-qr-card .small {
+  color: #475569;
+  margin: 0;
+}
+
+.phone-qr-img {
+  width: min(70vw, 360px);
+  height: auto;
+  max-height: 60vh;
+  image-rendering: pixelated;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: 12px;
+}
+
+.phone-qr-close {
+  min-width: 140px;
+}
+
 /* ---------- Camera ---------- */
 
 .camera-screen {
