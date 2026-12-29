@@ -1058,18 +1058,14 @@ code {
 }
 
 .template-thumb {
-  aspect-ratio: 2 / 3;
   background: var(--surface-2);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.template-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.template-thumb .collage-preview {
+  border-radius: 0;
 }
 
 .template-info {
@@ -1099,6 +1095,54 @@ code {
   color: var(--danger);
 }
 
+/* ---------- Collage preview ---------- */
+
+.collage-preview {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.collage-preview-bg,
+.collage-preview-frame {
+  position: absolute;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.collage-preview-bg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.collage-preview-photo {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed rgb(255 255 255 / 0.9);
+  background: rgb(0 0 0 / 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collage-preview-number {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.8);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
 /* ---------- Admin collage packs ---------- */
 
 .collage-pack {
@@ -1109,6 +1153,32 @@ code {
   margin: 0 0 0.3rem;
   font-size: 0.95rem;
   color: var(--text-dim);
+}
+
+.collage-template-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.collage-template-row:last-child {
+  border-bottom: none;
+}
+
+.collage-template-preview {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.collage-template-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.collage-template-meta .admin-toggle-row {
+  min-height: 0;
 }
 
 /* ---------- Camera collage status ---------- */

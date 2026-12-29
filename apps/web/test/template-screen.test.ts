@@ -37,7 +37,17 @@ function collage(id: string, name: string, photoCount: number): CollageTemplate 
       y2: i * 200 + 150,
       fit: 'cover' as const,
     })),
-    foregrounds: [],
+    foregrounds: [
+      {
+        id: `${id}-frame`,
+        file: 'frames/wedding-frame.svg',
+        url: '/themes/wedding/frames/wedding-frame.svg',
+        x1: 0,
+        y1: 0,
+        x2: 1200,
+        y2: 1800,
+      },
+    ],
   };
 }
 
@@ -92,6 +102,14 @@ describe('TemplateScreen', () => {
     expect(cards).toHaveLength(2);
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
     expect(container.textContent).toContain('Wedding Portrait');
+
+    expect(container.querySelectorAll('.template-card .collage-preview')).toHaveLength(2);
+    const firstCard = cards[0] as HTMLElement;
+    expect(firstCard.querySelectorAll('.collage-preview-photo')).toHaveLength(3);
+    expect(
+      Array.from(firstCard.querySelectorAll('.collage-preview-number')).map((n) => n.textContent),
+    ).toEqual(['1', '2', '3']);
+    expect(firstCard.querySelectorAll('.collage-preview-frame')).toHaveLength(1);
 
     await act(async () => {
       (cards[0] as HTMLButtonElement).click();

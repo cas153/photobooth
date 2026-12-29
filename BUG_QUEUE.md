@@ -16,6 +16,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-007 | done | P2 | 2026-12-29 | Immich album ID should be per-event, not server-wide |
 | BUG-008 | done | P2 | 2026-12-29 | Reorganize admin panel: split event config from global settings |
 | BUG-009 | done | P1 | 2026-12-29 | Overhaul asset system: theme packs + photo collage templates |
+| BUG-010 | done | P1 | 2026-12-29 | Collage template preview in guest picker and admin |
 
 ## Entry template
 
@@ -365,4 +366,20 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - `npm run typecheck`, `npm run test`, `npm run build` pass.
 - **Resolution:** Implemented theme packs under `themes/<pack>/` (`theme.json` + backgrounds/frames/stickers/collages) for the initial seven packs (wedding, party, christmas, halloween, easter, birthday, graduation). Added shared contract types (`ThemePack`, `CollageTemplate`, `CollageConfig`, `validateCollageTemplate`), a theme-aware `ContentCatalog` (with legacy fallback), `/api/themes` + `/api/collages`, and `/themes/` static serving. Added the guest `TemplateScreen` picker, multi-photo capture/composition in `App.tsx` and `lib/collage.ts` (1–5 slots, foreground frames), template background preview/progress in `CameraScreen`, hidden background picker in `EditorScreen`, and a Photo collages admin section for the active pack and template toggles. Schema documented in `docs/theme-packs.md`; requirements updated.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 119 passed (server 54, web 65); `npm run build` — exit 0. Manual browser check on a scratch server: template picker listed the active collage templates, a 3-photo template captured three photos and produced a 1200×1800 collage canvas with the frame drawn on top, save screen showed “Photo saved ✓”, and admin pack switching / template toggling persisted to config (`activeThemePackId: party`, `activeTemplateIds: [party-classic-3]`).
+
+### BUG-010 — Collage template preview in guest picker and admin
+- **Status:** done
+- **Priority:** P1
+- **Reported:** 2026-12-29
+- **Request:** "When the guest is selecting a frame, please show a preview of the background, frame overlays, and a box for each photo taken with a number representing its order. This preview should also be used in the event admin to enable/disable templates for the event."
+- **Repro / context:** The guest template picker currently shows only the background thumbnail plus text, and the admin Photo collages list shows only template names/photo counts. Neither surfaces the frame overlays or the numbered photo-slot layout, so guests and admins cannot see how a template will compose before selecting or enabling it.
+- **Acceptance criteria:**
+  - Guest template picker shows a preview for each active template: background image, all foreground frame overlays at their template coordinates, and a box for each photo slot with a number representing capture order (1, 2, 3, …).
+  - The same preview component is used in the admin Photo collages section for each template alongside its enable/disable toggle.
+  - Preview scales to fit its container while preserving the background aspect ratio; slot and frame positions remain accurate.
+  - Preview supports 1–5 photo slots and optional foregrounds.
+  - Tests cover preview rendering (background, foregrounds, numbered boxes) and its use in the guest picker and admin UI.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:** Added a reusable `CollagePreview` component (`apps/web/src/components/CollagePreview.tsx`) that renders the template background, foreground frame overlays at their template rectangles, and a numbered box for each photo slot in capture order (percentages scale with the background aspect ratio). The guest `TemplateScreen` now uses the preview in each template card, and the admin Photo collages section renders the same preview beside each template’s enable/disable toggle. Added preview styles and tests covering background/frame/numbered-box rendering, 1–5 photo slots, and guest/admin integration.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 121 passed (server 54, web 67); `npm run build` — exit 0. Manual browser check: the guest template picker on the demo server showed both active templates with background, frame overlay, and numbered photo boxes (1,2,3 and 1); the admin Photo collages section on a scratch server showed the same previews beside the enable/disable toggles.
 

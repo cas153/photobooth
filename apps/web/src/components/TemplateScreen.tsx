@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CollageTemplate, PublicConfig, ThemePack } from '@photobooth/shared';
 import { api } from '../lib/api';
 import { allCollages, resolveActiveCollages } from '../lib/collage';
+import { CollagePreview } from './CollagePreview';
 
 interface Props {
   config: PublicConfig;
@@ -92,7 +93,7 @@ export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) 
               aria-label={`Select ${template.name}`}
             >
               <div className="template-thumb">
-                <img src={template.background.url} alt="" />
+                <CollagePreview template={template} />
               </div>
               <div className="template-info">
                 <h2>{template.name}</h2>

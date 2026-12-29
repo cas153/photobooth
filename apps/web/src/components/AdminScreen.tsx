@@ -5,6 +5,7 @@ import { listCameras } from '../lib/camera';
 import { buildEventUrl } from '../lib/event-url';
 import { FILTERS } from '../lib/pipeline';
 import { LookEditor } from './LookEditor';
+import { CollagePreview } from './CollagePreview';
 
 interface Props {
   config: PublicConfig;
@@ -739,19 +740,26 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                       void saveConfig({ collage: next });
                     };
                     return (
-                      <div key={template.id} className="admin-toggle-row">
-                        <span>
-                          {template.name}{' '}
-                          <span className="meta">
-                            ({template.photos.length} photo{template.photos.length === 1 ? '' : 's'})
-                          </span>
-                        </span>
-                        <button
-                          className={`toggle${active ? ' on' : ''}`}
-                          role="switch"
-                          aria-checked={active}
-                          onClick={toggle}
-                        />
+                      <div key={template.id} className="collage-template-row">
+                        <div className="collage-template-preview">
+                          <CollagePreview template={template} />
+                        </div>
+                        <div className="collage-template-meta">
+                          <div className="admin-toggle-row">
+                            <span>
+                              {template.name}{' '}
+                              <span className="meta">
+                                ({template.photos.length} photo{template.photos.length === 1 ? '' : 's'})
+                              </span>
+                            </span>
+                            <button
+                              className={`toggle${active ? ' on' : ''}`}
+                              role="switch"
+                              aria-checked={active}
+                              onClick={toggle}
+                            />
+                          </div>
+                        </div>
                       </div>
                     );
                   })

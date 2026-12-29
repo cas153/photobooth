@@ -135,7 +135,17 @@ describe('AdminScreen layout', () => {
         { x1: 600, y1: 0, x2: 1200, y2: 900 },
         { x1: 0, y1: 900, x2: 1200, y2: 1800 },
       ],
-      foregrounds: [],
+      foregrounds: [
+        {
+          id: 'wedding-frame',
+          file: 'frames/wedding-frame.svg',
+          url: '/themes/wedding/frames/wedding-frame.svg',
+          x1: 0,
+          y1: 0,
+          x2: 1200,
+          y2: 1800,
+        },
+      ],
     };
     const theme: ThemePack = {
       id: 'wedding',
@@ -165,6 +175,14 @@ describe('AdminScreen layout', () => {
 
     expect(container.textContent).toContain('Photo collages');
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
+
+    const row = container.querySelector('.collage-template-row') as HTMLElement | null;
+    expect(row).not.toBeNull();
+    expect(row!.querySelectorAll('.collage-preview-photo')).toHaveLength(3);
+    expect(row!.querySelectorAll('.collage-preview-frame')).toHaveLength(1);
+    expect(
+      Array.from(row!.querySelectorAll('.collage-preview-number')).map((n) => n.textContent),
+    ).toEqual(['1', '2', '3']);
 
     const toggle = container.querySelector('.collage-pack .toggle') as HTMLButtonElement | null;
     expect(toggle).not.toBeNull();
