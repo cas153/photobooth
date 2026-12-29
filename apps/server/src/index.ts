@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   const env = process.env;
   console.log(
     `Integrations — Immich base URL: ${env.IMMICH_BASE_URL || '(unset — admin page)'} · ` +
-      `album: ${env.IMMICH_ALBUM_ID || '(unset)'} · api key: ${env.IMMICH_API_KEY ? 'set' : 'unset'} · ` +
+      `album: per-event (admin page) · api key: ${env.IMMICH_API_KEY ? 'set' : 'unset'} · ` +
       `enabled(env): ${env.IMMICH_ENABLED ?? '(admin page)'} | ` +
       `SMTP: ${env.SMTP_HOST ? `${env.SMTP_HOST}:${env.SMTP_PORT || 587}` : 'unset (emails queue locally)'}`,
   );

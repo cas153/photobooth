@@ -13,7 +13,7 @@ into an album** vs **writing into an Immich external-library folder**.
 
 ## Decision
 
-**Immich: API upload into a shared album** (option 1 from `agent-design.md`).
+**Immich: API upload into a per-event album** (option 1 from `agent-design.md`).
 
 - Upload: `POST {baseUrl}/api/assets` — multipart with `assetData` (file),
   `deviceAssetId`, `deviceId`, `fileCreatedAt`, `fileModifiedAt`, authenticated
@@ -22,13 +22,15 @@ into an album** vs **writing into an Immich external-library folder**.
 - Album add: `PUT {baseUrl}/api/albums/{albumId}/assets` with `{"ids":[…]}`
   (stable endpoint, v1→v2). Bulk variant `PUT /api/albums/assets` exists for
   multi-album; single-album booth use keeps it simple.
-- Rationale: guests get a shareable album/link immediately without host-side
-  filesystem coupling; no risk of corrupting an external library; duplicate
-  detection is built in. External-library writes remain a config option only if
-  the host explicitly mounts one (out of MVP scope).
+- Rationale: guests get a shareable album/link per event immediately without
+  host-side filesystem coupling; no risk of corrupting an external library;
+  duplicate detection is built in. External-library writes remain a config
+  option only if the host explicitly mounts one (out of MVP scope).
 - The Immich API key lives in **env** (`IMMICH_API_KEY`), never in
-  `data/config.json`; the admin UI configures URL/album id and shows connection
-  status.
+  `data/config.json`. Base URL and enabled can be set in env or the admin UI
+  (env overrides); the album ID is stored per event in that event's config and
+  is never overridden by server env, so each event exports to its own album.
+  The admin UI configures URL/album id per event and shows connection status.
 
 **Email: durable queue + SMTP send.**
 
@@ -47,5 +49,6 @@ into an album** vs **writing into an Immich external-library folder**.
 - Photo files are stored under `data/photos/` (Docker volume) with sha256-named
   dedupe; the queue and Immich export reference those paths/ids.
 - `POST /api/admin/export/immich` uploads any photo not yet exported and records
-  returned Immich asset ids in `data/immich-state.json` (idempotent re-runs).
+  returned Immich asset ids on the photo metadata (idempotent re-runs); album
+  adds use the event's own album id.
 - No secrets in the repo or config JSON; docker-compose wires env through.

@@ -12,15 +12,17 @@ export interface ImmichUploader {
 
 /**
  * Merge env-provided Immich connection settings over the stored config: a
- * non-empty env value wins, so a .env / Docker environment can configure
- * export without touching the admin page. Booth-global (same for all events).
+ * non-empty env value wins for enabled/base URL, so a .env / Docker
+ * environment can configure export without touching the admin page. Album ID
+ * is always the event's own config value — it is never overridden by server
+ * env, because each event exports to its own album.
  */
 export function resolveImmichConfig(config: ImmichConfig, env: NodeJS.ProcessEnv = process.env): ImmichConfig {
   const enabledEnv = env.IMMICH_ENABLED?.trim();
   return {
     enabled: enabledEnv ? /^(1|true|yes|on)$/i.test(enabledEnv) : config.enabled,
     baseUrl: env.IMMICH_BASE_URL || config.baseUrl,
-    albumId: env.IMMICH_ALBUM_ID || config.albumId,
+    albumId: config.albumId,
   };
 }
 

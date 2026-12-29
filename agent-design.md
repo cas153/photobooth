@@ -4,7 +4,7 @@ Agent count isn't the multiplier here; **exclusive file ownership, a frozen cont
 
 One thing to settle before writing code: "Immich shared folder" can mean two different things:
 
-1. **API upload into a shared Immich album** — recommended. Upload via `POST /api/assets` (multipart `assetData`) and add to an album via Immich's album endpoints; recent versions expose bulk adds such as `PUT /api/albums/assets`. Share the album with users or a public link/QR.
+1. **API upload into a per-event Immich album** — recommended. Upload via `POST /api/assets` (multipart `assetData`) and add to an album via Immich's album endpoints; recent versions expose bulk adds such as `PUT /api/albums/assets`. Share each event's album with users or a public link/QR.
 2. **Write files into an external-library folder mounted into Immich** — Immich scans it and shows the assets in the library, but they aren't automatically a shared album; guest access still needs an album or API step.
 
 That decision belongs in an ADR before the Immich agent starts.

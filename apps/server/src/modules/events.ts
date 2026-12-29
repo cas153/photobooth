@@ -368,6 +368,10 @@ export class EventStore implements EventRegistry {
     } catch (err) {
       console.error('[events] could not inherit event config, using defaults:', err);
     }
+    // Each event gets its own Immich album: never inherit the base event's
+    // album id. Other Immich settings (enabled/base URL) still inherit so a
+    // new event only needs its album id set.
+    cfg = { ...cfg, immich: { ...cfg.immich, albumId: '' } };
     const id = this.createEventDir(cfg, name);
     this.writeMeta(id, {
       code: this.generateCode(this.existingCodes()),

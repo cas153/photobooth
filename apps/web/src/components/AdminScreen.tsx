@@ -589,7 +589,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </h2>
         <p className="small">
           API key comes from the <code>IMMICH_API_KEY</code> env var (never stored in config).
-          Set <code>IMMICH_BASE_URL</code>/<code>IMMICH_ALBUM_ID</code> there or below.
+          Set <code>IMMICH_BASE_URL</code> there or below; album ID is configured per event below.
         </p>
         <div className="admin-toggle-row">
           <span>Enable Immich export</span>
@@ -617,7 +617,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             />
           </div>
           <div className="admin-field">
-            <label htmlFor="a-immich-album">Album ID</label>
+            <label htmlFor="a-immich-album">Album ID (this event)</label>
             <input
               id="a-immich-album"
               type="text"

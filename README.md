@@ -65,7 +65,7 @@ ever baked into the image.
 | Var | Purpose |
 |---|---|
 | `IMMICH_API_KEY` | Immich API key — **secret, env only**, never stored in config |
-| `IMMICH_BASE_URL` / `IMMICH_ALBUM_ID` / `IMMICH_ENABLED` | Immich connection; non-empty values override the admin page |
+| `IMMICH_BASE_URL` / `IMMICH_ENABLED` | Immich connection; non-empty values override the admin page. Album ID is set per event in the admin page |
 | `SMTP_HOST/PORT/USER/PASS/FROM` | Guest email delivery — **secrets, env only**; without a host, emails queue for later |
 | `PORT` | Server port (default `8080`) |
 | `ADMIN_CODE` | Seed admin code on first boot only (default `0000`; change it in the admin page) |

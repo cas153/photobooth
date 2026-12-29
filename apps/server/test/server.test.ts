@@ -8,7 +8,7 @@ import { EventStore } from '../src/modules/events.js';
 import { EmailQueue } from '../src/modules/email-queue.js';
 import { PhotoStore } from '../src/modules/photos.js';
 import { ContentCatalog } from '../src/modules/catalog.js';
-import { ImmichClient, exportToImmich, uploadPhotoToImmich } from '../src/modules/immich.js';
+import { ImmichClient, exportToImmich, uploadPhotoToImmich, resolveImmichConfig } from '../src/modules/immich.js';
 import { buildApp } from '../src/app.js';
 
 let dir: string;
@@ -159,7 +159,7 @@ describe('EventStore', () => {
     expect(events.idForCode('AB12')).toBeNull(); // wrong format → null
   });
 
-  it('backfills codes for events that predate short links', () => {
+  it('backfills codes for events that predate short links', async () => {
     const events = new EventStore(dir, '0000');
     const id = events.list()[0].id;
     rmSync(join(events.eventDir(id), 'meta.json')); // simulate a pre-feature event
@@ -167,6 +167,22 @@ describe('EventStore', () => {
     const meta = reloaded.list().find((e) => e.id === id);
     expect(meta?.code).toMatch(/^[a-z0-9]{6}$/);
     expect(reloaded.idForCode(meta!.code)).toBe(id);
+  });
+
+  it('does not inherit the base event Immich album id on create', () => {
+    const events = new EventStore(dir, '0000');
+    const first = events.list()[0];
+    const firstConfig = new ConfigStore(events.eventDir(first.id));
+    firstConfig.update({
+      immich: { enabled: true, baseUrl: 'http://immich.test', albumId: 'album-first' },
+    });
+
+    const second = events.create('Second', first.id);
+    const secondConfig = new ConfigStore(events.eventDir(second.id));
+    expect(secondConfig.get().immich.albumId).toBe('');
+    expect(secondConfig.get().immich.enabled).toBe(true);
+    expect(secondConfig.get().immich.baseUrl).toBe('http://immich.test');
+    expect(firstConfig.get().immich.albumId).toBe('album-first');
   });
 });
 
@@ -376,6 +392,30 @@ describe('ImmichClient + exportToImmich', () => {
       expect(result.assetId).toBe('imm-final-1');
       expect(store.get(photo.id)!.immichAssetId).toBe('imm-final-1');
     });
+  });
+});
+
+describe('resolveImmichConfig (per-event album ID)', () => {
+  it('uses the event album id and ignores IMMICH_ALBUM_ID from env', () => {
+    const resolved = resolveImmichConfig(
+      { enabled: true, baseUrl: 'http://event.test', albumId: 'album-event' },
+      {
+        IMMICH_ALBUM_ID: 'album-env',
+        IMMICH_BASE_URL: 'http://env.test',
+        IMMICH_ENABLED: 'false',
+      },
+    );
+    expect(resolved.albumId).toBe('album-event');
+    expect(resolved.baseUrl).toBe('http://env.test');
+    expect(resolved.enabled).toBe(false);
+  });
+
+  it('keeps the event album id empty even when IMMICH_ALBUM_ID is set', () => {
+    const resolved = resolveImmichConfig(
+      { enabled: true, baseUrl: 'http://event.test', albumId: '' },
+      { IMMICH_ALBUM_ID: 'album-env' },
+    );
+    expect(resolved.albumId).toBe('');
   });
 });
 
@@ -834,7 +874,8 @@ describe('HTTP API (app.inject)', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it('POST /api/photos/:id/immich uploads when Immich is configured', async () => {
+  it('POST /api/photos/:id/immich uploads when Immich is configured and uses the event album id', async () => {
+    const albumCalls: string[] = [];
     const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const u = String(url);
       if (u.includes('/api/assets') && init?.method === 'POST') {
@@ -842,6 +883,10 @@ describe('HTTP API (app.inject)', () => {
           status: 201,
           headers: { 'Content-Type': 'application/json' },
         });
+      }
+      if (u.includes('/api/albums/') && init?.method === 'PUT') {
+        albumCalls.push(u);
+        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response('not found', { status: 404 });
     });
@@ -856,10 +901,23 @@ describe('HTTP API (app.inject)', () => {
         webDistDir: join(immichDir, 'no-dist'),
         adminCodeSeed: '0000',
         immichApiKey: 'key',
-        env: { IMMICH_ENABLED: 'true', IMMICH_BASE_URL: 'http://immich.test' },
+        env: {
+          IMMICH_ENABLED: 'true',
+          IMMICH_BASE_URL: 'http://immich.test',
+          IMMICH_ALBUM_ID: 'album-env',
+        },
       });
       immichApp = built.app;
       await immichApp.ready();
+      const cfgRes = await immichApp.inject({
+        method: 'PUT',
+        url: '/api/admin/config',
+        headers: { 'x-admin-code': '0000', 'Content-Type': 'application/json' },
+        payload: { immich: { albumId: 'album-event' } },
+      });
+      expect(cfgRes.statusCode).toBe(200);
+      expect(built.services.runtime.immichConfig(null).albumId).toBe('album-event');
+
       const upload = await immichApp.inject({
         method: 'POST',
         url: '/api/photos?sessionId=s&seq=0&camera=C&cameraId=',
@@ -877,6 +935,9 @@ describe('HTTP API (app.inject)', () => {
       const stored = built.services.runtime.forEvent(null).photos.get(photoId);
       expect(stored?.immichAssetId).toBe('imm-http-1');
       expect(fetchMock).toHaveBeenCalled();
+      expect(albumCalls).toHaveLength(1);
+      expect(albumCalls[0]).toContain('/api/albums/album-event/assets');
+      expect(albumCalls[0]).not.toContain('album-env');
     } finally {
       if (immichApp) await immichApp.close();
       vi.unstubAllGlobals();

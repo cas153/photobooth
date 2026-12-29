@@ -13,6 +13,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-004 | done | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
 | BUG-005 | done | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
 | BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
+| BUG-007 | done | P2 | 2026-12-29 | Immich album ID should be per-event, not server-wide |
 
 ## Entry template
 
@@ -263,3 +264,38 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
   - `node scripts/commit-milestone.mjs BUG-001,BUG-002 ...` — created commit
     `6c6e509` on `main`.
+
+
+### BUG-007 — Immich album ID should be per-event, not server-wide
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-29
+- **Request:** "Let's make album ID a property of the event and not the server. Each event should have its own album if we're using this integration."
+- **Repro / context:** `resolveImmichConfig()` currently lets `IMMICH_ALBUM_ID` from the environment override every event's `immich.albumId`. The startup log reports a single server-wide album, and `EventStore.create()` inherits the base event's album ID, so multiple events can share one album.
+- **Acceptance criteria:**
+  - `resolveImmichConfig()` ignores `IMMICH_ALBUM_ID`; `albumId` always comes from the event's config.
+  - Each event has an independent `immich.albumId`; creating a new event starts with an empty album ID (does not inherit the base event's album).
+  - Admin UI copy/labels clarify the album ID is per-event and env `IMMICH_ALBUM_ID` is no longer used.
+  - Startup log no longer reports a single server-wide album.
+  - Tests cover per-event album isolation, env album not overriding event config, new event not inheriting album ID, and Immich upload/export using the event's album.
+  - `.env.example` and ADR 0004 are updated for per-event album IDs.
+  - `npm run typecheck`, `npm run test`, `npm run build` pass.
+- **Resolution:**
+  - `resolveImmichConfig()` now always uses the event config's `albumId`; the
+    server-level `IMMICH_ALBUM_ID` env var is ignored. `IMMICH_ENABLED` and
+    `IMMICH_BASE_URL` env overrides remain booth-wide.
+  - `EventStore.create()` clears `immich.albumId` when creating a new event so
+    it cannot inherit the base event's album; other Immich settings still
+    inherit.
+  - Startup log now reports `album: per-event (admin page)` instead of a single
+    env album id.
+  - Admin UI copy and the album field label now make clear the album ID is
+    configured per event. `.env.example`, `README.md`, ADR 0004, and
+    `agent-design.md` were updated accordingly.
+  - Added tests for `resolveImmichConfig` ignoring `IMMICH_ALBUM_ID`,
+    `EventStore.create()` clearing the album id, and the HTTP Immich upload
+    using the event's album id rather than the env album.
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 92 passed (server 47, web 45)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
