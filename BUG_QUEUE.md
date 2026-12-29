@@ -12,7 +12,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-003 | in_progress | P1 | 2026-12-29 | Event URL loading mutates active event; active event should be per-user |
 | BUG-004 | queued | P2 | 2026-12-29 | Crowd collaboration: "Open On Your Phone" QR button/dialog |
 | BUG-005 | queued | P2 | 2026-12-29 | Upload finalized photo to Immich on "Next guest" |
-| BUG-006 | in_progress | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
+| BUG-006 | done | P2 | 2026-12-29 | Auto-commit milestones when an issue is closed |
 
 ## Entry template
 
@@ -165,7 +165,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 - **Verified:** _pending_
 
 ### BUG-006 — Auto-commit milestones when an issue is closed
-- **Status:** in_progress
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-29
 - **Request:** Github is now live. Let's automatically commit our milestones each
@@ -184,5 +184,19 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Commit the current closed milestones (BUG-001, BUG-002) using the new
     process.
   - `npm run typecheck`, `npm run test`, `npm run build` pass before the commit.
-- **Resolution:** _pending_
-- **Verified:** _pending_
+- **Resolution:**
+  - Added `scripts/commit-milestone.mjs`. It accepts one or more comma-separated
+    BUG IDs and a commit message, verifies every referenced `BUG_QUEUE.md`
+    entry is `done`, stages all changes (`git add -A`), and commits with the
+    BUG ID(s) appended to the message.
+  - Added the "Milestone commits (project rule)" section to `AGENTS.md`: close a
+    queue entry, pass the verification gates, then run the helper; push when
+    the remote is live.
+  - Used the helper to commit the already-closed milestones BUG-001 and BUG-002
+    as `6c6e509` (includes the modular refactor and the BUG-006 automation).
+- **Verified:**
+  - `npm run typecheck` — exit 0 (shared, server, web)
+  - `npm run test` — 76 passed (server 37, web 39)
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded)
+  - `node scripts/commit-milestone.mjs BUG-001,BUG-002 ...` — created commit
+    `6c6e509` on `main`.
