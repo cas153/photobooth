@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { PhotoTemplate, PublicConfig, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { allPhotoTemplates, resolveActivePhotoTemplates } from '../lib/photo-template';
@@ -16,7 +16,7 @@ interface Props {
  * Guest Photo template picker: shows the event's active Photo templates.
  * Selecting one starts a multi-photo capture session driven by the template.
  */
-export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) {
+export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props): ReactElement {
   const [themes, setThemes] = useState<ThemePack[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fallbackRef = useRef(false);

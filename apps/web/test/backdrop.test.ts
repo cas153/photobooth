@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { defaultConfig } from '@boothstack/shared';
+import { defaultConfig, type BehaviorConfig } from '@boothstack/shared';
 import {
   defaultBackdropSelection,
   resolveCutoutMode,
   selectBackdrop,
 } from '../src/lib/backdrop';
 
-const baseBehavior = () => defaultConfig().behavior;
+function baseBehavior(): BehaviorConfig {
+  return defaultConfig().behavior;
+}
 
 describe('resolveCutoutMode', () => {
   it('turns Cutout off when no Backdrop is selected', () => {

@@ -5,12 +5,14 @@
  * which Safari does not support on canvas).
  */
 
+/** RGBA pixel buffer used by the pure Camera Effect pipeline. */
 export interface PixelBuf {
   data: Uint8ClampedArray;
   width: number;
   height: number;
 }
 
+/** Known Camera Effect ids (including 'none'). */
 export type CameraEffectId =
   | 'none'
   | 'clarendon'

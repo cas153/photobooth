@@ -6,8 +6,8 @@
  * capabilities so server-backed features can degrade cleanly.
  */
 
-import { boothApi } from './api/booth';
-import { adminApi } from './api/admin';
+import { boothApi, type BoothApi } from './api/booth';
+import { adminApi, type AdminApi } from './api/admin';
 import { demoAdminApi, demoBoothApi } from './api/demo';
 import { isHeadlessDemo } from './demo-mode';
 import type { ApiCapabilities } from './api/types';
@@ -30,8 +30,10 @@ const DEMO_CAPABILITIES: ApiCapabilities = {
   adminWrites: false,
 };
 
-export const api = isHeadlessDemo()
+/** Combined Booth API facade for the real Booth Server or headless demo. */
+export const api: BoothApi & AdminApi & { capabilities: ApiCapabilities } = isHeadlessDemo()
   ? { ...demoBoothApi, ...demoAdminApi, capabilities: DEMO_CAPABILITIES }
   : { ...boothApi, ...adminApi, capabilities: REAL_CAPABILITIES };
 
+/** Type of the combined Booth API facade. */
 export type Api = typeof api;

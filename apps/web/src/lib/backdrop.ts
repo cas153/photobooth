@@ -9,6 +9,7 @@
 
 import type { BehaviorConfig, CutoutMode } from '@boothstack/shared';
 
+/** Backdrop id plus the Cutout mode implied by it. */
 export interface BackdropSelection {
   backdropId: string;
   cutoutMode: CutoutMode;

@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import { eventIdFromRequest } from '../lib/request-event.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
+/** Dependencies required by the static content and SPA route module. */
 export interface StaticRouteDeps {
   runtime: EventRuntime;
   backgroundsDir: string;

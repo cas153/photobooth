@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EmailQueueEntry, SmtpConfig } from '@boothstack/shared';
 
+/** SMTP environment overrides for the email sender. */
 export interface SmtpEnv {
   host?: string;
   port?: string;

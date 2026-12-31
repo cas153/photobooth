@@ -46,12 +46,14 @@ const DEMO_THEME_FRAMES: ThemeAsset[] = [
   { id: 'party-landscape-3', name: 'Party Landscape 3-Photo Frame', url: `${PARTY_THEME_PREFIX}frames/party-landscape-3.png` },
 ];
 
+/** Backdrop catalog bundled from the Party theme for the headless demo. */
 export const DEMO_BACKDROPS: BackgroundItem[] = DEMO_THEME_BACKDROPS.map((backdrop) => ({
   id: `party/${backdrop.id}`,
   name: `Party — ${backdrop.name}`,
   url: backdrop.url,
 }));
 
+/** Photo templates bundled from the Party theme for the headless demo. */
 export const DEMO_PHOTO_TEMPLATES: PhotoTemplate[] = [
   {
     id: 'party-portrait-1',
@@ -193,6 +195,7 @@ export const DEMO_PHOTO_TEMPLATES: PhotoTemplate[] = [
   },
 ];
 
+/** Party theme pack bundled for the headless demo. */
 export const DEMO_THEME: ThemePack = {
   id: 'party',
   name: 'Party',
@@ -203,6 +206,7 @@ export const DEMO_THEME: ThemePack = {
   photoTemplates: DEMO_PHOTO_TEMPLATES,
 };
 
+/** Party sticker pack bundled for the headless demo. */
 export const DEMO_STICKER_PACKS: StickerPack[] = [
   {
     id: 'party',
@@ -227,6 +231,7 @@ export const DEMO_STICKER_PACKS: StickerPack[] = [
   },
 ];
 
+/** Event identity served by the headless demo. */
 export const DEMO_EVENT_INFO: EventInfo = {
   id: 'demo-event',
   name: 'BoothStack Demo',
@@ -234,6 +239,7 @@ export const DEMO_EVENT_INFO: EventInfo = {
   serverHostname: '',
 };
 
+/** Admin event metadata served by the headless demo. */
 export const DEMO_EVENT_META: EventMeta = {
   id: 'demo-event',
   name: 'BoothStack Demo',
@@ -293,6 +299,7 @@ export const demoConfig: PublicConfig = {
   },
 };
 
+/** Guest-facing Booth API backed by bundled demo data. */
 export const demoBoothApi: BoothApi = {
   getConfig: async () => demoConfig,
   getEventInfo: async () => DEMO_EVENT_INFO,
@@ -316,6 +323,7 @@ export const demoBoothApi: BoothApi = {
   }),
 };
 
+/** Read-only admin API backed by bundled demo data. */
 export const demoAdminApi: AdminApi = {
   adminVerify: async () => true,
   adminUpdateConfig: async () => {

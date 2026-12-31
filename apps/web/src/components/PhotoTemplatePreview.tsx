@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { PhotoTemplate } from '@boothstack/shared';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
  * for each photo slot in capture order. Used by the guest Photo template
  * picker and the admin Photo template activation list.
  */
-export function PhotoTemplatePreview({ template, className = '' }: Props) {
+export function PhotoTemplatePreview({ template, className = '' }: Props): ReactElement {
   const { backdrop, photos, foregrounds } = template;
   const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 

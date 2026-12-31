@@ -384,7 +384,7 @@ export class EventStore implements EventRegistry {
         if (cfg.title) name = cfg.title;
       }
     } catch {
-      /* fall back to placeholder */
+      // fall back to placeholder
     }
     let photoCount = 0;
     try {
@@ -394,7 +394,7 @@ export class EventStore implements EventRegistry {
         if (Array.isArray(idx)) photoCount = idx.length;
       }
     } catch {
-      /* corrupt index → 0 */
+      // corrupt index → 0
     }
     return {
       id,

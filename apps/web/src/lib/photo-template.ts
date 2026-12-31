@@ -17,6 +17,7 @@ import type {
 import { computeMask, loadImageCached } from './process';
 import { applyCameraEffect, type CameraEffectId, type PixelBuf } from './pipeline';
 
+/** Rectangle in template canvas coordinates (x/y/w/h). */
 export interface PhotoTemplateRect {
   x: number;
   y: number;
@@ -24,6 +25,7 @@ export interface PhotoTemplateRect {
   h: number;
 }
 
+/** Options for composing a Photo template into a final canvas. */
 export interface PhotoTemplateOptions {
   cutoutMode: CutoutMode;
   keyColor: string;

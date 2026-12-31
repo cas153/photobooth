@@ -9,8 +9,10 @@
 // Camera
 // ---------------------------------------------------------------------------
 
+/** Camera source kinds exposed by the Booth Server. */
 export type CameraKind = 'webcam' | 'uvc' | 'ptp';
 
+/** Camera device metadata exposed by the Booth Server and web app. */
 export interface CameraInfo {
   id: string;
   kind: CameraKind;
@@ -34,8 +36,10 @@ export interface CaptureSource {
 // Photos & storage
 // ---------------------------------------------------------------------------
 
+/** Supported photo MIME types. */
 export type PhotoMime = 'image/jpeg' | 'image/png';
 
+/** Stored photo metadata and its public file URL. */
 export interface Photo {
   id: string;
   sessionId: string;
@@ -48,6 +52,7 @@ export interface Photo {
   sha256?: string;
 }
 
+/** Photo stored by the Booth Server with size, Immich, and delete metadata. */
 export interface StoredPhoto extends Photo {
   bytes: number;
   /** Immich asset id once exported (see ADR 0004). */
@@ -63,8 +68,10 @@ export interface StoredPhoto extends Photo {
 // Email queue (durable, JSON-file backed — see ADR 0004)
 // ---------------------------------------------------------------------------
 
+/** Email queue entry lifecycle status. */
 export type EmailStatus = 'queued' | 'sending' | 'sent' | 'failed';
 
+/** Durable email-to-photo queue entry. */
 export interface EmailQueueEntry {
   id: string;
   photoId: string;
@@ -81,8 +88,10 @@ export interface EmailQueueEntry {
 // Config (admin-editable; persisted to data/config.json)
 // ---------------------------------------------------------------------------
 
+/** Cutout method for replacing a photo's Backdrop. */
 export type CutoutMode = 'none' | 'chroma' | 'ai';
 
+/** Admin-editable attract-screen theme colors and menu background. */
 export interface ThemeConfig {
   /** Button color: primary buttons and call-to-action controls. */
   primary: string;
@@ -94,6 +103,7 @@ export interface ThemeConfig {
   menuBackground: string;
 }
 
+/** Guest behavior and image-processing settings for an event. */
 export interface BehaviorConfig {
   cameraEffectsEnabled: boolean;
   stickersEnabled: boolean;
@@ -133,6 +143,7 @@ export interface BehaviorConfig {
   autoSnap: boolean;
 }
 
+/** Camera source settings for the booth. */
 export interface CameraConfig {
   /** Preferred device id from enumerateDevices(); '' = let the browser pick. */
   deviceId: string;
@@ -142,12 +153,14 @@ export interface CameraConfig {
   defaultCameraEffect: string;
 }
 
+/** Per-event Immich export configuration. */
 export interface ImmichConfig {
   enabled: boolean;
   baseUrl: string;
   albumId: string;
 }
 
+/** Email delivery configuration for guest photo requests. */
 export interface SmtpConfig {
   enabled: boolean;
   from: string;
@@ -156,6 +169,7 @@ export interface SmtpConfig {
   body: string;
 }
 
+/** Active theme pack and Photo template selection for an event. */
 export interface PhotoTemplateConfig {
   /** Active theme pack id ('' = no specific pack; all packs may be used). */
   activeThemePackId: string;
@@ -163,6 +177,7 @@ export interface PhotoTemplateConfig {
   activeTemplateIds: string[];
 }
 
+/** Active sticker pack selection for an event. */
 export interface StickerPackConfig {
   /**
    * Sticker pack ids enabled for the event. Omitted (undefined) means all
@@ -171,6 +186,7 @@ export interface StickerPackConfig {
   activePackIds?: string[];
 }
 
+/** Full per-event BoothStack configuration. */
 export interface AppConfig {
   /**
    * Admin code hash. Booth-global now: the live value lives in data/state.json
@@ -218,13 +234,16 @@ export interface ServerInfo {
   hostname: string;
 }
 
+/** Request body for setting the booth-global server hostname. */
 export interface ServerHostnameRequest {
   hostname: string;
 }
 
 
+/** Default admin code used when no code hash is configured. */
 export const DEFAULT_ADMIN_CODE = '0000';
 
+/** Build the default BoothStack configuration. */
 export function defaultConfig(adminCodeHash?: string): AppConfig {
   return {
     adminCodeHash,
@@ -281,24 +300,28 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
 // Content catalogs (Backdrops / stickers served from disk)
 // ---------------------------------------------------------------------------
 
+/** Backdrop image item served from the content catalog. */
 export interface BackgroundItem {
   id: string;
   name: string;
   url: string;
 }
 
+/** Sticker pack with its individual sticker items. */
 export interface StickerPack {
   id: string;
   name: string;
   stickers: { id: string; name: string; url: string }[];
 }
 
+/** Named asset (Backdrop or frame) in a theme pack. */
 export interface ThemeAsset {
   id: string;
   name: string;
   url: string;
 }
 
+/** Backdrop image metadata for a Photo template. */
 export interface PhotoTemplateBackdrop {
   id: string;
   file: string;
@@ -307,6 +330,7 @@ export interface PhotoTemplateBackdrop {
   height: number;
 }
 
+/** Rectangle where a captured photo is placed in a Photo template. */
 export interface PhotoTemplateSlot {
   x1: number;
   y1: number;
@@ -316,6 +340,7 @@ export interface PhotoTemplateSlot {
   label?: string;
 }
 
+/** Foreground frame overlay placed over a Photo template. */
 export interface PhotoTemplateForeground {
   id?: string;
   file: string;
@@ -326,6 +351,7 @@ export interface PhotoTemplateForeground {
   y2: number;
 }
 
+/** Photo template definition with Backdrop, photo slots, and foregrounds. */
 export interface PhotoTemplate {
   id: string;
   name: string;
@@ -336,6 +362,7 @@ export interface PhotoTemplate {
   foregrounds: PhotoTemplateForeground[];
 }
 
+/** Theme pack containing Backdrops, frames, and Photo templates. */
 export interface ThemePack {
   id: string;
   name: string;
@@ -389,6 +416,7 @@ export function validatePhotoTemplate(template: PhotoTemplate): string[] {
 // API envelopes
 // ---------------------------------------------------------------------------
 
+/** Standard API error envelope. */
 export interface ApiError {
   error: string;
   message?: string;
@@ -397,6 +425,7 @@ export interface ApiError {
 /** Public config handed to the booth UI (admin code never leaves the server). */
 export type PublicConfig = Omit<AppConfig, 'adminCodeHash'>;
 
+/** Strip the admin code hash before sending config to the Booth Web App. */
 export function toPublicConfig(config: AppConfig): PublicConfig {
   const { adminCodeHash: _hash, ...rest } = config;
   return rest;
@@ -419,6 +448,7 @@ export interface PhotoUploadMeta {
   cameraId: string;
 }
 
+/** Result of uploading a stored photo. */
 export interface PhotoUploadResult {
   photo: StoredPhoto;
   duplicate: boolean;
@@ -426,10 +456,12 @@ export interface PhotoUploadResult {
   deleteToken: string;
 }
 
+/** Request body for emailing a stored photo to the guest. */
 export interface EmailPhotoRequest {
   email: string;
 }
 
+/** Result of requesting email delivery for a stored photo. */
 export interface EmailPhotoResult {
   queued: boolean;
   delivered: boolean;
@@ -437,11 +469,13 @@ export interface EmailPhotoResult {
   reason?: string;
 }
 
+/** Result of flushing pending queued emails. */
 export interface EmailFlushResult {
   flushed: number;
   results: { id: string; ok: boolean; reason?: string }[];
 }
 
+/** Result of checking the Immich connection and configuration. */
 export interface ImmichStatusResult {
   ok: boolean;
   version?: string;
@@ -450,6 +484,7 @@ export interface ImmichStatusResult {
   albumId: string;
 }
 
+/** Result of a bulk Immich export batch. */
 export interface ImmichExportResult {
   uploaded: number;
   duplicates: number;
@@ -468,24 +503,29 @@ export interface ImmichPhotoResult {
   reason?: string;
 }
 
+/** Request body for changing the admin code. */
 export interface AdminCodeRequest {
   code: string;
 }
 
+/** Result of verifying the admin code. */
 export interface AdminVerifyResult {
   ok: true;
 }
 
+/** Result of creating a new event. */
 export interface EventCreateResult {
   event: EventMeta;
   config: PublicConfig;
 }
 
+/** Result of activating an event for the requesting user. */
 export interface EventActivateResult {
   ok: true;
   config: PublicConfig;
 }
 
+/** Result of deleting an event. */
 export interface EventDeleteResult {
   ok: true;
   activeId: string;

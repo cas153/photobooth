@@ -13,6 +13,7 @@ import type { ContentCatalog } from '../modules/catalog.js';
 import { uploadPhotoToImmich } from '../modules/immich.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
+/** Dependencies required by the guest-facing public API route module. */
 export interface PublicRouteDeps {
   runtime: EventRuntime;
   catalog: ContentCatalog;

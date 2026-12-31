@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { BackgroundItem, PublicConfig } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
@@ -24,7 +24,7 @@ interface Props {
  * pipeline live, so guests see the composite (and the countdown) over their
  * chosen Backdrop instead of only after the photo is taken.
  */
-export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: Props) {
+export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: Props): ReactElement {
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef<CameraSession | null>(null);
   const [backdrops, setBackdrops] = useState<BackgroundItem[]>([]);

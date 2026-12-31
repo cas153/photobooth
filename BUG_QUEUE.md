@@ -35,6 +35,7 @@ Discussions about the codebase are answered directly and are not logged here.
 | BUG-025 | done | P1 | 2026-12-31 | Auto-detect real camera for headless demo |
 | BUG-026 | done | P2 | 2026-12-31 | Code health: glossary terminology, dead code, and required-feature tests |
 | BUG-027 | done | P2 | 2026-12-31 | Presubmit Google Style check for changes over 100 lines |
+| BUG-028 | done | P2 | 2026-12-31 | Refactor code to follow Google TypeScript Style Guide |
 
 ## Entry template
 
@@ -696,3 +697,24 @@ Discussions about the codebase are answered directly and are not logged here.
   - `npm run test` — 169 passed (server 55, web 114 across 15 test files).
   - `npm run build` — exit 0 (shared, server, web; Vite build succeeded).
   - Manual fixture check: a temporary TS file with `var`, `any`, a default export, loose equality, a function expression, `new Array`, a `switch` without `default`, and `export let` reported violations; documented exports and complex `Array<{...}>` types passed; the temporary file was removed.
+
+### BUG-028 — Refactor code to follow Google TypeScript Style Guide
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-31
+- **Request:** Refactor the codebase to follow the Google TypeScript Style Guide (`https://google.github.io/styleguide/tsguide.html`), not only gate future changes.
+- **Repro / context:** BUG-027 added a presubmit gate for changes over 100 lines but deliberately skipped a repo-wide rewrite. A whole-tree presubmit scan reported 94 violations: missing JSDoc on exported declarations, missing explicit return types on exported React components, a `switch` without `default`, and a top-level arrow helper in a test. `tsc --isolatedDeclarations` also reported 14 errors in `apps/web` (component return types, the `api` facade type, and the Vite config default export).
+- **Acceptance criteria:**
+  - Every exported declaration has JSDoc and exported functions have explicit return types.
+  - Every `switch` has a `default` clause; object-literal aliases use interfaces; loose equality, function expressions, `Array`/`Object` constructors, and non-single-quoted strings are eliminated.
+  - `apps/web` passes `--isolatedDeclarations`.
+  - Existing behavior and tests remain unchanged; presubmit, typecheck, test, and build pass.
+- **Resolution:** Added JSDoc to 80 exported declarations across `packages/shared`, `apps/server`, and `apps/web` (including the first exports hidden by file-level comments), added explicit `ReactElement`/`ReactElement | null` return types to `App` and all exported screen components, and added `default: return null;` to the guest-stage switch in `App.tsx`. Converted `SaveState` and `MaskLike` object aliases to interfaces, replaced `Ev` with a top-level `EventSummary` interface in the server test, and converted the `baseBehavior` arrow helper to a function declaration with an explicit `BehaviorConfig` return type. Annotated the combined `api` facade with its contract type, typed the Vite config const with `UserConfigFnObject`, and replaced single-line block comments with `//` comments. No runtime behavior changed.
+- **Verified:**
+  - `npm run presubmit` — 198 changed lines; Google TypeScript Style consistency check passed.
+  - `npm run typecheck` — exit 0 (shared, server, web).
+  - `npm run test` — 169 passed (server 55, web 114 across 15 test files).
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded).
+  - `tsc --noEmit --declaration --isolatedDeclarations` — exit 0 for shared, server, and web.
+  - Whole-tree presubmit scan (`--base 4b825dc642cb6eb9a060e54bf8d69288fbee4904 --threshold 0`) — passed; export audit reports 0 missing JSDoc and 0 missing return types.
+

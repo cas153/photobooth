@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { BackgroundItem, BehaviorConfig, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
@@ -15,7 +15,11 @@ interface Props {
   onExit: () => void;
 }
 
-type SaveState = { kind: 'ok' | 'err'; text: string } | null;
+/** Flash message shown by the admin screen after an action. */
+interface SaveState {
+  kind: 'ok' | 'err';
+  text: string;
+}
 
 /**
  * Admin page (route: #/admin). Gated by the admin code (default 0000).
@@ -25,12 +29,12 @@ type SaveState = { kind: 'ok' | 'err'; text: string } | null;
  *   Integrations and Guest Features.
  * - Global: Server (hostname), Admin (code) and Camera.
  */
-export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
+export function AdminScreen({ config, onConfigChanged, onExit }: Props): ReactElement {
   const readOnly = !api.capabilities.adminWrites;
   const [code, setCode] = useState<string>('');
   const [unlocked, setUnlocked] = useState(readOnly);
   const [draft, setDraft] = useState<PublicConfig>(config);
-  const [save, setSave] = useState<SaveState>(null);
+  const [save, setSave] = useState<SaveState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showEventManager, setShowEventManager] = useState(false);
   const [eventTab, setEventTab] = useState<'attract' | 'guest' | 'templates' | 'photos' | 'export'>('attract');
@@ -216,7 +220,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       setCopiedCode(code);
       window.setTimeout(() => setCopiedCode(null), 1500);
     } catch {
-      /* clipboard unavailable (non-secure context) — nothing to do */
+      // clipboard unavailable (non-secure context) — nothing to do
     }
   };
 

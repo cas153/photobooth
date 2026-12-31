@@ -9,6 +9,7 @@ import {
 import { eventIdFromRequest, setEventCookie } from '../lib/request-event.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
+/** Dependencies required by the event management route module. */
 export interface EventRouteDeps {
   runtime: EventRuntime;
   webDistDir: string;

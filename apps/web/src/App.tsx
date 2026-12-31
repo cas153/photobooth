@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { CutoutMode, PhotoTemplate, PublicConfig, StoredPhoto } from '@boothstack/shared';
 import { api } from './lib/api';
 import { defaultBackdropSelection, selectBackdrop } from './lib/backdrop';
@@ -11,8 +11,10 @@ import { EditorScreen } from './components/EditorScreen';
 import { SaveScreen } from './components/SaveScreen';
 import { AdminScreen } from './components/AdminScreen';
 
+/** Guest-flow stages in capture order: Attract → Photo template → Camera → Editor → Save. */
 export type GuestStage = 'attract' | 'template' | 'camera' | 'editor' | 'save';
 
+/** Mutable booth session state for the current guest session. */
 export interface BoothState {
   guestStage: GuestStage;
   sessionId: string;
@@ -59,7 +61,8 @@ function defaultCameraEffect(config: PublicConfig): CameraEffectId {
     : 'none';
 }
 
-export function App() {
+/** Root Booth Web App component: loads config, routes admin/hash views, and runs the guest flow. */
+export function App(): ReactElement | null {
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [booth, setBooth] = useState<BoothState>(initialBooth);
@@ -367,5 +370,8 @@ export function App() {
           onRetake={retakeSession}
         />
       );
+
+    default:
+      return null;
   }
 }

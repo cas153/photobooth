@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import type { PublicConfig } from '@boothstack/shared';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
  * Uses the same background rule as AttractScreen: image URLs become a
  * background-image, everything else becomes a CSS background (color/gradient).
  */
-export function AttractPreview({ config, className = '', showQr = true }: Props) {
+export function AttractPreview({ config, className = '', showQr = true }: Props): ReactElement {
   const bg = config.theme.menuBackground;
   const isImage = /\.(png|jpe?g|webp|svg)$/i.test(bg);
   const style: CSSProperties = isImage

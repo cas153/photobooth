@@ -13,6 +13,7 @@ import { registerEventRoutes } from './routes/events.js';
 import { registerPublicRoutes } from './routes/public.js';
 import { registerStaticRoutes } from './routes/static.js';
 
+/** Options for building a Booth Server application instance. */
 export interface AppOptions {
   dataDir: string;
   backgroundsDir: string;
@@ -26,6 +27,7 @@ export interface AppOptions {
   env?: NodeJS.ProcessEnv;
 }
 
+/** Runtime services wired into the Booth Server application. */
 export interface AppServices {
   /** Event registry + booth-global state (default event, admin code). */
   events: EventStore;

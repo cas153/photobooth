@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import type { EventInfo, PublicConfig } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { buildEventUrl } from '../lib/event-url';
@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** Attract screen: title + "tap to start", themed with admin colors. */
-export function AttractScreen({ config, onStart, onAdmin }: Props) {
+export function AttractScreen({ config, onStart, onAdmin }: Props): ReactElement {
   const bg = config.theme.menuBackground;
   const isImage = /\.(png|jpe?g|webp|svg)$/i.test(bg);
   const style: CSSProperties = isImage
@@ -32,7 +32,7 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
         if (!cancelled) setEventInfo(info);
       })
       .catch(() => {
-        /* QR falls back to the current page URL if event info is unavailable */
+        // QR falls back to the current page URL if event info is unavailable
       });
     return () => {
       cancelled = true;

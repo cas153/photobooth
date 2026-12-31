@@ -52,6 +52,7 @@ async function createSegmenter(delegate: Delegate): Promise<ImageSegmenter> {
   });
 }
 
+/** Lazily load and cache the MediaPipe selfie segmenter, or null when unavailable. */
 export function getSegmenter(): Promise<ImageSegmenter | null> {
   if (!segmenterPromise) {
     segmenterPromise = (async () => {
@@ -86,12 +87,12 @@ export function getSegmenter(): Promise<ImageSegmenter | null> {
   return segmenterPromise;
 }
 
-type MaskLike = {
+interface MaskLike {
   width: number;
   height: number;
   getAsFloat32Array(): Float32Array;
   getAsUint8Array(): Uint8Array;
-};
+}
 
 /**
  * Convert a MediaPipe mask into an RGBA buffer whose alpha channel carries

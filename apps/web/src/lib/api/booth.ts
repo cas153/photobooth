@@ -14,6 +14,7 @@ import type {
 } from '@boothstack/shared';
 import { getJson, parseJson } from './client';
 
+/** Guest-facing Booth API contract for config, catalogs, upload, email, and delete. */
 export interface BoothApi {
   getConfig(): Promise<PublicConfig>;
   /** Current user's selected event identity (used by the phone QR link). */
@@ -35,6 +36,7 @@ export interface BoothApi {
   uploadPhotoToImmich(photoId: string): Promise<ImmichPhotoResult>;
 }
 
+/** Real Booth Server implementation of the guest-facing Booth API. */
 export const boothApi: BoothApi = {
   getConfig: () => getJson<PublicConfig>('/api/config'),
 

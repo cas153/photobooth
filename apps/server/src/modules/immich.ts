@@ -112,6 +112,7 @@ export class ImmichClient implements ImmichUploader {
   }
 }
 
+/** Counts and failures from a bulk Immich export batch. */
 export interface ExportResult {
   uploaded: number;
   duplicates: number;

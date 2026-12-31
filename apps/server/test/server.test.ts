@@ -11,6 +11,13 @@ import { ContentCatalog } from '../src/modules/catalog.js';
 import { ImmichClient, exportToImmich, uploadPhotoToImmich, resolveImmichConfig } from '../src/modules/immich.js';
 import { buildApp } from '../src/app.js';
 
+interface EventSummary {
+  id: string;
+  name: string;
+  active: boolean;
+  photoCount: number;
+}
+
 let dir: string;
 
 beforeEach(() => {
@@ -773,12 +780,11 @@ describe('HTTP API (app.inject)', () => {
 
   it('event routes: list, create, activate, delete (admin)', async () => {
     const H = { 'x-admin-code': '0000' };
-    type Ev = { id: string; name: string; active: boolean; photoCount: number };
 
     const list0 = await app.inject({ method: 'GET', url: '/api/admin/events', headers: H });
     expect(list0.statusCode).toBe(200);
-    expect(list0.json() as Ev[]).toHaveLength(1);
-    const first = (list0.json() as Ev[])[0];
+    expect(list0.json() as EventSummary[]).toHaveLength(1);
+    const first = (list0.json() as EventSummary[])[0];
     expect(first.active).toBe(true);
 
     const created = await app.inject({
@@ -788,7 +794,7 @@ describe('HTTP API (app.inject)', () => {
       payload: { name: 'Wedding' },
     });
     expect(created.statusCode).toBe(201);
-    const createdBody = created.json() as { event: Ev; config: { title: string } };
+    const createdBody = created.json() as { event: EventSummary; config: { title: string } };
     expect(createdBody.event.name).toBe('Wedding');
     expect(createdBody.event.active).toBe(true); // active for the creator
     expect(createdBody.config.title).toBe('Wedding');
@@ -801,11 +807,11 @@ describe('HTTP API (app.inject)', () => {
       method: 'GET',
       url: '/api/admin/events',
       headers: { ...H, Cookie: weddingCookie },
-    })).json() as Ev[];
+    })).json() as EventSummary[];
     expect(listWithCookie.find((e) => e.id === createdBody.event.id)!.active).toBe(true);
     expect(listWithCookie.find((e) => e.id === first.id)!.active).toBe(false);
 
-    const listFresh = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
+    const listFresh = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as EventSummary[];
     expect(listFresh.find((e) => e.id === first.id)!.active).toBe(true);
     expect(listFresh.find((e) => e.id === createdBody.event.id)!.active).toBe(false);
 
@@ -842,7 +848,7 @@ describe('HTTP API (app.inject)', () => {
     const delBody = del.json() as { activeId: string; config?: { title: string } };
     expect(delBody.activeId).toBe(first.id); // Wedding was the admin's active event
     expect(delBody.config?.title).toBe(first.name);
-    const list2 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as Ev[];
+    const list2 = (await app.inject({ method: 'GET', url: '/api/admin/events', headers: H })).json() as EventSummary[];
     expect(list2).toHaveLength(1);
 
     // The last event cannot be deleted.

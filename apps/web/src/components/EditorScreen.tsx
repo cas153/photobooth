@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Stage, Layer, Image as KonvaImage, Group, Circle, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { BackgroundItem, CutoutMode, PublicConfig, StickerPack } from '@boothstack/shared';
@@ -84,7 +84,7 @@ async function getMask(
  * Backdrop re-pick are in the toolbar; brightness/chroma are global admin
  * settings.
  */
-export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Props) {
+export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Props): ReactElement {
   const raw = booth.rawCanvas;
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(booth.processedCanvas);
   const [processing, setProcessing] = useState(false);

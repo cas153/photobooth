@@ -15,6 +15,7 @@
 import type { CameraInfo } from '@boothstack/shared';
 import { isHeadlessDemo } from './demo-mode';
 
+/** Active camera stream plus its device metadata and stop handle. */
 export interface CameraSession {
   stream: MediaStream;
   device: CameraInfo;
@@ -57,6 +58,7 @@ export function usesAutoCamera(): boolean {
   return isHeadlessDemo() && !isSyntheticDemoForced();
 }
 
+/** List available camera devices, or the synthetic demo camera when forced. */
 export async function listCameras(): Promise<CameraInfo[]> {
   if (isSyntheticDemoForced()) return [DEMO_CAMERA];
   const fallback = isHeadlessDemo() ? [DEMO_CAMERA] : [];
@@ -89,6 +91,7 @@ function realPreferredDeviceId(preferredDeviceId?: string): string | undefined {
   return preferredDeviceId && preferredDeviceId !== 'demo' ? preferredDeviceId : undefined;
 }
 
+/** Open the camera for the current mode (real camera or synthetic demo). */
 export async function openCamera(
   preferredDeviceId?: string,
   facingMode: 'user' | 'environment' = 'user',

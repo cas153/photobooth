@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactElement } from 'react';
 import qrcode from 'qrcode-generator';
 
 interface Props {
@@ -17,7 +17,7 @@ function makeQrDataUrl(url: string): string {
 }
 
 /** Modal dialog that shows a QR code for the current event and auto-closes. */
-export function PhoneQrDialog({ open, url, onClose, autoCloseMs = 30_000 }: Props) {
+export function PhoneQrDialog({ open, url, onClose, autoCloseMs = 30_000 }: Props): ReactElement | null {
   const qrDataUrl = useMemo(() => (open ? makeQrDataUrl(url) : ''), [open, url]);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;

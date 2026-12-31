@@ -6,6 +6,7 @@ import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 const INDEX_FILE = 'index.json';
 
+/** Input for saving one captured photo to storage. */
 export interface SavePhotoInput {
   buffer: Buffer;
   mime: PhotoMime;
@@ -15,6 +16,7 @@ export interface SavePhotoInput {
   cameraId: string;
 }
 
+/** Stored photo metadata plus the guest-facing delete token. */
 export interface SavePhotoResult {
   photo: StoredPhoto;
   duplicate: boolean;

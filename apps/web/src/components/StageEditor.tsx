@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { BackgroundItem, BehaviorConfig, CameraConfig } from '@boothstack/shared';
 import { composePhoto, computeMask, loadImageCached } from '../lib/process';
 import { openCamera, type CameraSession } from '../lib/camera';
@@ -125,7 +125,8 @@ function drawStar(
 
 type CamState = 'paused' | 'opening' | 'live' | 'error';
 
-export function StageEditor({ behavior, camera, backdrops, onCommit }: Props) {
+/** Admin Stage editor for brightness, chroma, and AI Cutout tuning. */
+export function StageEditor({ behavior, camera, backdrops, onCommit }: Props): ReactElement {
   const [draft, setDraft] = useState<StageDraft>({
     brightness: behavior.brightness ?? DEFAULTS.brightness,
     chromaKeyColor: behavior.chromaKeyColor ?? DEFAULTS.chromaKeyColor,

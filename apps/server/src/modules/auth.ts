@@ -6,6 +6,7 @@ export function hashAdminCode(code: string): string {
   return createHash('sha256').update(code).digest('hex');
 }
 
+/** Verify a plain admin code against a stored sha256 hash. */
 export function verifyAdminCode(code: string, hash: string): boolean {
   const a = Buffer.from(hashAdminCode(code), 'utf8');
   const b = Buffer.from(hash, 'utf8');

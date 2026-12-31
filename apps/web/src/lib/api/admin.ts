@@ -15,6 +15,7 @@ import type {
 } from '@boothstack/shared';
 import { getJson, parseJson } from './client';
 
+/** Admin API contract for Booth Server administration and event management. */
 export interface AdminApi {
   adminVerify(code: string): Promise<boolean>;
   adminUpdateConfig(code: string, patch: Record<string, unknown>): Promise<PublicConfig>;
@@ -41,6 +42,7 @@ function jsonHeaders(code: string): HeadersInit {
   return { ...adminHeaders(code), 'Content-Type': 'application/json' };
 }
 
+/** Real Booth Server implementation of the Admin API. */
 export const adminApi: AdminApi = {
   async adminVerify(code) {
     const res = await fetch('/api/admin/verify', { method: 'POST', headers: adminHeaders(code) });

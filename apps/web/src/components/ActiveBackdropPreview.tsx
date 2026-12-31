@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { BackgroundItem } from '@boothstack/shared';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
  * (`behavior.defaultBackdropId`). Falls back to a clear placeholder when the
  * default is "none" or the selected id is not present in the catalog.
  */
-export function ActiveBackdropPreview({ backdropId, backdrops }: Props) {
+export function ActiveBackdropPreview({ backdropId, backdrops }: Props): ReactElement {
   const bg =
     backdropId && backdropId !== 'none'
       ? backdrops.find((b) => b.id === backdropId)

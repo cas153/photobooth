@@ -6,6 +6,7 @@ import { ImmichClient, resolveImmichConfig } from './immich.js';
 import { PhotoStore } from './photos.js';
 import { SmtpSender, type SmtpEnv } from './smtp.js';
 
+/** Booth-global options used when constructing per-event runtimes. */
 export interface RuntimeOptions {
   immichApiKey: string;
   smtpEnv: SmtpEnv;

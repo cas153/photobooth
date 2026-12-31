@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { PublicConfig, StoredPhoto } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
@@ -22,7 +22,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * is no destructive "Delete"/"Skip" language — the old delete affordance is
  * folded into "Try again".
  */
-export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: Props) {
+export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: Props): ReactElement {
   const localOnly = !api.capabilities.storage;
   const canShare = api.capabilities.sharing;
   const [email, setEmail] = useState('');
@@ -148,7 +148,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
   const nextGuest = () => {
     if (photo && canShare) {
       void api.uploadPhotoToImmich(photo.id).catch(() => {
-        /* Immich is optional; do not block the next guest on it. */
+        // Immich is optional; do not block the next guest on it.
       });
     }
     onRestart();

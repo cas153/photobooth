@@ -23,6 +23,7 @@ import {
 } from './pipeline';
 import { segmentPerson } from './segmenter';
 
+/** Options for computing a Cutout mask and composing a photo. */
 export interface ProcessOptions {
   /** Cutout method. */
   cutoutMode: CutoutMode;
@@ -80,8 +81,9 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/** loadImage with a module-level cache (Backdrops re-used across screens). */
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
+/** Load an image through the module-level cache, retrying after failures. */
 export function loadImageCached(url: string): Promise<HTMLImageElement> {
   let p = imageCache.get(url);
   if (!p) {

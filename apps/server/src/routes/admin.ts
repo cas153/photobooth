@@ -12,6 +12,7 @@ import { eventIdFromRequest } from '../lib/request-event.js';
 import { exportToImmich } from '../modules/immich.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
+/** Dependencies required by the admin API route module. */
 export interface AdminRouteDeps {
   runtime: EventRuntime;
 }
