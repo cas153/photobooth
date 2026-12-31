@@ -10,6 +10,11 @@
       "file": "backgrounds/christmas-collage-base.png"
     },
     {
+      "id": "christmas-collage-base-landscape",
+      "name": "Christmas Collage Base Landscape",
+      "file": "backgrounds/christmas-collage-base-landscape.png"
+    },
+    {
       "id": "christmas-fireplace-tree",
       "name": "Fireplace Tree",
       "file": "backgrounds/christmas-fireplace-tree.png"
@@ -50,6 +55,16 @@
       "id": "christmas-strip-4",
       "name": "Christmas Photo Booth Strip Frame",
       "file": "frames/christmas-strip-4.png"
+    },
+    {
+      "id": "christmas-landscape-1",
+      "name": "Christmas Single Landscape Frame",
+      "file": "frames/christmas-landscape-1.png"
+    },
+    {
+      "id": "christmas-landscape-3",
+      "name": "Christmas Landscape 3-Photo Frame",
+      "file": "frames/christmas-landscape-3.png"
     }
   ],
   "stickers": [
@@ -102,6 +117,8 @@
   "collages": [
     "collages/christmas-portrait-1.json",
     "collages/christmas-classic-3.json",
-    "collages/christmas-strip-4.json"
+    "collages/christmas-strip-4.json",
+    "collages/christmas-landscape-1.json",
+    "collages/christmas-landscape-3.json"
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "id": "easter-landscape-1",
+  "name": "Easter Single Landscape",
+  "description": "One large landscape photo in a glossy easter frame.",
+  "background": {
+    "id": "easter-collage-base-landscape",
+    "file": "backgrounds/easter-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  },
+  "photos": [
+    {
+      "x1": 164,
+      "y1": 100,
+      "x2": 1636,
+      "y2": 928,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "easter-landscape-1",
+      "file": "frames/easter-landscape-1.png",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1800,
+      "y2": 1200
+    }
+  ]
+}

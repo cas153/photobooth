@@ -10,6 +10,11 @@
       "file": "backgrounds/wedding-collage-base.png"
     },
     {
+      "id": "wedding-collage-base-landscape",
+      "name": "Wedding Collage Base Landscape",
+      "file": "backgrounds/wedding-collage-base-landscape.png"
+    },
+    {
       "id": "wedding-beach-ceremony",
       "name": "Beach Ceremony",
       "file": "backgrounds/wedding-beach-ceremony.png"
@@ -50,6 +55,16 @@
       "id": "wedding-strip-4",
       "name": "Wedding Photo Booth Strip Frame",
       "file": "frames/wedding-strip-4.png"
+    },
+    {
+      "id": "wedding-landscape-1",
+      "name": "Wedding Single Landscape Frame",
+      "file": "frames/wedding-landscape-1.png"
+    },
+    {
+      "id": "wedding-landscape-3",
+      "name": "Wedding Landscape 3-Photo Frame",
+      "file": "frames/wedding-landscape-3.png"
     }
   ],
   "stickers": [
@@ -97,6 +112,8 @@
   "collages": [
     "collages/wedding-portrait-1.json",
     "collages/wedding-classic-3.json",
-    "collages/wedding-strip-4.json"
+    "collages/wedding-strip-4.json",
+    "collages/wedding-landscape-1.json",
+    "collages/wedding-landscape-3.json"
   ]
 }

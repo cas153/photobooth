@@ -1,0 +1,44 @@
+{
+  "id": "birthday-landscape-3",
+  "name": "Birthday Landscape 3-Photo",
+  "description": "Three landscape photos, one large and two smaller, in a glossy birthday frame.",
+  "background": {
+    "id": "birthday-collage-base-landscape",
+    "file": "backgrounds/birthday-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  },
+  "photos": [
+    {
+      "x1": 126,
+      "y1": 120,
+      "x2": 1150,
+      "y2": 696,
+      "fit": "cover"
+    },
+    {
+      "x1": 1194,
+      "y1": 120,
+      "x2": 1674,
+      "y2": 390,
+      "fit": "cover"
+    },
+    {
+      "x1": 1194,
+      "y1": 426,
+      "x2": 1674,
+      "y2": 696,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "birthday-landscape-3",
+      "file": "frames/birthday-landscape-3.png",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1800,
+      "y2": 1200
+    }
+  ]
+}

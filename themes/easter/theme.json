@@ -1,30 +1,119 @@
 {
   "id": "easter",
   "name": "Easter",
-  "description": "Pastel spring colors and bunny motifs.",
+  "description": "Pastel pink, mint, lavender and yellow with spring blossoms and eggs.",
   "version": "1.0.0",
   "backgrounds": [
     {
-      "id": "easter-bg",
-      "name": "Easter Background",
-      "file": "backgrounds/easter-bg.svg"
+      "id": "easter-collage-base",
+      "name": "Easter Collage Base",
+      "file": "backgrounds/easter-collage-base.png"
+    },
+    {
+      "id": "easter-collage-base-landscape",
+      "name": "Easter Collage Base Landscape",
+      "file": "backgrounds/easter-collage-base-landscape.png"
+    },
+    {
+      "id": "easter-bunny-burrow",
+      "name": "Bunny Burrow",
+      "file": "backgrounds/easter-bunny-burrow.png"
+    },
+    {
+      "id": "easter-flower-meadow",
+      "name": "Flower Meadow",
+      "file": "backgrounds/easter-flower-meadow.png"
+    },
+    {
+      "id": "easter-pastel-egg-wall",
+      "name": "Pastel Egg Wall",
+      "file": "backgrounds/easter-pastel-egg-wall.png"
+    },
+    {
+      "id": "easter-picnic",
+      "name": "Picnic",
+      "file": "backgrounds/easter-picnic.png"
+    },
+    {
+      "id": "easter-spring-garden",
+      "name": "Spring Garden",
+      "file": "backgrounds/easter-spring-garden.png"
     }
   ],
   "frames": [
     {
-      "id": "easter-frame",
-      "name": "Easter Frame",
-      "file": "frames/easter-frame.svg"
+      "id": "easter-portrait-1",
+      "name": "Easter Single Portrait Frame",
+      "file": "frames/easter-portrait-1.png"
+    },
+    {
+      "id": "easter-classic-3",
+      "name": "Easter Classic 3-Photo Frame",
+      "file": "frames/easter-classic-3.png"
+    },
+    {
+      "id": "easter-strip-4",
+      "name": "Easter Photo Booth Strip Frame",
+      "file": "frames/easter-strip-4.png"
+    },
+    {
+      "id": "easter-landscape-1",
+      "name": "Easter Single Landscape Frame",
+      "file": "frames/easter-landscape-1.png"
+    },
+    {
+      "id": "easter-landscape-3",
+      "name": "Easter Landscape 3-Photo Frame",
+      "file": "frames/easter-landscape-3.png"
     }
   ],
   "stickers": [
     {
-      "id": "easter-sticker",
-      "name": "Easter Sticker",
-      "file": "stickers/easter-sticker.svg"
+      "id": "bunny-ears",
+      "name": "Bunny Ears",
+      "file": "stickers/bunny-ears.png"
+    },
+    {
+      "id": "bunny-nose",
+      "name": "Bunny Nose",
+      "file": "stickers/bunny-nose.png"
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "file": "stickers/carrot.png"
+    },
+    {
+      "id": "chick",
+      "name": "Chick",
+      "file": "stickers/chick.png"
+    },
+    {
+      "id": "easter-basket",
+      "name": "Easter Basket",
+      "file": "stickers/easter-basket.png"
+    },
+    {
+      "id": "easter-egg",
+      "name": "Easter Egg",
+      "file": "stickers/easter-egg.png"
+    },
+    {
+      "id": "egg-glasses",
+      "name": "Egg Glasses",
+      "file": "stickers/egg-glasses.png"
+    },
+    {
+      "id": "happy-easter",
+      "name": "Happy Easter",
+      "file": "stickers/happy-easter.png"
     }
   ],
   "collages": [
-    "collages/easter-classic-3.json"
+    "collages/easter-portrait-1.json",
+    "collages/easter-classic-3.json",
+    "collages/easter-strip-4.json",
+    "collages/easter-landscape-1.json",
+    "collages/easter-landscape-3.json"
   ]
 }

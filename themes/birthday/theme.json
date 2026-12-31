@@ -10,6 +10,11 @@
       "file": "backgrounds/birthday-collage-base.png"
     },
     {
+      "id": "birthday-collage-base-landscape",
+      "name": "Birthday Collage Base Landscape",
+      "file": "backgrounds/birthday-collage-base-landscape.png"
+    },
+    {
       "id": "birthday-balloon-arch",
       "name": "Balloon Arch",
       "file": "backgrounds/birthday-balloon-arch.png"
@@ -50,6 +55,16 @@
       "id": "birthday-strip-4",
       "name": "Birthday Photo Booth Strip Frame",
       "file": "frames/birthday-strip-4.png"
+    },
+    {
+      "id": "birthday-landscape-1",
+      "name": "Birthday Single Landscape Frame",
+      "file": "frames/birthday-landscape-1.png"
+    },
+    {
+      "id": "birthday-landscape-3",
+      "name": "Birthday Landscape 3-Photo Frame",
+      "file": "frames/birthday-landscape-3.png"
     }
   ],
   "stickers": [
@@ -97,6 +112,8 @@
   "collages": [
     "collages/birthday-portrait-1.json",
     "collages/birthday-classic-3.json",
-    "collages/birthday-strip-4.json"
+    "collages/birthday-strip-4.json",
+    "collages/birthday-landscape-1.json",
+    "collages/birthday-landscape-3.json"
   ]
 }

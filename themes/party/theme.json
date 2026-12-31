@@ -10,6 +10,11 @@
       "file": "backgrounds/party-collage-base.png"
     },
     {
+      "id": "party-collage-base-landscape",
+      "name": "Party Collage Base Landscape",
+      "file": "backgrounds/party-collage-base-landscape.png"
+    },
+    {
       "id": "party-balloon-wall",
       "name": "Balloon Wall",
       "file": "backgrounds/party-balloon-wall.png"
@@ -50,6 +55,16 @@
       "id": "party-strip-4",
       "name": "Party Photo Booth Strip Frame",
       "file": "frames/party-strip-4.png"
+    },
+    {
+      "id": "party-landscape-1",
+      "name": "Party Single Landscape Frame",
+      "file": "frames/party-landscape-1.png"
+    },
+    {
+      "id": "party-landscape-3",
+      "name": "Party Landscape 3-Photo Frame",
+      "file": "frames/party-landscape-3.png"
     }
   ],
   "stickers": [
@@ -92,6 +107,8 @@
   "collages": [
     "collages/party-portrait-1.json",
     "collages/party-classic-3.json",
-    "collages/party-strip-4.json"
+    "collages/party-strip-4.json",
+    "collages/party-landscape-1.json",
+    "collages/party-landscape-3.json"
   ]
 }

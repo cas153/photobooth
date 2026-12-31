@@ -10,6 +10,11 @@
       "file": "backgrounds/graduation-collage-base.png"
     },
     {
+      "id": "graduation-collage-base-landscape",
+      "name": "Graduation Collage Base Landscape",
+      "file": "backgrounds/graduation-collage-base-landscape.png"
+    },
+    {
       "id": "graduation-campus-quad",
       "name": "Campus Quad",
       "file": "backgrounds/graduation-campus-quad.png"
@@ -50,6 +55,16 @@
       "id": "graduation-strip-4",
       "name": "Graduation Photo Booth Strip Frame",
       "file": "frames/graduation-strip-4.png"
+    },
+    {
+      "id": "graduation-landscape-1",
+      "name": "Graduation Single Landscape Frame",
+      "file": "frames/graduation-landscape-1.png"
+    },
+    {
+      "id": "graduation-landscape-3",
+      "name": "Graduation Landscape 3-Photo Frame",
+      "file": "frames/graduation-landscape-3.png"
     }
   ],
   "stickers": [
@@ -97,6 +112,8 @@
   "collages": [
     "collages/graduation-portrait-1.json",
     "collages/graduation-classic-3.json",
-    "collages/graduation-strip-4.json"
+    "collages/graduation-strip-4.json",
+    "collages/graduation-landscape-1.json",
+    "collages/graduation-landscape-3.json"
   ]
 }

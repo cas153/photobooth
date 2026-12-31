@@ -10,6 +10,11 @@
       "file": "backgrounds/halloween-collage-base.png"
     },
     {
+      "id": "halloween-collage-base-landscape",
+      "name": "Halloween Collage Base Landscape",
+      "file": "backgrounds/halloween-collage-base-landscape.png"
+    },
+    {
       "id": "halloween-graveyard",
       "name": "Graveyard",
       "file": "backgrounds/halloween-graveyard.png"
@@ -50,6 +55,16 @@
       "id": "halloween-strip-4",
       "name": "Halloween Photo Booth Strip Frame",
       "file": "frames/halloween-strip-4.png"
+    },
+    {
+      "id": "halloween-landscape-1",
+      "name": "Halloween Single Landscape Frame",
+      "file": "frames/halloween-landscape-1.png"
+    },
+    {
+      "id": "halloween-landscape-3",
+      "name": "Halloween Landscape 3-Photo Frame",
+      "file": "frames/halloween-landscape-3.png"
     }
   ],
   "stickers": [
@@ -102,6 +117,8 @@
   "collages": [
     "collages/halloween-portrait-1.json",
     "collages/halloween-classic-3.json",
-    "collages/halloween-strip-4.json"
+    "collages/halloween-strip-4.json",
+    "collages/halloween-landscape-1.json",
+    "collages/halloween-landscape-3.json"
   ]
 }
