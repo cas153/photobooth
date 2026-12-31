@@ -20,7 +20,7 @@ export interface BoothApi {
   getEventInfo(): Promise<EventInfo>;
   getBackgrounds(): Promise<BackgroundItem[]>;
   getStickerPacks(): Promise<StickerPack[]>;
-  /** All theme packs (backgrounds, frames, stickers, collage templates). */
+  /** All theme packs (backdrops, frames, collage templates). */
   getThemes(): Promise<ThemePack[]>;
   /** All available collage templates across theme packs. */
   getCollages(): Promise<CollageTemplate[]>;

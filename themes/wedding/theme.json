@@ -3,43 +3,6 @@
   "name": "Wedding",
   "description": "Ivory, blush and gold with soft florals and wedding rings.",
   "version": "1.0.0",
-  "backgrounds": [
-    {
-      "id": "wedding-collage-base",
-      "name": "Wedding Collage Base",
-      "file": "backgrounds/wedding-collage-base.png"
-    },
-    {
-      "id": "wedding-collage-base-landscape",
-      "name": "Wedding Collage Base Landscape",
-      "file": "backgrounds/wedding-collage-base-landscape.png"
-    },
-    {
-      "id": "wedding-beach-ceremony",
-      "name": "Beach Ceremony",
-      "file": "backgrounds/wedding-beach-ceremony.png"
-    },
-    {
-      "id": "wedding-floral-arch",
-      "name": "Floral Arch",
-      "file": "backgrounds/wedding-floral-arch.png"
-    },
-    {
-      "id": "wedding-garden-gazebo",
-      "name": "Garden Gazebo",
-      "file": "backgrounds/wedding-garden-gazebo.png"
-    },
-    {
-      "id": "wedding-gold-white-wall",
-      "name": "Gold White Wall",
-      "file": "backgrounds/wedding-gold-white-wall.png"
-    },
-    {
-      "id": "wedding-rustic-barn-string-lights",
-      "name": "Rustic Barn String Lights",
-      "file": "backgrounds/wedding-rustic-barn-string-lights.png"
-    }
-  ],
   "frames": [
     {
       "id": "wedding-portrait-1",
@@ -67,53 +30,48 @@
       "file": "frames/wedding-landscape-3.png"
     }
   ],
-  "stickers": [
-    {
-      "id": "bouquet",
-      "name": "Bouquet",
-      "file": "stickers/bouquet.png"
-    },
-    {
-      "id": "heart-glasses",
-      "name": "Heart Glasses",
-      "file": "stickers/heart-glasses.png"
-    },
-    {
-      "id": "hearts",
-      "name": "Hearts",
-      "file": "stickers/hearts.png"
-    },
-    {
-      "id": "just-married",
-      "name": "Just Married",
-      "file": "stickers/just-married.png"
-    },
-    {
-      "id": "tiara",
-      "name": "Tiara",
-      "file": "stickers/tiara.png"
-    },
-    {
-      "id": "top-hat",
-      "name": "Top Hat",
-      "file": "stickers/top-hat.png"
-    },
-    {
-      "id": "veil",
-      "name": "Veil",
-      "file": "stickers/veil.png"
-    },
-    {
-      "id": "wedding-rings",
-      "name": "Wedding Rings",
-      "file": "stickers/wedding-rings.png"
-    }
-  ],
   "collages": [
     "collages/wedding-portrait-1.json",
     "collages/wedding-classic-3.json",
     "collages/wedding-strip-4.json",
     "collages/wedding-landscape-1.json",
     "collages/wedding-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "wedding-collage-base",
+      "name": "Wedding Collage Base",
+      "file": "backdrops/wedding-collage-base.png"
+    },
+    {
+      "id": "wedding-collage-base-landscape",
+      "name": "Wedding Collage Base Landscape",
+      "file": "backdrops/wedding-collage-base-landscape.png"
+    },
+    {
+      "id": "wedding-beach-ceremony",
+      "name": "Beach Ceremony",
+      "file": "backdrops/wedding-beach-ceremony.png"
+    },
+    {
+      "id": "wedding-floral-arch",
+      "name": "Floral Arch",
+      "file": "backdrops/wedding-floral-arch.png"
+    },
+    {
+      "id": "wedding-garden-gazebo",
+      "name": "Garden Gazebo",
+      "file": "backdrops/wedding-garden-gazebo.png"
+    },
+    {
+      "id": "wedding-gold-white-wall",
+      "name": "Gold White Wall",
+      "file": "backdrops/wedding-gold-white-wall.png"
+    },
+    {
+      "id": "wedding-rustic-barn-string-lights",
+      "name": "Rustic Barn String Lights",
+      "file": "backdrops/wedding-rustic-barn-string-lights.png"
+    }
   ]
 }

@@ -23,10 +23,10 @@ function collage(id: string, name: string, photoCount: number): CollageTemplate 
     name,
     description: `${name} description`,
     packId: 'wedding',
-    background: {
+    backdrop: {
       id: 'wedding-bg',
-      file: 'backgrounds/wedding-bg.svg',
-      url: '/themes/wedding/backgrounds/wedding-bg.svg',
+      file: 'backdrops/wedding-bg.svg',
+      url: '/themes/wedding/backdrops/wedding-bg.svg',
       width: 1200,
       height: 1800,
     },
@@ -57,9 +57,8 @@ function weddingTheme(): ThemePack {
     name: 'Wedding',
     description: 'Soft florals',
     version: '1.0.0',
-    backgrounds: [],
+    backdrops: [],
     frames: [],
-    stickers: [],
     collages: [
       collage('wedding-classic-3', 'Wedding Classic 3-Photo', 3),
       collage('wedding-portrait-1', 'Wedding Portrait', 1),

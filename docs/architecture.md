@@ -23,7 +23,7 @@ flowchart LR
   subgraph Server["Booth Server (Docker)"]
     API["Fastify API"]
     Data["data/<br/>state.json · events/&lt;id&gt;/config.json<br/>photos/ · email-queue.json"]
-    Content["backgrounds/ · stickers/ · themes/"]
+    Content["themes/&lt;pack&gt;/backdrops · frames · collages<br/>stickers/&lt;pack&gt;/ · backgrounds/ (legacy)"]
     API --> Data
     API --> Content
   end
@@ -82,7 +82,7 @@ The local demo camera is available with `?demo=1` (and `?demo=green` for a chrom
 The **headless demo** runs a bundled example Event with no Booth Server:
 
 - `?demo=event` (or `?headless=1`) in the dev server, or `npm run build:demo` for the static build.
-- `apps/web/src/lib/api/demo.ts` serves the demo config, catalogs, and assets from `apps/web/public/demo/`.
+- `apps/web/src/lib/api/demo.ts` serves the demo config, catalogs, and assets from `apps/web/public/demo/`, including a bundled copy of the Party theme (`themes/party/`: Backdrops, frames, Photo templates) and Party sticker pack (`stickers/party/`).
 - The synthetic demo camera renders on a chroma-green backdrop, so the example Event's Backdrop replacement works out of the box.
 - `api.capabilities` disables storage, sharing, and admin writes: the Save screen keeps local download, the Attract screen hides the QR button, and the admin page is read-only.
 - The static build uses relative asset paths so it can be served from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys it to <https://cas153.github.io/photobooth/> when the repository's Pages source is GitHub Actions.

@@ -303,13 +303,11 @@ describe('ContentCatalog', () => {
 
   it('loads theme packs with resolved asset and collage URLs', () => {
     const themesDir = join(dir, 'themes');
-    mkdirSync(join(themesDir, 'wedding', 'backgrounds'), { recursive: true });
+    mkdirSync(join(themesDir, 'wedding', 'backdrops'), { recursive: true });
     mkdirSync(join(themesDir, 'wedding', 'frames'), { recursive: true });
-    mkdirSync(join(themesDir, 'wedding', 'stickers'), { recursive: true });
     mkdirSync(join(themesDir, 'wedding', 'collages'), { recursive: true });
-    writeFileSync(join(themesDir, 'wedding', 'backgrounds', 'bg.svg'), '<svg/>');
+    writeFileSync(join(themesDir, 'wedding', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(join(themesDir, 'wedding', 'frames', 'frame.svg'), '<svg/>');
-    writeFileSync(join(themesDir, 'wedding', 'stickers', 'heart.svg'), '<svg/>');
     writeFileSync(
       join(themesDir, 'wedding', 'theme.json'),
       JSON.stringify({
@@ -317,9 +315,8 @@ describe('ContentCatalog', () => {
         name: 'Wedding',
         description: 'Soft florals',
         version: '1.0.0',
-        backgrounds: [{ id: 'bg', name: 'Background', file: 'backgrounds/bg.svg' }],
+        backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
         frames: [{ id: 'frame', name: 'Frame', file: 'frames/frame.svg' }],
-        stickers: [{ id: 'heart', name: 'Heart', file: 'stickers/heart.svg' }],
         collages: ['collages/classic-3.json'],
       }),
     );
@@ -329,7 +326,7 @@ describe('ContentCatalog', () => {
         id: 'wedding-classic-3',
         name: 'Classic 3',
         description: 'Three photos',
-        background: { id: 'bg', file: 'backgrounds/bg.svg', width: 1200, height: 1800 },
+        backdrop: { id: 'bg', file: 'backdrops/bg.svg', width: 1200, height: 1800 },
         photos: [
           { x1: 0, y1: 0, x2: 600, y2: 900 },
           { x1: 600, y1: 0, x2: 1200, y2: 900 },
@@ -338,46 +335,49 @@ describe('ContentCatalog', () => {
         foregrounds: [{ id: 'frame', file: 'frames/frame.svg', x1: 0, y1: 0, x2: 1200, y2: 1800 }],
       }),
     );
+    // Sticker packs live in the top-level stickers directory, independent of themes.
+    mkdirSync(join(dir, 'stickers', 'fun'), { recursive: true });
+    writeFileSync(join(dir, 'stickers', 'fun', 'star.svg'), '<svg/>');
 
     const catalog = new ContentCatalog(join(dir, 'backgrounds'), join(dir, 'stickers'), themesDir);
     const themes = catalog.themes();
     expect(themes).toHaveLength(1);
     expect(themes[0].id).toBe('wedding');
-    expect(themes[0].backgrounds[0].url).toBe('/themes/wedding/backgrounds/bg.svg');
+    expect(themes[0].backdrops[0].url).toBe('/themes/wedding/backdrops/bg.svg');
     expect(themes[0].frames[0].url).toBe('/themes/wedding/frames/frame.svg');
-    expect(themes[0].stickers[0].url).toBe('/themes/wedding/stickers/heart.svg');
     expect(themes[0].collages).toHaveLength(1);
-    expect(themes[0].collages[0].background.url).toBe('/themes/wedding/backgrounds/bg.svg');
+    expect(themes[0].collages[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
     expect(themes[0].collages[0].foregrounds[0].url).toBe('/themes/wedding/frames/frame.svg');
     expect(themes[0].collages[0].packId).toBe('wedding');
 
-    // Theme assets take precedence over legacy flat dirs.
+    // Theme backdrops take precedence over legacy flat backgrounds; sticker packs
+    // are read from stickers/ regardless of themes.
     expect(catalog.backgrounds()[0].id).toBe('wedding/bg');
-    expect(catalog.stickerPacks()[0].id).toBe('wedding');
+    expect(catalog.stickerPacks()[0].id).toBe('fun');
     expect(catalog.collages()).toHaveLength(1);
   });
 
   it('skips invalid collage templates and keeps valid ones', () => {
     const themesDir = join(dir, 'themes');
-    mkdirSync(join(themesDir, 'party', 'backgrounds'), { recursive: true });
+    mkdirSync(join(themesDir, 'party', 'backdrops'), { recursive: true });
     mkdirSync(join(themesDir, 'party', 'collages'), { recursive: true });
-    writeFileSync(join(themesDir, 'party', 'backgrounds', 'bg.svg'), '<svg/>');
+    writeFileSync(join(themesDir, 'party', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(
       join(themesDir, 'party', 'theme.json'),
       JSON.stringify({
         id: 'party',
         name: 'Party',
-        backgrounds: [{ id: 'bg', name: 'Background', file: 'backgrounds/bg.svg' }],
+        backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
         collages: ['collages/ok.json', 'collages/bad.json'],
       }),
     );
-    const bg = { id: 'bg', file: 'backgrounds/bg.svg', width: 1200, height: 1800 };
+    const bg = { id: 'bg', file: 'backdrops/bg.svg', width: 1200, height: 1800 };
     writeFileSync(
       join(themesDir, 'party', 'collages', 'ok.json'),
       JSON.stringify({
         id: 'party-ok',
         name: 'Party OK',
-        background: bg,
+        backdrop: bg,
         photos: [
           { x1: 0, y1: 0, x2: 600, y2: 900 },
           { x1: 600, y1: 0, x2: 1200, y2: 900 },
@@ -390,7 +390,7 @@ describe('ContentCatalog', () => {
       JSON.stringify({
         id: 'party-bad',
         name: 'Party Bad',
-        background: bg,
+        backdrop: bg,
         photos: Array.from({ length: 6 }, (_, i) => ({
           x1: 0,
           y1: i * 200,
@@ -985,15 +985,15 @@ describe('HTTP API (app.inject)', () => {
 
   it('serves theme packs and collage templates publicly', async () => {
     const themesDir = join(dir, 'themes');
-    mkdirSync(join(themesDir, 'wedding', 'backgrounds'), { recursive: true });
+    mkdirSync(join(themesDir, 'wedding', 'backdrops'), { recursive: true });
     mkdirSync(join(themesDir, 'wedding', 'collages'), { recursive: true });
-    writeFileSync(join(themesDir, 'wedding', 'backgrounds', 'bg.svg'), '<svg/>');
+    writeFileSync(join(themesDir, 'wedding', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(
       join(themesDir, 'wedding', 'theme.json'),
       JSON.stringify({
         id: 'wedding',
         name: 'Wedding',
-        backgrounds: [{ id: 'bg', name: 'Background', file: 'backgrounds/bg.svg' }],
+        backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
         collages: ['collages/classic-3.json'],
       }),
     );
@@ -1002,7 +1002,7 @@ describe('HTTP API (app.inject)', () => {
       JSON.stringify({
         id: 'wedding-classic-3',
         name: 'Classic 3',
-        background: { id: 'bg', file: 'backgrounds/bg.svg', width: 1200, height: 1800 },
+        backdrop: { id: 'bg', file: 'backdrops/bg.svg', width: 1200, height: 1800 },
         photos: [
           { x1: 0, y1: 0, x2: 600, y2: 900 },
           { x1: 600, y1: 0, x2: 1200, y2: 900 },
@@ -1016,6 +1016,7 @@ describe('HTTP API (app.inject)', () => {
     expect(themes.statusCode).toBe(200);
     expect(themes.json()[0].id).toBe('wedding');
     expect(themes.json()[0].collages[0].id).toBe('wedding-classic-3');
+    expect(themes.json()[0].collages[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
 
     const collages = await app.inject({ method: 'GET', url: '/api/collages' });
     expect(collages.statusCode).toBe(200);

@@ -33,10 +33,10 @@ function makeTemplate(photoCount: number): CollageTemplate {
     id: 'test',
     name: 'Test Template',
     packId: 'wedding',
-    background: {
+    backdrop: {
       id: 'bg',
-      file: 'backgrounds/bg.svg',
-      url: '/themes/wedding/backgrounds/bg.svg',
+      file: 'backdrops/bg.svg',
+      url: '/themes/wedding/backdrops/bg.svg',
       width: 1200,
       height: 1800,
     },
@@ -68,7 +68,7 @@ describe('CollagePreview', () => {
 
     const bg = container.querySelector('.collage-preview-bg') as HTMLImageElement | null;
     expect(bg).not.toBeNull();
-    expect(bg!.getAttribute('src')).toBe('/themes/wedding/backgrounds/bg.svg');
+    expect(bg!.getAttribute('src')).toBe('/themes/wedding/backdrops/bg.svg');
 
     const photos = container.querySelectorAll('.collage-preview-photo');
     expect(photos).toHaveLength(3);

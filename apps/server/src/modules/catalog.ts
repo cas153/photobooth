@@ -42,13 +42,12 @@ interface Manifest {
   name?: string;
   description?: string;
   version?: string;
-  backgrounds?: ManifestAsset[];
+  backdrops?: ManifestAsset[];
   frames?: ManifestAsset[];
-  stickers?: ManifestAsset[];
   collages?: string[];
 }
 
-interface RawCollageBackground {
+interface RawCollageBackdrop {
   id: string;
   file: string;
   width: number;
@@ -68,7 +67,7 @@ interface RawCollageTemplate {
   id: string;
   name: string;
   description?: string;
-  background: RawCollageBackground;
+  backdrop: RawCollageBackdrop;
   photos: CollagePhotoSlot[];
   foregrounds?: RawCollageForeground[];
 }
@@ -92,16 +91,16 @@ function resolveAssets(packId: string, assets: ManifestAsset[] | undefined): The
 }
 
 function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplate | null {
-  if (!raw.background || typeof raw.background.file !== 'string') {
-    console.warn(`[catalog] collage "${raw.id}" in ${packId} is missing a background file`);
+  if (!raw.backdrop || typeof raw.backdrop.file !== 'string') {
+    console.warn(`[catalog] collage "${raw.id}" in ${packId} is missing a backdrop file`);
     return null;
   }
-  const background = {
-    id: raw.background.id,
-    file: raw.background.file,
-    url: themeUrl(packId, raw.background.file),
-    width: raw.background.width,
-    height: raw.background.height,
+  const backdrop = {
+    id: raw.backdrop.id,
+    file: raw.backdrop.file,
+    url: themeUrl(packId, raw.backdrop.file),
+    width: raw.backdrop.width,
+    height: raw.backdrop.height,
   };
   const photos = (raw.photos ?? []).map((p) => ({
     x1: p.x1,
@@ -125,7 +124,7 @@ function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplat
     name: raw.name,
     ...(raw.description ? { description: raw.description } : {}),
     packId,
-    background,
+    backdrop,
     photos,
     foregrounds,
   };
@@ -147,12 +146,14 @@ export interface ContentCatalogReader {
 
 /**
  * Reads the on-disk content catalog:
- *   themes/<pack>/theme.json + backgrounds/, frames/, stickers/, collages/
- *   backgrounds/<file>.{png,jpg,...}          (legacy fallback)
- *   stickers/<pack>/<file>.{png,svg,...}      (legacy fallback)
+ *   themes/<pack>/theme.json + backdrops/, frames/, collages/
+ *   stickers/<pack>/<file>.{png,svg,...}      sticker packs
+ *   backgrounds/<file>.{png,jpg,...}          (legacy flat fallback)
  *
- * Theme packs are the primary asset system. If no themes are present the
- * legacy flat backgrounds/stickers directories are still served.
+ * Theme packs supply Backdrops, frames, and Photo templates. Sticker packs
+ * live in their own top-level stickers/ directory and are independent of
+ * themes. If no themes are present the legacy flat backgrounds directory is
+ * still served.
  */
 export class ContentCatalog implements ContentCatalogReader {
   constructor(
@@ -176,9 +177,8 @@ export class ContentCatalog implements ContentCatalogReader {
     const manifest = readManifest(packDir);
     if (!manifest) return null;
 
-    const backgrounds = resolveAssets(packId, manifest.backgrounds);
+    const backdrops = resolveAssets(packId, manifest.backdrops);
     const frames = resolveAssets(packId, manifest.frames);
-    const stickers = resolveAssets(packId, manifest.stickers);
 
     const collages: CollageTemplate[] = [];
     for (const rel of manifest.collages ?? []) {
@@ -201,9 +201,8 @@ export class ContentCatalog implements ContentCatalogReader {
       name: manifest.name ?? humanize(packId),
       description: manifest.description ?? '',
       version: manifest.version ?? '1.0.0',
-      backgrounds,
+      backdrops,
       frames,
-      stickers,
       collages,
     };
   }
@@ -211,7 +210,7 @@ export class ContentCatalog implements ContentCatalogReader {
   backgrounds(): BackgroundItem[] {
     const themed: BackgroundItem[] = [];
     for (const pack of this.themes()) {
-      for (const bg of pack.backgrounds) {
+      for (const bg of pack.backdrops) {
         themed.push({
           id: `${pack.id}/${bg.id}`,
           name: `${pack.name} — ${bg.name}`,
@@ -236,18 +235,6 @@ export class ContentCatalog implements ContentCatalogReader {
   }
 
   stickerPacks(): StickerPack[] {
-    const themed: StickerPack[] = this.themes()
-      .filter((p) => p.stickers.length > 0)
-      .map((pack) => ({
-        id: pack.id,
-        name: pack.name,
-        stickers: pack.stickers.map((s) => ({ id: `${pack.id}/${s.id}`, name: s.name, url: s.url })),
-      }));
-    if (themed.length > 0) return themed;
-    return this.legacyStickerPacks();
-  }
-
-  private legacyStickerPacks(): StickerPack[] {
     if (!existsSync(this.stickersDir)) return [];
     return readdirSync(this.stickersDir)
       .filter((d) => statSync(join(this.stickersDir, d)).isDirectory())

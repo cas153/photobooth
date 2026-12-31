@@ -2,12 +2,6 @@
   "id": "party-classic-3",
   "name": "Party Classic 3-Photo",
   "description": "Three photos in a glossy party frame.",
-  "background": {
-    "id": "party-collage-base",
-    "file": "backgrounds/party-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 120,
@@ -40,5 +34,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "party-collage-base",
+    "file": "backdrops/party-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

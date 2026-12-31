@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { validateCollageTemplate } from '@boothstack/shared';
 import {
+  DEMO_BACKGROUNDS,
   DEMO_COLLAGES,
+  DEMO_STICKER_PACKS,
   DEMO_THEME,
   demoAdminApi,
   demoBoothApi,
@@ -9,44 +11,66 @@ import {
 } from '../src/lib/api/demo';
 
 describe('headless demo event', () => {
-  it('serves a self-contained event config and catalogs', async () => {
+  it('serves a self-contained Party event config and catalogs', async () => {
     const config = await demoBoothApi.getConfig();
     expect(config.title).toBe('BoothStack Demo');
     expect(config.behavior.defaultBackgroundMode).toBe('chroma');
-    expect(config.behavior.defaultBackgroundId).toBe('demo-party');
-    expect(config.collage.activeTemplateIds).toEqual(['demo-party-3', 'demo-portrait-1']);
+    expect(config.behavior.defaultBackgroundId).toBe('party/party-balloon-wall');
+    expect(config.collage.activeThemePackId).toBe('party');
+    expect(config.collage.activeTemplateIds).toEqual([
+      'party-portrait-1',
+      'party-classic-3',
+      'party-strip-4',
+      'party-landscape-1',
+      'party-landscape-3',
+    ]);
 
     const backgrounds = await demoBoothApi.getBackgrounds();
     expect(backgrounds.some((b) => b.id === config.behavior.defaultBackgroundId)).toBe(true);
+    expect(backgrounds).toHaveLength(7);
 
     const themes = await demoBoothApi.getThemes();
     expect(themes).toHaveLength(1);
-    expect(themes[0].id).toBe('demo-party');
-    expect(themes[0].backgrounds.length).toBeGreaterThan(0);
-    expect(themes[0].frames.length).toBeGreaterThan(0);
-    expect(themes[0].stickers.length).toBeGreaterThan(0);
+    expect(themes[0].id).toBe('party');
+    expect(themes[0].backdrops.length).toBe(7);
+    expect(themes[0].frames.length).toBe(5);
+    expect(themes[0].collages).toHaveLength(5);
 
     const collages = await demoBoothApi.getCollages();
     expect(collages).toEqual(DEMO_COLLAGES);
-    expect(collages).toHaveLength(2);
+    expect(collages).toHaveLength(5);
     for (const collage of collages) {
       expect(validateCollageTemplate(collage)).toEqual([]);
     }
 
     const stickerPacks = await demoBoothApi.getStickerPacks();
-    expect(stickerPacks.length).toBeGreaterThan(0);
-    expect(stickerPacks[0].stickers.length).toBeGreaterThan(0);
+    expect(stickerPacks).toHaveLength(1);
+    expect(stickerPacks[0].id).toBe('party');
+    expect(stickerPacks[0].stickers).toHaveLength(15);
 
     const eventInfo = await demoBoothApi.getEventInfo();
     expect(eventInfo.code).toBe('demo');
     expect(eventInfo.serverHostname).toBe('');
   });
 
-  it('uses demo assets referenced by the bundled theme', () => {
-    expect(DEMO_THEME.collages).toHaveLength(2);
-    expect(DEMO_THEME.backgrounds.every((asset) => asset.url.startsWith('./demo/'))).toBe(true);
-    expect(DEMO_THEME.frames.every((asset) => asset.url.startsWith('./demo/'))).toBe(true);
-    expect(DEMO_THEME.stickers.every((asset) => asset.url.startsWith('./demo/'))).toBe(true);
+  it('uses bundled Party theme and sticker assets', () => {
+    expect(DEMO_THEME.collages).toHaveLength(5);
+    expect(
+      DEMO_THEME.backdrops.every((asset) =>
+        asset.url.startsWith('./demo/themes/party/backdrops/'),
+      ),
+    ).toBe(true);
+    expect(
+      DEMO_THEME.frames.every((asset) => asset.url.startsWith('./demo/themes/party/frames/')),
+    ).toBe(true);
+    expect(DEMO_BACKGROUNDS.every((asset) => asset.url.startsWith('./demo/themes/party/'))).toBe(
+      true,
+    );
+    expect(
+      DEMO_STICKER_PACKS.every((pack) =>
+        pack.stickers.every((sticker) => sticker.url.startsWith('./demo/stickers/party/')),
+      ),
+    ).toBe(true);
   });
 
   it('disables server-backed guest features', async () => {

@@ -942,7 +942,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                 Enable the sticker packs guests can use. Disabled packs are hidden from the sticker tray.
               </p>
               {stickerPacks.length === 0 ? (
-                <p className="small">No sticker packs found. Add stickers to a theme pack or stickers/&lt;pack&gt;/.</p>
+                <p className="small">No sticker packs found. Add stickers under stickers/&lt;pack&gt;/.</p>
               ) : (
                 stickerPacks.map((pack) => {
                   const activeIds = draft.stickerPacks?.activePackIds;

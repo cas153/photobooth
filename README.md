@@ -46,7 +46,7 @@ docker compose up -d
 # open http://localhost:8080
 ```
 
-State lives in `./data` (gitignored). `./backgrounds` and `./stickers` are mounted content folders; `./themes` holds Theme packs read by the Booth Server. See [Deployment](docs/deployment.md) for LAN/TLS, content mounts, and reverse-proxy notes.
+State lives in `./data` (gitignored). `./themes` holds Theme packs (`backdrops/`, `frames/`, `collages/`); `./stickers` holds independent sticker packs; `./backgrounds` is the legacy flat Backdrop fallback. See [Deployment](docs/deployment.md) for LAN/TLS, content mounts, and reverse-proxy notes.
 
 ## Start with what you have
 

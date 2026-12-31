@@ -2,12 +2,6 @@
   "id": "christmas-portrait-1",
   "name": "Christmas Single Portrait",
   "description": "One large portrait in a glossy christmas frame.",
-  "background": {
-    "id": "christmas-collage-base",
-    "file": "backgrounds/christmas-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 150,
@@ -26,5 +20,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "christmas-collage-base",
+    "file": "backdrops/christmas-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

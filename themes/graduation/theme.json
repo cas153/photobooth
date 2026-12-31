@@ -3,43 +3,6 @@
   "name": "Graduation",
   "description": "Navy, gold and red with diplomas, laurels and gold stars.",
   "version": "1.0.0",
-  "backgrounds": [
-    {
-      "id": "graduation-collage-base",
-      "name": "Graduation Collage Base",
-      "file": "backgrounds/graduation-collage-base.png"
-    },
-    {
-      "id": "graduation-collage-base-landscape",
-      "name": "Graduation Collage Base Landscape",
-      "file": "backgrounds/graduation-collage-base-landscape.png"
-    },
-    {
-      "id": "graduation-campus-quad",
-      "name": "Campus Quad",
-      "file": "backgrounds/graduation-campus-quad.png"
-    },
-    {
-      "id": "graduation-cap-toss-sky",
-      "name": "Cap Toss Sky",
-      "file": "backgrounds/graduation-cap-toss-sky.png"
-    },
-    {
-      "id": "graduation-gold-black-glam",
-      "name": "Gold Black Glam",
-      "file": "backgrounds/graduation-gold-black-glam.png"
-    },
-    {
-      "id": "graduation-library",
-      "name": "Library",
-      "file": "backgrounds/graduation-library.png"
-    },
-    {
-      "id": "graduation-stage-curtains",
-      "name": "Stage Curtains",
-      "file": "backgrounds/graduation-stage-curtains.png"
-    }
-  ],
   "frames": [
     {
       "id": "graduation-portrait-1",
@@ -67,53 +30,48 @@
       "file": "frames/graduation-landscape-3.png"
     }
   ],
-  "stickers": [
-    {
-      "id": "2027-glasses",
-      "name": "2027 Glasses",
-      "file": "stickers/2027-glasses.png"
-    },
-    {
-      "id": "class-of-2027",
-      "name": "Class Of 2027",
-      "file": "stickers/class-of-2027.png"
-    },
-    {
-      "id": "congrats-grad",
-      "name": "Congrats Grad",
-      "file": "stickers/congrats-grad.png"
-    },
-    {
-      "id": "diploma-scroll",
-      "name": "Diploma Scroll",
-      "file": "stickers/diploma-scroll.png"
-    },
-    {
-      "id": "diploma",
-      "name": "Diploma",
-      "file": "stickers/diploma.png"
-    },
-    {
-      "id": "gold-star",
-      "name": "Gold Star",
-      "file": "stickers/gold-star.png"
-    },
-    {
-      "id": "grad-cap",
-      "name": "Grad Cap",
-      "file": "stickers/grad-cap.png"
-    },
-    {
-      "id": "medal",
-      "name": "Medal",
-      "file": "stickers/medal.png"
-    }
-  ],
   "collages": [
     "collages/graduation-portrait-1.json",
     "collages/graduation-classic-3.json",
     "collages/graduation-strip-4.json",
     "collages/graduation-landscape-1.json",
     "collages/graduation-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "graduation-collage-base",
+      "name": "Graduation Collage Base",
+      "file": "backdrops/graduation-collage-base.png"
+    },
+    {
+      "id": "graduation-collage-base-landscape",
+      "name": "Graduation Collage Base Landscape",
+      "file": "backdrops/graduation-collage-base-landscape.png"
+    },
+    {
+      "id": "graduation-campus-quad",
+      "name": "Campus Quad",
+      "file": "backdrops/graduation-campus-quad.png"
+    },
+    {
+      "id": "graduation-cap-toss-sky",
+      "name": "Cap Toss Sky",
+      "file": "backdrops/graduation-cap-toss-sky.png"
+    },
+    {
+      "id": "graduation-gold-black-glam",
+      "name": "Gold Black Glam",
+      "file": "backdrops/graduation-gold-black-glam.png"
+    },
+    {
+      "id": "graduation-library",
+      "name": "Library",
+      "file": "backdrops/graduation-library.png"
+    },
+    {
+      "id": "graduation-stage-curtains",
+      "name": "Stage Curtains",
+      "file": "backdrops/graduation-stage-curtains.png"
+    }
   ]
 }

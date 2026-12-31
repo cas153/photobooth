@@ -13,10 +13,10 @@ function template(id: string, packId: string, photoCount: number): CollageTempla
     id,
     name: id,
     packId,
-    background: {
+    backdrop: {
       id: 'bg',
-      file: 'backgrounds/bg.svg',
-      url: '/themes/x/backgrounds/bg.svg',
+      file: 'backdrops/bg.svg',
+      url: '/themes/x/backdrops/bg.svg',
       width: 1200,
       height: 1800,
     },
@@ -119,7 +119,7 @@ describe('validateCollageTemplate', () => {
   it('rejects out-of-bounds photo rectangles', () => {
     const t = template('oob', 'wedding', 1);
     t.photos[0] = { x1: 1100, y1: 0, x2: 1300, y2: 200 };
-    expect(validateCollageTemplate(t).join(';')).toContain('outside the background bounds');
+    expect(validateCollageTemplate(t).join(';')).toContain('outside the backdrop bounds');
   });
 
   it('rejects inverted rectangles', () => {

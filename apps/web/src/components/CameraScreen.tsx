@@ -87,7 +87,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   useEffect(() => {
     let cancelled = false;
     const bg = backgrounds.find((b) => b.id === booth.backgroundId);
-    const url = booth.template?.background.url ?? bg?.url;
+    const url = booth.template?.backdrop.url ?? bg?.url;
     if (!url) {
       bgImageRef.current = null;
       return;

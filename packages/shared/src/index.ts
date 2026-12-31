@@ -299,7 +299,7 @@ export interface ThemeAsset {
   url: string;
 }
 
-export interface CollageBackground {
+export interface CollageBackdrop {
   id: string;
   file: string;
   url: string;
@@ -331,7 +331,7 @@ export interface CollageTemplate {
   name: string;
   description?: string;
   packId: string;
-  background: CollageBackground;
+  backdrop: CollageBackdrop;
   photos: CollagePhotoSlot[];
   foregrounds: CollageForeground[];
 }
@@ -341,9 +341,8 @@ export interface ThemePack {
   name: string;
   description: string;
   version: string;
-  backgrounds: ThemeAsset[];
+  backdrops: ThemeAsset[];
   frames: ThemeAsset[];
-  stickers: ThemeAsset[];
   collages: CollageTemplate[];
 }
 
@@ -352,14 +351,14 @@ export function validateCollageTemplate(template: CollageTemplate): string[] {
   const errors: string[] = [];
   if (!template.id) errors.push('template id is required');
   if (!template.name) errors.push('template name is required');
-  if (!template.background) {
-    errors.push('background is required');
+  if (!template.backdrop) {
+    errors.push('backdrop is required');
   } else {
-    if (!Number.isInteger(template.background.width) || template.background.width <= 0) {
-      errors.push('background width must be a positive integer');
+    if (!Number.isInteger(template.backdrop.width) || template.backdrop.width <= 0) {
+      errors.push('backdrop width must be a positive integer');
     }
-    if (!Number.isInteger(template.background.height) || template.background.height <= 0) {
-      errors.push('background height must be a positive integer');
+    if (!Number.isInteger(template.backdrop.height) || template.backdrop.height <= 0) {
+      errors.push('backdrop height must be a positive integer');
     }
   }
   const photos = template.photos ?? [];
@@ -374,10 +373,10 @@ export function validateCollageTemplate(template: CollageTemplate): string[] {
     if (rect.x1 >= rect.x2 || rect.y1 >= rect.y2) {
       errors.push(`${label}: x1<x2 and y1<y2 are required`);
     }
-    if (template.background) {
-      const { width, height } = template.background;
+    if (template.backdrop) {
+      const { width, height } = template.backdrop;
       if (rect.x1 < 0 || rect.y1 < 0 || rect.x2 > width || rect.y2 > height) {
-        errors.push(`${label}: rectangle is outside the background bounds`);
+        errors.push(`${label}: rectangle is outside the backdrop bounds`);
       }
     }
   };

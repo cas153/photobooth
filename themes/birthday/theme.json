@@ -3,43 +3,6 @@
   "name": "Birthday",
   "description": "Pink, gold and teal with balloons, gifts and party sparkle.",
   "version": "1.0.0",
-  "backgrounds": [
-    {
-      "id": "birthday-collage-base",
-      "name": "Birthday Collage Base",
-      "file": "backgrounds/birthday-collage-base.png"
-    },
-    {
-      "id": "birthday-collage-base-landscape",
-      "name": "Birthday Collage Base Landscape",
-      "file": "backgrounds/birthday-collage-base-landscape.png"
-    },
-    {
-      "id": "birthday-balloon-arch",
-      "name": "Balloon Arch",
-      "file": "backgrounds/birthday-balloon-arch.png"
-    },
-    {
-      "id": "birthday-cake-table",
-      "name": "Cake Table",
-      "file": "backgrounds/birthday-cake-table.png"
-    },
-    {
-      "id": "birthday-carnival",
-      "name": "Carnival",
-      "file": "backgrounds/birthday-carnival.png"
-    },
-    {
-      "id": "birthday-confetti-wall",
-      "name": "Confetti Wall",
-      "file": "backgrounds/birthday-confetti-wall.png"
-    },
-    {
-      "id": "birthday-gift-pile",
-      "name": "Gift Pile",
-      "file": "backgrounds/birthday-gift-pile.png"
-    }
-  ],
   "frames": [
     {
       "id": "birthday-portrait-1",
@@ -67,53 +30,48 @@
       "file": "frames/birthday-landscape-3.png"
     }
   ],
-  "stickers": [
-    {
-      "id": "2027",
-      "name": "2027",
-      "file": "stickers/2027.png"
-    },
-    {
-      "id": "balloons",
-      "name": "Balloons",
-      "file": "stickers/balloons.png"
-    },
-    {
-      "id": "birthday-cake",
-      "name": "Birthday Cake",
-      "file": "stickers/birthday-cake.png"
-    },
-    {
-      "id": "crown",
-      "name": "Crown",
-      "file": "stickers/crown.png"
-    },
-    {
-      "id": "gift",
-      "name": "Gift",
-      "file": "stickers/gift.png"
-    },
-    {
-      "id": "happy-birthday",
-      "name": "Happy Birthday",
-      "file": "stickers/happy-birthday.png"
-    },
-    {
-      "id": "party-hat",
-      "name": "Party Hat",
-      "file": "stickers/party-hat.png"
-    },
-    {
-      "id": "star-glasses",
-      "name": "Star Glasses",
-      "file": "stickers/star-glasses.png"
-    }
-  ],
   "collages": [
     "collages/birthday-portrait-1.json",
     "collages/birthday-classic-3.json",
     "collages/birthday-strip-4.json",
     "collages/birthday-landscape-1.json",
     "collages/birthday-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "birthday-collage-base",
+      "name": "Birthday Collage Base",
+      "file": "backdrops/birthday-collage-base.png"
+    },
+    {
+      "id": "birthday-collage-base-landscape",
+      "name": "Birthday Collage Base Landscape",
+      "file": "backdrops/birthday-collage-base-landscape.png"
+    },
+    {
+      "id": "birthday-balloon-arch",
+      "name": "Balloon Arch",
+      "file": "backdrops/birthday-balloon-arch.png"
+    },
+    {
+      "id": "birthday-cake-table",
+      "name": "Cake Table",
+      "file": "backdrops/birthday-cake-table.png"
+    },
+    {
+      "id": "birthday-carnival",
+      "name": "Carnival",
+      "file": "backdrops/birthday-carnival.png"
+    },
+    {
+      "id": "birthday-confetti-wall",
+      "name": "Confetti Wall",
+      "file": "backdrops/birthday-confetti-wall.png"
+    },
+    {
+      "id": "birthday-gift-pile",
+      "name": "Gift Pile",
+      "file": "backdrops/birthday-gift-pile.png"
+    }
   ]
 }

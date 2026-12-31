@@ -3,43 +3,6 @@
   "name": "Halloween",
   "description": "Orange, purple and black with pumpkins, bats and ghosts.",
   "version": "1.0.0",
-  "backgrounds": [
-    {
-      "id": "halloween-collage-base",
-      "name": "Halloween Collage Base",
-      "file": "backgrounds/halloween-collage-base.png"
-    },
-    {
-      "id": "halloween-collage-base-landscape",
-      "name": "Halloween Collage Base Landscape",
-      "file": "backgrounds/halloween-collage-base-landscape.png"
-    },
-    {
-      "id": "halloween-graveyard",
-      "name": "Graveyard",
-      "file": "backgrounds/halloween-graveyard.png"
-    },
-    {
-      "id": "halloween-haunted-house",
-      "name": "Haunted House",
-      "file": "backgrounds/halloween-haunted-house.png"
-    },
-    {
-      "id": "halloween-pumpkin-patch",
-      "name": "Pumpkin Patch",
-      "file": "backgrounds/halloween-pumpkin-patch.png"
-    },
-    {
-      "id": "halloween-spooky-forest",
-      "name": "Spooky Forest",
-      "file": "backgrounds/halloween-spooky-forest.png"
-    },
-    {
-      "id": "halloween-witchs-lair",
-      "name": "Witchs Lair",
-      "file": "backgrounds/halloween-witchs-lair.png"
-    }
-  ],
   "frames": [
     {
       "id": "halloween-portrait-1",
@@ -67,58 +30,48 @@
       "file": "frames/halloween-landscape-3.png"
     }
   ],
-  "stickers": [
-    {
-      "id": "bat",
-      "name": "Bat",
-      "file": "stickers/bat.png"
-    },
-    {
-      "id": "boo",
-      "name": "Boo",
-      "file": "stickers/boo.png"
-    },
-    {
-      "id": "candy",
-      "name": "Candy",
-      "file": "stickers/candy.png"
-    },
-    {
-      "id": "cat-ears",
-      "name": "Cat Ears",
-      "file": "stickers/cat-ears.png"
-    },
-    {
-      "id": "ghost",
-      "name": "Ghost",
-      "file": "stickers/ghost.png"
-    },
-    {
-      "id": "pumpkin-glasses",
-      "name": "Pumpkin Glasses",
-      "file": "stickers/pumpkin-glasses.png"
-    },
-    {
-      "id": "pumpkin",
-      "name": "Pumpkin",
-      "file": "stickers/pumpkin.png"
-    },
-    {
-      "id": "spider",
-      "name": "Spider",
-      "file": "stickers/spider.png"
-    },
-    {
-      "id": "witch-hat",
-      "name": "Witch Hat",
-      "file": "stickers/witch-hat.png"
-    }
-  ],
   "collages": [
     "collages/halloween-portrait-1.json",
     "collages/halloween-classic-3.json",
     "collages/halloween-strip-4.json",
     "collages/halloween-landscape-1.json",
     "collages/halloween-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "halloween-collage-base",
+      "name": "Halloween Collage Base",
+      "file": "backdrops/halloween-collage-base.png"
+    },
+    {
+      "id": "halloween-collage-base-landscape",
+      "name": "Halloween Collage Base Landscape",
+      "file": "backdrops/halloween-collage-base-landscape.png"
+    },
+    {
+      "id": "halloween-graveyard",
+      "name": "Graveyard",
+      "file": "backdrops/halloween-graveyard.png"
+    },
+    {
+      "id": "halloween-haunted-house",
+      "name": "Haunted House",
+      "file": "backdrops/halloween-haunted-house.png"
+    },
+    {
+      "id": "halloween-pumpkin-patch",
+      "name": "Pumpkin Patch",
+      "file": "backdrops/halloween-pumpkin-patch.png"
+    },
+    {
+      "id": "halloween-spooky-forest",
+      "name": "Spooky Forest",
+      "file": "backdrops/halloween-spooky-forest.png"
+    },
+    {
+      "id": "halloween-witchs-lair",
+      "name": "Witchs Lair",
+      "file": "backdrops/halloween-witchs-lair.png"
+    }
   ]
 }

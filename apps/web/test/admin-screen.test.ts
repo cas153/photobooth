@@ -174,10 +174,10 @@ describe('AdminScreen layout', () => {
       name: 'Wedding Classic 3-Photo',
       description: 'Three portraits',
       packId: 'wedding',
-      background: {
+      backdrop: {
         id: 'wedding-bg',
-        file: 'backgrounds/wedding-bg.svg',
-        url: '/themes/wedding/backgrounds/wedding-bg.svg',
+        file: 'backdrops/wedding-bg.svg',
+        url: '/themes/wedding/backdrops/wedding-bg.svg',
         width: 1200,
         height: 1800,
       },
@@ -203,9 +203,8 @@ describe('AdminScreen layout', () => {
       name: 'Wedding',
       description: 'Soft florals',
       version: '1.0.0',
-      backgrounds: [],
+      backdrops: [],
       frames: [],
-      stickers: [],
       collages: [collage],
     };
     mockAdminData('', [theme]);
@@ -352,12 +351,12 @@ describe('AdminScreen layout', () => {
       {
         id: 'wedding',
         name: 'Wedding',
-        stickers: [{ id: 'wedding/heart', name: 'Heart', url: '/themes/wedding/stickers/heart.png' }],
+        stickers: [{ id: 'wedding/heart', name: 'Heart', url: '/stickers/wedding/heart.png' }],
       },
       {
         id: 'party',
         name: 'Party',
-        stickers: [{ id: 'party/star', name: 'Star', url: '/themes/party/stickers/star.png' }],
+        stickers: [{ id: 'party/star', name: 'Star', url: '/stickers/party/star.png' }],
       },
     ];
     mockAdminData('', [], [], packs);

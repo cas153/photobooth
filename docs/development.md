@@ -73,12 +73,12 @@ npm run build
 | Path | What it is |
 |---|---|
 | `apps/web` | Booth Web App (React + Vite + Konva). |
-| `apps/web/public/demo` | Bundled Backdrop/frame/sticker assets for the headless demo. |
+| `apps/web/public/demo` | Bundled Party theme (Backdrops, frames, Photo templates) and Party sticker pack for the headless demo. |
 | `apps/server` | Booth Server (Fastify API, storage, email, Immich, admin). |
 | `packages/shared` | Shared contract types — the single writer of contract shapes. |
-| `backgrounds/` | Backdrop images (legacy/flat fallback). |
-| `stickers/` | Sticker packs (legacy/flat fallback). |
-| `themes/` | Theme packs and Photo template JSON/assets (primary asset system). |
+| `backgrounds/` | Legacy flat Backdrop images (used only when no Theme packs are present). |
+| `stickers/` | Independent sticker packs, one folder per pack id. |
+| `themes/` | Theme packs: `backdrops/`, `frames/`, and Photo template JSON in `collages/`. |
 | `data/` | Runtime state (gitignored). |
 | `docs/` | Architecture, modules, glossary, deployment, cameras, security, wishlist, development. |
 | `scripts/` | Build/commit helper scripts. |

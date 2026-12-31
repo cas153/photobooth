@@ -14,10 +14,10 @@ Open `http://localhost:8080` on the host, or `http://<host-ip>:8080` from anothe
 The compose file mounts:
 
 - `./data` → `/app/data` — runtime state (gitignored)
-- `./backgrounds` → `/app/backgrounds` — Backdrop images (legacy/flat fallback)
-- `./stickers` → `/app/stickers` — sticker packs (legacy/flat fallback)
+- `./backgrounds` → `/app/backgrounds` — legacy flat Backdrop images
+- `./stickers` → `/app/stickers` — independent sticker packs
 
-The Booth Server also reads **Theme packs** from `themes/` (`THEMES_DIR`). Theme packs are the primary asset system; when present they take precedence over the flat `backgrounds/` and `stickers/` folders. The current Dockerfile copies `backgrounds/` and `stickers/` but not `themes/`. If you customize Theme packs in Docker, add a mount:
+The Booth Server reads **Theme packs** from `themes/` (`THEMES_DIR`) and sticker packs from `stickers/` (`STICKERS_DIR`). Theme packs supply Backdrops (`backdrops/`), frames (`frames/`), and Photo templates (`collages/`); sticker packs live in `stickers/<pack-id>/` and are not part of a Theme pack. Theme pack Backdrops take precedence over the legacy flat `backgrounds/` fallback. The current Dockerfile copies `backgrounds/` and `stickers/` but not `themes/`. If you customize Theme packs in Docker, add a mount:
 
 ```yaml
 volumes:

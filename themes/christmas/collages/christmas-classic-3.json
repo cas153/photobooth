@@ -2,12 +2,6 @@
   "id": "christmas-classic-3",
   "name": "Christmas Classic 3-Photo",
   "description": "Three photos in a glossy christmas frame.",
-  "background": {
-    "id": "christmas-collage-base",
-    "file": "backgrounds/christmas-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 120,
@@ -40,5 +34,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "christmas-collage-base",
+    "file": "backdrops/christmas-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

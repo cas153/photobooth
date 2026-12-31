@@ -2,12 +2,6 @@
   "id": "halloween-landscape-1",
   "name": "Halloween Single Landscape",
   "description": "One large landscape photo in a glossy halloween frame.",
-  "background": {
-    "id": "halloween-collage-base-landscape",
-    "file": "backgrounds/halloween-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "halloween-collage-base-landscape",
+    "file": "backdrops/halloween-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

@@ -12,26 +12,26 @@ interface Props {
  * the admin template activation list.
  */
 export function CollagePreview({ template, className = '' }: Props) {
-  const { background, photos, foregrounds } = template;
+  const { backdrop, photos, foregrounds } = template;
   const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 
   return (
     <div
       className={`collage-preview ${className}`.trim()}
-      style={{ aspectRatio: `${background.width} / ${background.height}` }}
+      style={{ aspectRatio: `${backdrop.width} / ${backdrop.height}` }}
       role="img"
       aria-label={`${template.name} preview: ${photos.length} photo${photos.length === 1 ? '' : 's'}`}
     >
-      <img className="collage-preview-bg" src={background.url} alt="" />
+      <img className="collage-preview-bg" src={backdrop.url} alt="" />
       {photos.map((slot, index) => (
         <div
           key={`photo-${index}`}
           className="collage-preview-photo"
           style={{
-            left: pct(slot.x1, background.width),
-            top: pct(slot.y1, background.height),
-            width: pct(slot.x2 - slot.x1, background.width),
-            height: pct(slot.y2 - slot.y1, background.height),
+            left: pct(slot.x1, backdrop.width),
+            top: pct(slot.y1, backdrop.height),
+            width: pct(slot.x2 - slot.x1, backdrop.width),
+            height: pct(slot.y2 - slot.y1, backdrop.height),
           }}
         >
           <span className="collage-preview-number">{index + 1}</span>
@@ -44,10 +44,10 @@ export function CollagePreview({ template, className = '' }: Props) {
           src={fg.url}
           alt=""
           style={{
-            left: pct(fg.x1, background.width),
-            top: pct(fg.y1, background.height),
-            width: pct(fg.x2 - fg.x1, background.width),
-            height: pct(fg.y2 - fg.y1, background.height),
+            left: pct(fg.x1, backdrop.width),
+            top: pct(fg.y1, backdrop.height),
+            width: pct(fg.x2 - fg.x1, backdrop.width),
+            height: pct(fg.y2 - fg.y1, backdrop.height),
           }}
         />
       ))}

@@ -1,0 +1,44 @@
+{
+  "id": "party-classic-3",
+  "name": "Party Classic 3-Photo",
+  "description": "Three photos in a glossy party frame.",
+  "photos": [
+    {
+      "x1": 120,
+      "y1": 240,
+      "x2": 575,
+      "y2": 780,
+      "fit": "cover"
+    },
+    {
+      "x1": 625,
+      "y1": 240,
+      "x2": 1080,
+      "y2": 780,
+      "fit": "cover"
+    },
+    {
+      "x1": 120,
+      "y1": 830,
+      "x2": 1080,
+      "y2": 1430,
+      "fit": "cover"
+    }
+  ],
+  "foregrounds": [
+    {
+      "id": "party-classic-3",
+      "file": "frames/party-classic-3.png",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1200,
+      "y2": 1800
+    }
+  ],
+  "backdrop": {
+    "id": "party-collage-base",
+    "file": "backdrops/party-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
+}

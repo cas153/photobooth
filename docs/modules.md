@@ -26,7 +26,7 @@ This file lists the frontend and backend modules separately and names each modul
 | API capabilities | `apps/web/src/lib/api/types.ts` | `ApiCapabilities` flags (`server`, `storage`, `sharing`, `adminWrites`) used to degrade server-backed features. |
 | Demo API / data | `apps/web/src/lib/api/demo.ts` | Bundled example Event config, Theme pack, Photo templates, sticker packs, and serverless API stubs. |
 | Demo mode detection | `apps/web/src/lib/demo-mode.ts` | Detects the headless demo via `--mode demo`, `?demo=event`, or `?headless=1`. |
-| Demo assets | `apps/web/public/demo/` | Bundled demo Backdrops, frame overlays, and stickers. |
+| Demo assets | `apps/web/public/demo/` | Bundled Party theme (Backdrops, frames, Photo templates) and Party sticker pack for the headless demo. |
 | Camera library | `apps/web/src/lib/camera.ts` | `getUserMedia`, device enumeration, and frame capture. |
 | Camera Effects pipeline | `apps/web/src/lib/pipeline.ts` | `FilterId`, the 10 Camera Effect presets, filter math, and filter application. |
 | Image processing | `apps/web/src/lib/process.ts` | Composite rendering, masks, Backdrop replacement, and cached image loading. |
@@ -69,7 +69,7 @@ This file lists the frontend and backend modules separately and names each modul
 | Path | What it is |
 |---|---|
 | `data/` | Runtime state: `state.json`, `events/<id>/config.json`, `events/<id>/photos/`, `events/<id>/email-queue.json`. Gitignored. |
-| `backgrounds/` | Backdrop images available to Events. |
-| `stickers/` | Sticker packs. |
-| `themes/` | Theme packs and Photo template JSON/assets. |
+| `backgrounds/` | Legacy flat Backdrop images (used only when no Theme packs are present). |
+| `stickers/` | Independent sticker packs, one folder per pack id. |
+| `themes/` | Theme packs: `backdrops/`, `frames/`, and Photo template JSON in `collages/`. |
 | `packages/shared/src/index.ts` | Shared contract types (`AppConfig`, `PublicConfig`, `EventInfo`, `ServerInfo`, etc.). |

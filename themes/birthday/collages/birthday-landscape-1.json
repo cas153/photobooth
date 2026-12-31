@@ -2,12 +2,6 @@
   "id": "birthday-landscape-1",
   "name": "Birthday Single Landscape",
   "description": "One large landscape photo in a glossy birthday frame.",
-  "background": {
-    "id": "birthday-collage-base-landscape",
-    "file": "backgrounds/birthday-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "birthday-collage-base-landscape",
+    "file": "backdrops/birthday-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

@@ -12,7 +12,6 @@ import type {
   CollageForeground,
   CollagePhotoSlot,
   CollageTemplate,
-  ThemeAsset,
 } from '@boothstack/shared';
 import { computeMask } from './process';
 import { loadImageCached } from './process';
@@ -117,15 +116,6 @@ export function allCollages(themes: { collages: CollageTemplate[] }[]): CollageT
   return themes.flatMap((theme) => theme.collages);
 }
 
-/** Convert a theme pack's sticker assets to the editor's sticker shape. */
-export function themeStickers(theme: { id: string; name: string; stickers: ThemeAsset[] }) {
-  return {
-    id: theme.id,
-    name: theme.name,
-    stickers: theme.stickers.map((s) => ({ id: `${theme.id}/${s.id}`, name: s.name, url: s.url })),
-  };
-}
-
 const maskCache = new WeakMap<HTMLCanvasElement, Map<string, Uint8ClampedArray | null>>();
 
 async function getCollageMask(raw: HTMLCanvasElement, opts: CollageOptions): Promise<Uint8ClampedArray | null> {
@@ -215,10 +205,10 @@ export async function composeCollage(
   rawPhotos: HTMLCanvasElement[],
   opts: CollageOptions,
 ): Promise<HTMLCanvasElement> {
-  const bg = await loadImageCached(template.background.url);
+  const bg = await loadImageCached(template.backdrop.url);
   const canvas = document.createElement('canvas');
-  canvas.width = template.background.width;
-  canvas.height = template.background.height;
+  canvas.width = template.backdrop.width;
+  canvas.height = template.backdrop.height;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
 

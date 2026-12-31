@@ -1,0 +1,77 @@
+{
+  "id": "party",
+  "name": "Party",
+  "description": "Neon pink, purple and blue with glossy balloons, disco balls and confetti.",
+  "version": "1.0.0",
+  "frames": [
+    {
+      "id": "party-portrait-1",
+      "name": "Party Single Portrait Frame",
+      "file": "frames/party-portrait-1.png"
+    },
+    {
+      "id": "party-classic-3",
+      "name": "Party Classic 3-Photo Frame",
+      "file": "frames/party-classic-3.png"
+    },
+    {
+      "id": "party-strip-4",
+      "name": "Party Photo Booth Strip Frame",
+      "file": "frames/party-strip-4.png"
+    },
+    {
+      "id": "party-landscape-1",
+      "name": "Party Single Landscape Frame",
+      "file": "frames/party-landscape-1.png"
+    },
+    {
+      "id": "party-landscape-3",
+      "name": "Party Landscape 3-Photo Frame",
+      "file": "frames/party-landscape-3.png"
+    }
+  ],
+  "collages": [
+    "collages/party-portrait-1.json",
+    "collages/party-classic-3.json",
+    "collages/party-strip-4.json",
+    "collages/party-landscape-1.json",
+    "collages/party-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "party-collage-base",
+      "name": "Party Collage Base",
+      "file": "backdrops/party-collage-base.png"
+    },
+    {
+      "id": "party-collage-base-landscape",
+      "name": "Party Collage Base Landscape",
+      "file": "backdrops/party-collage-base-landscape.png"
+    },
+    {
+      "id": "party-balloon-wall",
+      "name": "Balloon Wall",
+      "file": "backdrops/party-balloon-wall.png"
+    },
+    {
+      "id": "party-disco",
+      "name": "Disco",
+      "file": "backdrops/party-disco.png"
+    },
+    {
+      "id": "party-neon-club",
+      "name": "Neon Club",
+      "file": "backdrops/party-neon-club.png"
+    },
+    {
+      "id": "party-rooftop-night",
+      "name": "Rooftop Night",
+      "file": "backdrops/party-rooftop-night.png"
+    },
+    {
+      "id": "party-tinsel-curtain",
+      "name": "Tinsel Curtain",
+      "file": "backdrops/party-tinsel-curtain.png"
+    }
+  ]
+}

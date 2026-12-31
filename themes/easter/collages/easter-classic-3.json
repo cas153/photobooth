@@ -2,12 +2,6 @@
   "id": "easter-classic-3",
   "name": "Easter Classic 3-Photo",
   "description": "Three photos in a glossy easter frame.",
-  "background": {
-    "id": "easter-collage-base",
-    "file": "backgrounds/easter-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 120,
@@ -40,5 +34,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "easter-collage-base",
+    "file": "backdrops/easter-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

@@ -2,12 +2,6 @@
   "id": "wedding-landscape-1",
   "name": "Wedding Single Landscape",
   "description": "One large landscape photo in a glossy wedding frame.",
-  "background": {
-    "id": "wedding-collage-base-landscape",
-    "file": "backgrounds/wedding-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "wedding-collage-base-landscape",
+    "file": "backdrops/wedding-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

@@ -2,12 +2,6 @@
   "id": "christmas-landscape-1",
   "name": "Christmas Single Landscape",
   "description": "One large landscape photo in a glossy christmas frame.",
-  "background": {
-    "id": "christmas-collage-base-landscape",
-    "file": "backgrounds/christmas-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "christmas-collage-base-landscape",
+    "file": "backdrops/christmas-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

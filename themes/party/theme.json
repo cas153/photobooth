@@ -3,43 +3,6 @@
   "name": "Party",
   "description": "Neon pink, purple and blue with glossy balloons, disco balls and confetti.",
   "version": "1.0.0",
-  "backgrounds": [
-    {
-      "id": "party-collage-base",
-      "name": "Party Collage Base",
-      "file": "backgrounds/party-collage-base.png"
-    },
-    {
-      "id": "party-collage-base-landscape",
-      "name": "Party Collage Base Landscape",
-      "file": "backgrounds/party-collage-base-landscape.png"
-    },
-    {
-      "id": "party-balloon-wall",
-      "name": "Balloon Wall",
-      "file": "backgrounds/party-balloon-wall.png"
-    },
-    {
-      "id": "party-disco",
-      "name": "Disco",
-      "file": "backgrounds/party-disco.png"
-    },
-    {
-      "id": "party-neon-club",
-      "name": "Neon Club",
-      "file": "backgrounds/party-neon-club.png"
-    },
-    {
-      "id": "party-rooftop-night",
-      "name": "Rooftop Night",
-      "file": "backgrounds/party-rooftop-night.png"
-    },
-    {
-      "id": "party-tinsel-curtain",
-      "name": "Tinsel Curtain",
-      "file": "backgrounds/party-tinsel-curtain.png"
-    }
-  ],
   "frames": [
     {
       "id": "party-portrait-1",
@@ -67,48 +30,48 @@
       "file": "frames/party-landscape-3.png"
     }
   ],
-  "stickers": [
-    {
-      "id": "balloons",
-      "name": "Balloons",
-      "file": "stickers/balloons.png"
-    },
-    {
-      "id": "confetti",
-      "name": "Confetti",
-      "file": "stickers/confetti.png"
-    },
-    {
-      "id": "disco-ball",
-      "name": "Disco Ball",
-      "file": "stickers/disco-ball.png"
-    },
-    {
-      "id": "lets-party",
-      "name": "Lets Party",
-      "file": "stickers/lets-party.png"
-    },
-    {
-      "id": "party-blower",
-      "name": "Party Blower",
-      "file": "stickers/party-blower.png"
-    },
-    {
-      "id": "shutter-shades",
-      "name": "Shutter Shades",
-      "file": "stickers/shutter-shades.png"
-    },
-    {
-      "id": "star-glasses",
-      "name": "Star Glasses",
-      "file": "stickers/star-glasses.png"
-    }
-  ],
   "collages": [
     "collages/party-portrait-1.json",
     "collages/party-classic-3.json",
     "collages/party-strip-4.json",
     "collages/party-landscape-1.json",
     "collages/party-landscape-3.json"
+  ],
+  "backdrops": [
+    {
+      "id": "party-collage-base",
+      "name": "Party Collage Base",
+      "file": "backdrops/party-collage-base.png"
+    },
+    {
+      "id": "party-collage-base-landscape",
+      "name": "Party Collage Base Landscape",
+      "file": "backdrops/party-collage-base-landscape.png"
+    },
+    {
+      "id": "party-balloon-wall",
+      "name": "Balloon Wall",
+      "file": "backdrops/party-balloon-wall.png"
+    },
+    {
+      "id": "party-disco",
+      "name": "Disco",
+      "file": "backdrops/party-disco.png"
+    },
+    {
+      "id": "party-neon-club",
+      "name": "Neon Club",
+      "file": "backdrops/party-neon-club.png"
+    },
+    {
+      "id": "party-rooftop-night",
+      "name": "Rooftop Night",
+      "file": "backdrops/party-rooftop-night.png"
+    },
+    {
+      "id": "party-tinsel-curtain",
+      "name": "Tinsel Curtain",
+      "file": "backdrops/party-tinsel-curtain.png"
+    }
   ]
 }

@@ -142,13 +142,13 @@ export function App() {
   const selectTemplate = useCallback(
     (template: CollageTemplate) => {
       if (!config) return;
-      const mode = resolveBackgroundMode(config.behavior, template.background.id);
+      const mode = resolveBackgroundMode(config.behavior, template.backdrop.id);
       setBooth((prev) => ({
         ...initialBooth,
         sessionId: prev.sessionId,
         stage: 'camera',
         template,
-        backgroundId: template.background.id,
+        backgroundId: template.backdrop.id,
         mode,
         filter: defaultFilter(config),
       }));
@@ -224,13 +224,13 @@ export function App() {
   const retakeSession = useCallback(() => {
     if (booth.template && config) {
       const template = booth.template;
-      const mode = resolveBackgroundMode(config.behavior, template.background.id);
+      const mode = resolveBackgroundMode(config.behavior, template.backdrop.id);
       setBooth((prev) => ({
         ...initialBooth,
         sessionId: prev.sessionId,
         stage: 'camera',
         template,
-        backgroundId: template.background.id,
+        backgroundId: template.backdrop.id,
         mode,
         filter: defaultFilter(config),
       }));

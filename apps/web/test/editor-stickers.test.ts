@@ -143,7 +143,7 @@ describe('EditorScreen sticker hit areas', () => {
       {
         id: 'birthday',
         name: 'Birthday',
-        stickers: [{ id: 'birthday/balloons', name: 'Balloons', url: '/themes/birthday/stickers/balloons.png' }],
+        stickers: [{ id: 'birthday/balloons', name: 'Balloons', url: '/stickers/birthday/balloons.png' }],
       },
     ]);
     vi.spyOn(api, 'getBackgrounds').mockResolvedValue([]);

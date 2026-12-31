@@ -2,12 +2,6 @@
   "id": "wedding-classic-3",
   "name": "Wedding Classic 3-Photo",
   "description": "Three photos in a glossy wedding frame.",
-  "background": {
-    "id": "wedding-collage-base",
-    "file": "backgrounds/wedding-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 120,
@@ -40,5 +34,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "wedding-collage-base",
+    "file": "backdrops/wedding-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

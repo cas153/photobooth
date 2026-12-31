@@ -2,12 +2,6 @@
   "id": "party-landscape-1",
   "name": "Party Single Landscape",
   "description": "One large landscape photo in a glossy party frame.",
-  "background": {
-    "id": "party-collage-base-landscape",
-    "file": "backgrounds/party-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "party-collage-base-landscape",
+    "file": "backdrops/party-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

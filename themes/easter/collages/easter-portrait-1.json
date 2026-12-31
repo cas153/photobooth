@@ -2,12 +2,6 @@
   "id": "easter-portrait-1",
   "name": "Easter Single Portrait",
   "description": "One large portrait in a glossy easter frame.",
-  "background": {
-    "id": "easter-collage-base",
-    "file": "backgrounds/easter-collage-base.png",
-    "width": 1200,
-    "height": 1800
-  },
   "photos": [
     {
       "x1": 150,
@@ -26,5 +20,11 @@
       "x2": 1200,
       "y2": 1800
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "easter-collage-base",
+    "file": "backdrops/easter-collage-base.png",
+    "width": 1200,
+    "height": 1800
+  }
 }

@@ -2,12 +2,6 @@
   "id": "graduation-landscape-1",
   "name": "Graduation Single Landscape",
   "description": "One large landscape photo in a glossy graduation frame.",
-  "background": {
-    "id": "graduation-collage-base-landscape",
-    "file": "backgrounds/graduation-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 164,
@@ -26,5 +20,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "graduation-collage-base-landscape",
+    "file": "backdrops/graduation-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

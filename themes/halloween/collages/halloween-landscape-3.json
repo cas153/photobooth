@@ -2,12 +2,6 @@
   "id": "halloween-landscape-3",
   "name": "Halloween Landscape 3-Photo",
   "description": "Three landscape photos, one large and two smaller, in a glossy halloween frame.",
-  "background": {
-    "id": "halloween-collage-base-landscape",
-    "file": "backgrounds/halloween-collage-base-landscape.png",
-    "width": 1800,
-    "height": 1200
-  },
   "photos": [
     {
       "x1": 126,
@@ -40,5 +34,11 @@
       "x2": 1800,
       "y2": 1200
     }
-  ]
+  ],
+  "backdrop": {
+    "id": "halloween-collage-base-landscape",
+    "file": "backdrops/halloween-collage-base-landscape.png",
+    "width": 1800,
+    "height": 1200
+  }
 }

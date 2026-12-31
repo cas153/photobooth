@@ -24,7 +24,7 @@ These terms are used consistently across the README, requirements, and module do
 ## Camera scene
 
 - **Stage** — the configured camera scene: Backdrop, Cutout method, brightness/edge tuning, and Camera Effect defaults.
-- **Backdrop** — an image placed behind the subject in the camera scene. In code and folder names this is sometimes called a “background” (`backgrounds/`, `BackgroundItem`); the product term is Backdrop.
+- **Backdrop** — an image placed behind the subject in the camera scene. Theme packs and the product use Backdrop (`themes/<pack>/backdrops/`, `CollageBackdrop`); legacy code names remain for the flat `backgrounds/` fallback and `BackgroundItem`/`/api/backgrounds` API.
 - **Backdrop replacement** — replacing the camera scene behind the subject with a Backdrop image.
 - **Background** — the web UI or Attract screen background. Do not use “background” for the camera scene; use Backdrop there.
 - **Cutout** — the subject-isolation step used for Backdrop replacement. Two methods: **AI cutout** (MediaPipe selfie segmenter) and **chroma key**.
@@ -38,7 +38,7 @@ These terms are used consistently across the README, requirements, and module do
 - **Photo template** — a template that defines photo slots and foreground frame overlays. A single photo or a multi-photo collage is a feature of the Photo template, not a separate product concept.
 - **Collage** — a multi-photo Photo template feature. Avoid “Collage template” as a top-level product term.
 - **Sticker** — a draggable image placed in the Editor and baked into the saved Photo.
-- **Sticker pack** — a folder of stickers the host can enable for an Event.
+- **Sticker pack** — a folder of stickers under `stickers/<pack-id>/` that the host can enable for an Event. Sticker packs are independent of Theme packs.
 - **Theme pack** — a JSON-driven visual theme/Photo template pack. See [`theme-packs.md`](theme-packs.md).
 - **Open On Your Phone** — the Attract screen QR dialog that opens the Event URL on a phone.
 

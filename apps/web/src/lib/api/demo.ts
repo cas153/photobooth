@@ -2,8 +2,9 @@
  * Bundled example Event for the headless demo.
  *
  * The demo uses the same shared contracts and guest pipeline as a real booth,
- * but serves a small self-contained catalog and disables every server-backed
- * feature (photo storage, email, Immich, event links, admin writes).
+ * but serves a bundled copy of the Party theme and Party sticker pack from
+ * `apps/web/public/demo/` and disables every server-backed feature (photo
+ * storage, email, Immich, event links, admin writes).
  */
 
 import {
@@ -24,78 +25,168 @@ import type { BoothApi } from './booth';
 const NOT_AVAILABLE =
   'This action requires the Booth Server and is disabled in the headless demo.';
 
-export const DEMO_BACKGROUNDS: BackgroundItem[] = [
-  { id: 'demo-party', name: 'Party Stage', url: './demo/backgrounds/party-stage.svg' },
-  { id: 'demo-confetti', name: 'Confetti Wall', url: './demo/backgrounds/confetti-wall.svg' },
+const PARTY_THEME_PREFIX = './demo/themes/party/';
+const PARTY_STICKERS_PREFIX = './demo/stickers/party/';
+
+const DEMO_THEME_BACKDROPS: ThemeAsset[] = [
+  { id: 'party-collage-base', name: 'Party Collage Base', url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base.png` },
+  { id: 'party-collage-base-landscape', name: 'Party Collage Base Landscape', url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base-landscape.png` },
+  { id: 'party-balloon-wall', name: 'Balloon Wall', url: `${PARTY_THEME_PREFIX}backdrops/party-balloon-wall.png` },
+  { id: 'party-disco', name: 'Disco', url: `${PARTY_THEME_PREFIX}backdrops/party-disco.png` },
+  { id: 'party-neon-club', name: 'Neon Club', url: `${PARTY_THEME_PREFIX}backdrops/party-neon-club.png` },
+  { id: 'party-rooftop-night', name: 'Rooftop Night', url: `${PARTY_THEME_PREFIX}backdrops/party-rooftop-night.png` },
+  { id: 'party-tinsel-curtain', name: 'Tinsel Curtain', url: `${PARTY_THEME_PREFIX}backdrops/party-tinsel-curtain.png` },
 ];
 
-const DEMO_THEME_BACKGROUNDS: ThemeAsset[] = [
-  { id: 'party-stage', name: 'Party Stage', url: './demo/backgrounds/party-stage.svg' },
-  { id: 'confetti-wall', name: 'Confetti Wall', url: './demo/backgrounds/confetti-wall.svg' },
+const DEMO_THEME_FRAMES: ThemeAsset[] = [
+  { id: 'party-portrait-1', name: 'Party Single Portrait Frame', url: `${PARTY_THEME_PREFIX}frames/party-portrait-1.png` },
+  { id: 'party-classic-3', name: 'Party Classic 3-Photo Frame', url: `${PARTY_THEME_PREFIX}frames/party-classic-3.png` },
+  { id: 'party-strip-4', name: 'Party Photo Booth Strip Frame', url: `${PARTY_THEME_PREFIX}frames/party-strip-4.png` },
+  { id: 'party-landscape-1', name: 'Party Single Landscape Frame', url: `${PARTY_THEME_PREFIX}frames/party-landscape-1.png` },
+  { id: 'party-landscape-3', name: 'Party Landscape 3-Photo Frame', url: `${PARTY_THEME_PREFIX}frames/party-landscape-3.png` },
 ];
 
-const DEMO_FRAMES: ThemeAsset[] = [
-  { id: 'party-classic-3', name: 'Party Classic 3-Photo Frame', url: './demo/frames/party-classic-3.svg' },
-  { id: 'portrait-1', name: 'Portrait Frame', url: './demo/frames/portrait-1.svg' },
-];
-
-const DEMO_STICKER_ASSETS: ThemeAsset[] = [
-  { id: 'star', name: 'Star', url: './demo/stickers/star.svg' },
-  { id: 'confetti', name: 'Confetti', url: './demo/stickers/confetti.svg' },
-  { id: 'sunglasses', name: 'Sunglasses', url: './demo/stickers/sunglasses.svg' },
-];
+export const DEMO_BACKGROUNDS: BackgroundItem[] = DEMO_THEME_BACKDROPS.map((backdrop) => ({
+  id: `party/${backdrop.id}`,
+  name: `Party — ${backdrop.name}`,
+  url: backdrop.url,
+}));
 
 export const DEMO_COLLAGES: CollageTemplate[] = [
   {
-    id: 'demo-party-3',
-    name: 'Party Classic — 3 photos',
-    description: 'Three snapshots in a party frame.',
-    packId: 'demo-party',
-    background: {
-      id: 'collage-3-base',
-      file: 'backgrounds/collage-3-base.svg',
-      url: './demo/backgrounds/collage-3-base.svg',
+    id: 'party-portrait-1',
+    name: 'Party Single Portrait',
+    description: 'One large portrait in a glossy party frame.',
+    packId: 'party',
+    backdrop: {
+      id: 'party-collage-base',
+      file: 'backdrops/party-collage-base.png',
+      url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base.png`,
       width: 1200,
-      height: 675,
+      height: 1800,
     },
-    photos: [
-      { x1: 60, y1: 110, x2: 380, y2: 560, label: '1' },
-      { x1: 420, y1: 110, x2: 780, y2: 560, label: '2' },
-      { x1: 820, y1: 110, x2: 1140, y2: 560, label: '3' },
-    ],
+    photos: [{ x1: 150, y1: 250, x2: 1050, y2: 1430, fit: 'cover' }],
     foregrounds: [
       {
-        id: 'party-frame',
-        file: 'frames/party-classic-3.svg',
-        url: './demo/frames/party-classic-3.svg',
+        id: 'party-portrait-1',
+        file: 'frames/party-portrait-1.png',
+        url: `${PARTY_THEME_PREFIX}frames/party-portrait-1.png`,
         x1: 0,
         y1: 0,
         x2: 1200,
-        y2: 675,
+        y2: 1800,
       },
     ],
   },
   {
-    id: 'demo-portrait-1',
-    name: 'Demo Portrait — 1 photo',
-    description: 'A single portrait in a party frame.',
-    packId: 'demo-party',
-    background: {
-      id: 'portrait-base',
-      file: 'backgrounds/portrait-base.svg',
-      url: './demo/backgrounds/portrait-base.svg',
-      width: 900,
-      height: 1200,
+    id: 'party-classic-3',
+    name: 'Party Classic 3-Photo',
+    description: 'Three photos in a glossy party frame.',
+    packId: 'party',
+    backdrop: {
+      id: 'party-collage-base',
+      file: 'backdrops/party-collage-base.png',
+      url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base.png`,
+      width: 1200,
+      height: 1800,
     },
-    photos: [{ x1: 90, y1: 150, x2: 810, y2: 930, label: '1' }],
+    photos: [
+      { x1: 120, y1: 240, x2: 575, y2: 780, fit: 'cover' },
+      { x1: 625, y1: 240, x2: 1080, y2: 780, fit: 'cover' },
+      { x1: 120, y1: 830, x2: 1080, y2: 1430, fit: 'cover' },
+    ],
     foregrounds: [
       {
-        id: 'portrait-frame',
-        file: 'frames/portrait-1.svg',
-        url: './demo/frames/portrait-1.svg',
+        id: 'party-classic-3',
+        file: 'frames/party-classic-3.png',
+        url: `${PARTY_THEME_PREFIX}frames/party-classic-3.png`,
         x1: 0,
         y1: 0,
-        x2: 900,
+        x2: 1200,
+        y2: 1800,
+      },
+    ],
+  },
+  {
+    id: 'party-strip-4',
+    name: 'Party Photo Booth Strip',
+    description: 'Four photos stacked in a classic photo booth strip with party decorations.',
+    packId: 'party',
+    backdrop: {
+      id: 'party-collage-base',
+      file: 'backdrops/party-collage-base.png',
+      url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base.png`,
+      width: 1200,
+      height: 1800,
+    },
+    photos: [
+      { x1: 290, y1: 110, x2: 910, y2: 420, fit: 'cover' },
+      { x1: 290, y1: 460, x2: 910, y2: 770, fit: 'cover' },
+      { x1: 290, y1: 810, x2: 910, y2: 1120, fit: 'cover' },
+      { x1: 290, y1: 1160, x2: 910, y2: 1470, fit: 'cover' },
+    ],
+    foregrounds: [
+      {
+        id: 'party-strip-4',
+        file: 'frames/party-strip-4.png',
+        url: `${PARTY_THEME_PREFIX}frames/party-strip-4.png`,
+        x1: 0,
+        y1: 0,
+        x2: 1200,
+        y2: 1800,
+      },
+    ],
+  },
+  {
+    id: 'party-landscape-1',
+    name: 'Party Single Landscape',
+    description: 'One large landscape photo in a glossy party frame.',
+    packId: 'party',
+    backdrop: {
+      id: 'party-collage-base-landscape',
+      file: 'backdrops/party-collage-base-landscape.png',
+      url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base-landscape.png`,
+      width: 1800,
+      height: 1200,
+    },
+    photos: [{ x1: 164, y1: 100, x2: 1636, y2: 928, fit: 'cover' }],
+    foregrounds: [
+      {
+        id: 'party-landscape-1',
+        file: 'frames/party-landscape-1.png',
+        url: `${PARTY_THEME_PREFIX}frames/party-landscape-1.png`,
+        x1: 0,
+        y1: 0,
+        x2: 1800,
+        y2: 1200,
+      },
+    ],
+  },
+  {
+    id: 'party-landscape-3',
+    name: 'Party Landscape 3-Photo',
+    description: 'Three landscape photos, one large and two smaller, in a glossy party frame.',
+    packId: 'party',
+    backdrop: {
+      id: 'party-collage-base-landscape',
+      file: 'backdrops/party-collage-base-landscape.png',
+      url: `${PARTY_THEME_PREFIX}backdrops/party-collage-base-landscape.png`,
+      width: 1800,
+      height: 1200,
+    },
+    photos: [
+      { x1: 126, y1: 120, x2: 1150, y2: 696, fit: 'cover' },
+      { x1: 1194, y1: 120, x2: 1674, y2: 390, fit: 'cover' },
+      { x1: 1194, y1: 426, x2: 1674, y2: 696, fit: 'cover' },
+    ],
+    foregrounds: [
+      {
+        id: 'party-landscape-3',
+        file: 'frames/party-landscape-3.png',
+        url: `${PARTY_THEME_PREFIX}frames/party-landscape-3.png`,
+        x1: 0,
+        y1: 0,
+        x2: 1800,
         y2: 1200,
       },
     ],
@@ -103,25 +194,36 @@ export const DEMO_COLLAGES: CollageTemplate[] = [
 ];
 
 export const DEMO_THEME: ThemePack = {
-  id: 'demo-party',
-  name: 'Demo Party',
-  description: 'Bundled example theme for the headless demo.',
+  id: 'party',
+  name: 'Party',
+  description: 'Neon pink, purple and blue with glossy balloons, disco balls and confetti.',
   version: '1.0.0',
-  backgrounds: DEMO_THEME_BACKGROUNDS,
-  frames: DEMO_FRAMES,
-  stickers: DEMO_STICKER_ASSETS,
+  backdrops: DEMO_THEME_BACKDROPS,
+  frames: DEMO_THEME_FRAMES,
   collages: DEMO_COLLAGES,
 };
 
 export const DEMO_STICKER_PACKS: StickerPack[] = [
   {
-    id: 'demo-party',
-    name: 'Demo Party Stickers',
-    stickers: DEMO_STICKER_ASSETS.map((sticker) => ({
-      id: sticker.id,
-      name: sticker.name,
-      url: sticker.url,
-    })),
+    id: 'party',
+    name: 'Party',
+    stickers: [
+      { id: 'party/balloons.png', name: 'Balloons', url: `${PARTY_STICKERS_PREFIX}balloons.png` },
+      { id: 'party/confetti.png', name: 'Confetti', url: `${PARTY_STICKERS_PREFIX}confetti.png` },
+      { id: 'party/crown.png', name: 'Crown', url: `${PARTY_STICKERS_PREFIX}crown.png` },
+      { id: 'party/disco-ball.png', name: 'Disco Ball', url: `${PARTY_STICKERS_PREFIX}disco-ball.png` },
+      { id: 'party/flower.png', name: 'Flower', url: `${PARTY_STICKERS_PREFIX}flower.png` },
+      { id: 'party/heart.png', name: 'Heart', url: `${PARTY_STICKERS_PREFIX}heart.png` },
+      { id: 'party/lets-party.png', name: 'Lets Party', url: `${PARTY_STICKERS_PREFIX}lets-party.png` },
+      { id: 'party/lightning.png', name: 'Lightning', url: `${PARTY_STICKERS_PREFIX}lightning.png` },
+      { id: 'party/moon-star.png', name: 'Moon Star', url: `${PARTY_STICKERS_PREFIX}moon-star.png` },
+      { id: 'party/party-blower.png', name: 'Party Blower', url: `${PARTY_STICKERS_PREFIX}party-blower.png` },
+      { id: 'party/party-hat.png', name: 'Party Hat', url: `${PARTY_STICKERS_PREFIX}party-hat.png` },
+      { id: 'party/shutter-shades.png', name: 'Shutter Shades', url: `${PARTY_STICKERS_PREFIX}shutter-shades.png` },
+      { id: 'party/star-glasses.png', name: 'Star Glasses', url: `${PARTY_STICKERS_PREFIX}star-glasses.png` },
+      { id: 'party/star.png', name: 'Star', url: `${PARTY_STICKERS_PREFIX}star.png` },
+      { id: 'party/sunglasses.png', name: 'Sunglasses', url: `${PARTY_STICKERS_PREFIX}sunglasses.png` },
+    ],
   },
 ];
 
@@ -143,7 +245,7 @@ export const DEMO_EVENT_META: EventMeta = {
 
 const baseConfig = toPublicConfig(defaultConfig());
 
-/** Example Event config: filters, stickers, collage, and chroma backdrop enabled. */
+/** Example Event config: filters, stickers, Photo templates, and chroma backdrop enabled. */
 export const demoConfig: PublicConfig = {
   ...baseConfig,
   title: 'BoothStack Demo',
@@ -157,7 +259,7 @@ export const demoConfig: PublicConfig = {
     stickersEnabled: true,
     backgroundChangeAllowed: true,
     defaultBackgroundMode: 'chroma',
-    defaultBackgroundId: 'demo-party',
+    defaultBackgroundId: 'party/party-balloon-wall',
     aiSegmentationEnabled: true,
     countdownSeconds: 3,
     autoSnap: false,
@@ -177,8 +279,14 @@ export const demoConfig: PublicConfig = {
     enabled: false,
   },
   collage: {
-    activeThemePackId: 'demo-party',
-    activeTemplateIds: ['demo-party-3', 'demo-portrait-1'],
+    activeThemePackId: 'party',
+    activeTemplateIds: [
+      'party-portrait-1',
+      'party-classic-3',
+      'party-strip-4',
+      'party-landscape-1',
+      'party-landscape-3',
+    ],
   },
   stickerPacks: {
     activePackIds: undefined,
