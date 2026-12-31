@@ -731,10 +731,12 @@ Discussions about the codebase are answered directly and are not logged here.
   - The image includes `themes/` alongside `backgrounds/` and `stickers/`.
   - `docker-compose.yml` pulls `ghcr.io/cas153/photobooth:latest` and mounts `./themes`.
   - Deployment docs and README explain pulling/running the published image and the GHCR workflow.
-- **Resolution:** Added `.github/workflows/docker.yml` to build the image with Docker Buildx and publish `ghcr.io/cas153/photobooth:latest` on pushes to `main`, `v*` tag builds, and build-only pull requests; the workflow uses `GITHUB_TOKEN` with `packages: write` and GitHub Actions build cache. Updated `Dockerfile` to copy `themes/` into the runtime image (and removed the nonexistent `backgrounds/` copy that broke the build). Updated `docker-compose.yml` to pull `ghcr.io/cas153/photobooth:latest` and mount `./themes`. Documented the GHCR workflow, image pull, and update flow in `docs/deployment.md` and `README.md`.
+- **Resolution:** Added `.github/workflows/docker.yml` to build the image with QEMU + Docker Buildx and publish a multi-arch manifest (`linux/amd64`, `linux/arm64`) for `ghcr.io/cas153/photobooth:latest` on pushes to `main`, `v*` tag builds, and build-only pull requests; the workflow uses `GITHUB_TOKEN` with `packages: write` and GitHub Actions build cache. Updated `Dockerfile` to copy `themes/` into the runtime image (and removed the nonexistent `backgrounds/` copy that broke the build). Updated `docker-compose.yml` to pull `ghcr.io/cas153/photobooth:latest` and mount `./themes`. Documented the GHCR workflow, image pull, and update flow in `docs/deployment.md` and `README.md`.
 - **Verified:**
-  - `docker build -t boothstack-test:local .` — exit 0; build completed and image includes `stickers/` and `themes/`.
-  - Container smoke test: `GET /api/health` returned `{"ok":true,...}`; `GET /api/themes` returned 7 theme packs (`birthday`, `christmas`, `easter`, `graduation`, `halloween`, `party`, `wedding`).
+  - GitHub Actions run `Build and publish Docker image` on `9380285` — completed success; published multi-arch `ghcr.io/cas153/photobooth:latest`.
+  - `docker pull ghcr.io/cas153/photobooth:latest` — succeeded on this arm64 host (Digest `sha256:bd86f0578fa284ebed160c4928b0328e7b4cc3094782e54cd6e941c351af50ce`).
+  - Container smoke test from GHCR image: `GET /api/health` returned `{"ok":true,...}`; `GET /api/themes` returned 7 theme packs (`birthday`, `christmas`, `easter`, `graduation`, `halloween`, `party`, `wedding`).
+  - Local `docker build -t boothstack-test:local .` — exit 0; image includes `stickers/` and `themes/`.
   - `docker compose --project-directory <scratch> -f docker-compose.yml config` — exit 0; Compose YAML valid. (The repo-root `.env` currently fails Compose parsing at line 19 with an unexpected `*` character; use a valid `.env` before running `docker compose up`.)
   - `npm run typecheck` — exit 0; `npm run test` — 169 passed (server 55, web 114); `npm run build` — exit 0.
   - Workflow YAML parsed successfully with PyYAML.
