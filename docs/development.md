@@ -101,7 +101,7 @@ The goal is to prevent messy interfaces and code smells: the module lists are th
 
 ## Request queue and milestones
 
-Project requests are recorded in [`BUG_QUEUE.md`](../BUG_QUEUE.md) with sequential `BUG-nnn` ids. Keep completed entries as an audit trail; do not delete them.
+Large feature changes are recorded in [`BUG_QUEUE.md`](../BUG_QUEUE.md) with sequential `BUG-nnn` ids for context and referenced in the git commit message. Discussions about the codebase are answered directly and are not logged; small fixes and chores are committed without an entry. If the user asks not to use the queue, commit without an entry. Keep completed entries as an audit trail; do not delete them.
 
 When an entry is done:
 

@@ -1,16 +1,12 @@
 # Agent Instructions — Photobooth
 
-## Async request queue (project rule)
+## Bug queue (project rule)
 
-- **All human agent requests for this project are enqueued asynchronously** in
-  `BUG_QUEUE.md` instead of being acted on immediately. Record the request first.
-- Each request gets the next sequential `BUG-<nnn>` id and a status of
-  `queued`, plus: priority, reported date, request text, repro/context, and
-  acceptance criteria.
-- **In the agent loop**, read `BUG_QUEUE.md` and pick up `queued` items in
-  priority order **when context budget allows**. Move the item to
-  `in_progress`, implement the fix, verify it, then move it to `done` with
-  resolution + verification notes.
+- **Discussions about the codebase do not use the queue.** Questions, explanations, reviews, and design conversations are answered directly — do not add a `BUG_QUEUE.md` entry for them.
+- **Large feature changes are logged in `BUG_QUEUE.md` for context.** Record the entry before implementing: next sequential `BUG-<nnn>` id, status `queued`, priority, reported date, request text, repro/context, and acceptance criteria. Move it to `in_progress`, implement, verify, then move it to `done` with resolution + verification notes.
+- **The queue entry is tied to the git commit message.** Reference the BUG id in the commit message for the change (use `node scripts/commit-milestone.mjs <BUG-ID> "<message>"` for a closed entry) so the queue entry and the commit carry the context together.
+- **The user can opt out.** If the user asks not to use the queue for a change, implement and commit it without a `BUG_QUEUE.md` entry.
+- Small, routine changes (typos, tiny fixes, chores) are committed directly and do not need a queue entry.
 - **Pause for human input on critical ambiguities** or conflicts with the
   written requirement before implementing. Record the clarified acceptance
   criteria in the queue entry.

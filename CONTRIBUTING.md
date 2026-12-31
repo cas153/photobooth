@@ -58,7 +58,7 @@ The goal is to prevent messy interfaces and code smells: the module lists are th
 
 ## Request queue
 
-Project requests are tracked in [`BUG_QUEUE.md`](BUG_QUEUE.md) with sequential `BUG-nnn` ids. Completed entries stay in the file as an audit trail. When an entry is closed, run the verification gates and commit with:
+Large feature changes are logged in [`BUG_QUEUE.md`](BUG_QUEUE.md) with sequential `BUG-nnn` ids for context, and the BUG id is referenced in the git commit message. Discussions about the codebase are answered directly and are not logged; small fixes and chores are committed without an entry. Completed entries stay in the file as an audit trail. When an entry is closed, run the verification gates and commit with:
 
 ```bash
 node scripts/commit-milestone.mjs BUG-<nnn> "<message>"
