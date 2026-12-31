@@ -15,7 +15,9 @@ BoothStack is a self-hosted photobooth for home parties and gatherings. Run the 
 
 ### Headless demo
 
-Try the bundled example Event with no Booth Server. Build the static demo and preview it:
+**Live demo:** <https://cas153.github.io/photobooth/>
+
+Try the bundled example Event with no Booth Server. Build the static demo and preview it locally:
 
 ```bash
 npm install
@@ -32,7 +34,7 @@ npm run dev:web
 # open http://localhost:5173/?demo=event
 ```
 
-The demo runs the guest experience — Attract, Photo templates, Camera/countdown, Camera Effects, stickers, Backdrop, and local download — plus a read-only admin preview. Server-backed features (photo storage, email delivery, Immich export, event links/QR codes, and admin changes) are disabled and explained in the UI. The GitHub Actions workflow deploys the static build to GitHub Pages when Pages is enabled (**Settings → Pages → Source: GitHub Actions**).
+The demo runs the guest experience — Attract, Photo templates, Camera/countdown, Camera Effects, stickers, Backdrop, and local download — plus a read-only admin preview. Server-backed features (photo storage, email delivery, Immich export, event links/QR codes, and admin changes) are disabled and explained in the UI. The GitHub Actions workflow deploys the static build to GitHub Pages; the live demo is at <https://cas153.github.io/photobooth/>. Set **Settings → Pages → Source** to **GitHub Actions** if the URL shows the README instead of the demo.
 
 For a server-backed local test with the synthetic camera, use `http://localhost:5173/?demo=1` (or `?demo=green` for a chroma-green test scene).
 

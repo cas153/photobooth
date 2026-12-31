@@ -46,14 +46,16 @@ See [Development](development.md) for tests and scripts.
 
 ## Headless demo (GitHub Pages)
 
-The headless demo is a static build of the Booth Web App with a bundled example Event; it needs no Booth Server:
+The headless demo is a static build of the Booth Web App with a bundled example Event; it needs no Booth Server. Live demo: <https://cas153.github.io/photobooth/>.
+
+Build and preview locally:
 
 ```bash
 npm run build:demo
 npm run preview -w apps/web
 ```
 
-The build uses `--mode demo` and relative asset paths, so `apps/web/dist` can be served from a project subpath such as `https://<user>.github.io/photobooth/`. The workflow at `.github/workflows/demo-pages.yml` builds and deploys it on pushes to `main` when the repository's Pages source is set to **GitHub Actions** (**Settings → Pages → Source: GitHub Actions**).
+The build uses `--mode demo` and relative asset paths, so `apps/web/dist` is served from the project subpath `https://cas153.github.io/photobooth/`. The workflow at `.github/workflows/demo-pages.yml` builds and deploys it on pushes to `main`. The repository's Pages source must be **GitHub Actions** (**Settings → Pages → Build and deployment → Source: GitHub Actions**); a branch/Jekyll source serves the README instead and makes `actions/configure-pages` fail. Switching the source replaces the Jekyll-rendered README site with the demo.
 
 In the demo, the guest flow uses bundled data and assets. Server-backed features — photo storage, email delivery, Immich export, event links/QR codes, and admin writes — are disabled and explained in the UI; deploy with Docker for those.
 

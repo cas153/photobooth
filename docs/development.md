@@ -47,7 +47,7 @@ npm run build:demo
 npm run preview -w apps/web
 ```
 
-The build sets a relative base path so it works from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys `apps/web/dist` when the repository's Pages source is set to **GitHub Actions**. The demo disables server-backed storage, email, Immich, event links/QR, and admin writes; use a Booth Server for those.
+The build sets a relative base path so it works from the GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys `apps/web/dist` to <https://cas153.github.io/photobooth/> when the repository's Pages source is set to **GitHub Actions**. The demo disables server-backed storage, email, Immich, event links/QR, and admin writes; use a Booth Server for those.
 
 ## Verification gates
 

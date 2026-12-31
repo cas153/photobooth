@@ -85,7 +85,7 @@ The **headless demo** runs a bundled example Event with no Booth Server:
 - `apps/web/src/lib/api/demo.ts` serves the demo config, catalogs, and assets from `apps/web/public/demo/`.
 - The synthetic demo camera renders on a chroma-green backdrop, so the example Event's Backdrop replacement works out of the box.
 - `api.capabilities` disables storage, sharing, and admin writes: the Save screen keeps local download, the Attract screen hides the QR button, and the admin page is read-only.
-- The static build uses relative asset paths so it can be served from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys it when Pages is enabled.
+- The static build uses relative asset paths so it can be served from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys it to <https://cas153.github.io/photobooth/> when the repository's Pages source is GitHub Actions.
 
 ## Decisions
 
