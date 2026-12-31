@@ -23,7 +23,7 @@ The compose file mounts:
 
 The image includes the sample `stickers/` and `themes/` content. The mounts let you customize content without rebuilding the image; Theme pack Backdrops take precedence over the legacy flat `backgrounds/` fallback. To build the image locally instead of pulling, run `docker build -t ghcr.io/cas153/photobooth:latest .` before `docker compose up -d`.
 
-The image is built and pushed by `.github/workflows/docker.yml` on pushes to `main` (tag `latest`), `v*` tags (tag name), and pull requests (build-only, no push). If the GHCR package is private, authenticate with `docker login ghcr.io` or make the package public in the repository/package settings.
+The image is built and pushed by `.github/workflows/docker.yml` on pushes to `main` (tag `latest`), `v*` tags (tag name), and pull requests (build-only, no push). The workflow publishes a multi-arch manifest for `linux/amd64` and `linux/arm64`. If the GHCR package is private, authenticate with `docker login ghcr.io` or make the package public in the repository/package settings.
 
 ## Local (without Docker)
 
