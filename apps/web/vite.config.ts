@@ -3,7 +3,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Dev server proxies API + content to the Fastify backend (port 8080).
-export default defineConfig({
+// `--mode demo` produces a relative-path static build for the headless demo.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'demo' ? './' : '/',
   plugins: [react()],
   server: {
     port: 5173,
@@ -22,4 +24,4 @@ export default defineConfig({
     environment: 'node',
     include: ['test/**/*.test.ts'],
   },
-});
+}));

@@ -12,6 +12,7 @@
  */
 
 import type { CameraInfo } from '@photobooth/shared';
+import { isHeadlessDemo } from './demo-mode';
 
 export interface CameraSession {
   stream: MediaStream;
@@ -26,6 +27,16 @@ export interface CameraSource {
 }
 
 export async function listCameras(): Promise<CameraInfo[]> {
+  if (isDemoMode()) {
+    return [
+      {
+        id: 'demo',
+        kind: 'uvc',
+        label: 'Demo camera (synthetic)',
+        capabilities: { preview: true, stills: true, maxStill: { w: 1280, h: 720 } },
+      },
+    ];
+  }
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const devices = await navigator.mediaDevices.enumerateDevices();
   return devices
@@ -38,13 +49,17 @@ export async function listCameras(): Promise<CameraInfo[]> {
     }));
 }
 
-/** True when the synthetic demo source should be used (?demo=1). */
+/** True when the synthetic demo source should be used (?demo=1 or headless demo). */
 export function isDemoMode(): boolean {
+  if (isHeadlessDemo()) return true;
+  if (typeof location === 'undefined') return false;
   return new URLSearchParams(location.search).has('demo');
 }
 
-/** ?demo=green renders the synthetic scene on a chroma-green backdrop. */
+/** Chroma-green synthetic scene: ?demo=green, or the headless demo default. */
 function isDemoGreen(): boolean {
+  if (isHeadlessDemo()) return true;
+  if (typeof location === 'undefined') return false;
   return new URLSearchParams(location.search).get('demo') === 'green';
 }
 

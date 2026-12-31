@@ -478,4 +478,47 @@ describe('AdminScreen layout', () => {
     expect(patch.theme?.primary).toBe('#123456');
     expect(patch.theme?.accent).toBe('#654321');
   });
+
+  it('renders a read-only demo admin without login and disables writes', async () => {
+    const original = api.capabilities.adminWrites;
+    api.capabilities.adminWrites = false;
+    try {
+      mockAdminData();
+      const config = toPublicConfig(defaultConfig());
+      await act(async () => {
+        root.render(
+          createElement(AdminScreen, {
+            config,
+            onConfigChanged: () => {},
+            onExit: () => {},
+          }),
+        );
+        await flush();
+      });
+
+      expect(container.textContent).toContain('Read-only demo');
+      expect(Array.from(container.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Unlock')).toBe(false);
+
+      const fieldsets = Array.from(container.querySelectorAll('fieldset.admin-readonly-fieldset')) as HTMLFieldSetElement[];
+      expect(fieldsets.length).toBe(2);
+      expect(fieldsets.every((f) => f.disabled)).toBe(true);
+
+      const titleInput = container.querySelector('#a-title') as HTMLInputElement | null;
+      expect(titleInput).not.toBeNull();
+      expect(titleInput!.closest('fieldset')?.disabled).toBe(true);
+
+      const eventSelect = container.querySelector('#a-event') as HTMLSelectElement;
+      expect(eventSelect.disabled).toBe(true);
+      const manage = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Manage') as HTMLButtonElement;
+      expect(manage.disabled).toBe(true);
+
+      // Section tabs remain clickable so the read-only content can be inspected.
+      await clickButton('Camera');
+      const cameraSelect = container.querySelector('#a-cam') as HTMLSelectElement | null;
+      expect(cameraSelect).not.toBeNull();
+      expect(cameraSelect!.closest('fieldset')?.disabled).toBe(true);
+    } finally {
+      api.capabilities.adminWrites = original;
+    }
+  });
 });

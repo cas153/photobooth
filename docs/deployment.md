@@ -44,6 +44,19 @@ npm run dev        # server + web dev server
 
 See [Development](development.md) for tests and scripts.
 
+## Headless demo (GitHub Pages)
+
+The headless demo is a static build of the Booth Web App with a bundled example Event; it needs no Booth Server:
+
+```bash
+npm run build:demo
+npm run preview -w apps/web
+```
+
+The build uses `--mode demo` and relative asset paths, so `apps/web/dist` can be served from a project subpath such as `https://<user>.github.io/photobooth/`. The workflow at `.github/workflows/demo-pages.yml` builds and deploys it on pushes to `main` when the repository's Pages source is set to **GitHub Actions** (**Settings → Pages → Source: GitHub Actions**).
+
+In the demo, the guest flow uses bundled data and assets. Server-backed features — photo storage, email delivery, Immich export, event links/QR codes, and admin writes — are disabled and explained in the UI; deploy with Docker for those.
+
 ## Environment variables
 
 Copy `.env.example` to `.env` and fill in only what you need. `.env` is gitignored. Shell/Docker environment variables take precedence over `.env`.

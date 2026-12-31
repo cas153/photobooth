@@ -4,6 +4,8 @@ import type { PublicConfig } from '@photobooth/shared';
 interface Props {
   config: PublicConfig;
   className?: string;
+  /** Hide the QR hint when the Booth Server (event links) is unavailable. */
+  showQr?: boolean;
 }
 
 /**
@@ -11,7 +13,7 @@ interface Props {
  * Uses the same background rule as AttractScreen: image URLs become a
  * background-image, everything else becomes a CSS background (color/gradient).
  */
-export function AttractPreview({ config, className = '' }: Props) {
+export function AttractPreview({ config, className = '', showQr = true }: Props) {
   const bg = config.theme.menuBackground;
   const isImage = /\.(png|jpe?g|webp|svg)$/i.test(bg);
   const style: CSSProperties = isImage
@@ -41,9 +43,11 @@ export function AttractPreview({ config, className = '' }: Props) {
       <span className="attract-preview-gear" aria-hidden="true">
         ⚙
       </span>
-      <span className="attract-preview-qr" aria-hidden="true">
-        📱 Open On Your Phone
-      </span>
+      {showQr && (
+        <span className="attract-preview-qr" aria-hidden="true">
+          📱 Open On Your Phone
+        </span>
+      )}
     </div>
   );
 }

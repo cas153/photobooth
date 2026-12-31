@@ -8,12 +8,12 @@ This file lists the frontend and backend modules separately and names each modul
 |---|---|---|
 | Booth Web App shell | `apps/web/src/App.tsx` | Loads public config, owns the stage state (`attract`, `template`, `camera`, `editor`, `save`), idle reset, admin hash route, and collage orchestration. |
 | Guest state | `apps/web/src/lib/booth.ts` | Typed guest-session state (`BoothState`) shared by booth screens. |
-| Attract screen | `apps/web/src/components/AttractScreen.tsx` | Themed title screen, “tap to start”, admin entry, and Open On Your Phone QR dialog. |
+| Attract screen | `apps/web/src/components/AttractScreen.tsx` | Themed title screen, “tap to start”, admin entry, and Open On Your Phone QR dialog (hidden when the Booth Server capability is absent). |
 | Photo template picker | `apps/web/src/components/TemplateScreen.tsx` | Lists the Event's active Photo templates; falls back to the single-photo flow when no templates are active. |
 | Camera screen | `apps/web/src/components/CameraScreen.tsx` | Live preview, Backdrop picker, configurable countdown, shutter, and capture → editor. |
 | Editor screen | `apps/web/src/components/EditorScreen.tsx` | Konva sticker editor, Camera Effects chips, Backdrop changes, retake/done. |
-| Save screen | `apps/web/src/components/SaveScreen.tsx` | Uploads the finished photo, offers email delivery, local download, retry, and next guest. |
-| Admin screen | `apps/web/src/components/AdminScreen.tsx` | Host admin UI: choose Event, edit Event tabs (Attract, Guest, Templates, Photos, Export), global settings (Camera, Server, Admin). |
+| Save screen | `apps/web/src/components/SaveScreen.tsx` | Uploads the finished photo, offers email delivery, local download, retry, and next guest. In the headless demo it skips upload/email and keeps local download. |
+| Admin screen | `apps/web/src/components/AdminScreen.tsx` | Host admin UI: choose Event, edit Event tabs (Attract, Guest, Templates, Photos, Export), global settings (Camera, Server, Admin). Read-only in the headless demo (banner, disabled mutation fieldsets). |
 | Stage editor | `apps/web/src/components/LookEditor.tsx` | Live preview controls for Stage brightness, chroma key, and AI edge tuning. (The filename is legacy; the UI concept is Stage.) |
 | Phone QR dialog | `apps/web/src/components/PhoneQrDialog.tsx` | Shows the Event URL as a QR code for opening the Event on a phone. |
 | Collage preview | `apps/web/src/components/CollagePreview.tsx` | Renders a Photo template's slots and frame overlays in the admin/template UI. |
@@ -22,7 +22,11 @@ This file lists the frontend and backend modules separately and names each modul
 | Camera hooks | `apps/web/src/hooks/useCameraSession.ts`, `useCountdown.ts`, `useBackgroundImage.ts` | Camera session lifecycle, countdown state, and Backdrop image loading. |
 | Editor hooks | `apps/web/src/hooks/useEditorPhoto.ts`, `useStickerImages.ts`, `useStickers.ts` | Editor photo processing, sticker image loading, and sticker state. |
 | Upload/size hooks | `apps/web/src/hooks/usePhotoUpload.ts`, `useStageSize.ts` | Photo upload state and responsive stage sizing. |
-| API client | `apps/web/src/lib/api.ts`, `apps/web/src/lib/api/*` | Typed client for guest and admin `/api/*` endpoints. |
+| API client | `apps/web/src/lib/api.ts`, `apps/web/src/lib/api/*` | Typed client for guest and admin `/api/*` endpoints. `api.ts` selects the real or demo implementation and exposes `api.capabilities`. |
+| API capabilities | `apps/web/src/lib/api/types.ts` | `ApiCapabilities` flags (`server`, `storage`, `sharing`, `adminWrites`) used to degrade server-backed features. |
+| Demo API / data | `apps/web/src/lib/api/demo.ts` | Bundled example Event config, Theme pack, Photo templates, sticker packs, and serverless API stubs. |
+| Demo mode detection | `apps/web/src/lib/demo-mode.ts` | Detects the headless demo via `--mode demo`, `?demo=event`, or `?headless=1`. |
+| Demo assets | `apps/web/public/demo/` | Bundled demo Backdrops, frame overlays, and stickers. |
 | Camera library | `apps/web/src/lib/camera.ts` | `getUserMedia`, device enumeration, and frame capture. |
 | Camera Effects pipeline | `apps/web/src/lib/pipeline.ts` | `FilterId`, the 10 Camera Effect presets, filter math, and filter application. |
 | Image processing | `apps/web/src/lib/process.ts` | Composite rendering, masks, Backdrop replacement, and cached image loading. |

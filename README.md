@@ -13,15 +13,28 @@ BoothStack is a self-hosted photobooth for home parties and gatherings. Run the 
 
 ## Quick start
 
-### Headless demo (coming soon)
+### Headless demo
 
-A headless demo is planned for GitHub Pages: an example event that runs the guest experience without a real server. Until it ships, try the local demo camera:
+Try the bundled example Event with no Booth Server. Build the static demo and preview it:
 
 ```bash
 npm install
-npm run dev
-# open http://localhost:5173/?demo=1
+npm run build:demo
+npm run preview -w apps/web
+# open http://localhost:4173
 ```
+
+For hot reload while working on the demo, build the shared contracts once and run only the web dev server:
+
+```bash
+npm run build -w packages/shared
+npm run dev:web
+# open http://localhost:5173/?demo=event
+```
+
+The demo runs the guest experience — Attract, Photo templates, Camera/countdown, Camera Effects, stickers, Backdrop, and local download — plus a read-only admin preview. Server-backed features (photo storage, email delivery, Immich export, event links/QR codes, and admin changes) are disabled and explained in the UI. The GitHub Actions workflow deploys the static build to GitHub Pages when Pages is enabled (**Settings → Pages → Source: GitHub Actions**).
+
+For a server-backed local test with the synthetic camera, use `http://localhost:5173/?demo=1` (or `?demo=green` for a chroma-green test scene).
 
 ### Run with Docker
 
@@ -62,7 +75,7 @@ The Booth Web App is the guest-facing app; the Booth Server provides the server-
 - Event links and the **Open On Your Phone** QR code
 - Admin page for events, templates, camera/Stage, and access
 
-Serverless/headless mode is on the [Wishlist](docs/wishlist.md).
+The bundled headless demo runs without a Booth Server. Broader serverless mode and standalone device support are on the [Wishlist](docs/wishlist.md).
 
 ## Privacy & data
 

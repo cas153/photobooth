@@ -15,7 +15,8 @@ npm run dev
 - Booth Server dev process: `http://localhost:8080`
 - Booth Web App dev server: `http://localhost:5173`
 
-Use `http://localhost:5173/?demo=1` for the synthetic demo camera (or `?demo=green` for a chroma-green test scene).
+- `http://localhost:5173/?demo=event` — headless demo Event (bundled data, no Booth Server); run `npm run dev:web` after building shared contracts once, or use `npm run build:demo && npm run preview -w apps/web`.
+- `http://localhost:5173/?demo=1` — synthetic camera against a running Booth Server; use `?demo=green` for a chroma-green test scene.
 
 If your npm blocks package install scripts, approve the binaries the repo already allows (`esbuild`, `fsevents`):
 
@@ -31,10 +32,22 @@ npm install-scripts approve esbuild fsevents
 | `npm run dev:server` | Runs only the Booth Server. |
 | `npm run dev:web` | Runs only the Booth Web App dev server. |
 | `npm run build` | Builds shared contracts, server, and web app. |
+| `npm run build:demo` | Builds the static headless demo (shared contracts + web app, relative paths). |
 | `npm start` | Runs the built Booth Server. |
 | `npm run test` | Runs server and web test suites. |
 | `npm run typecheck` | Typechecks shared contracts, server, and web app. |
 | `npm run assets` | Regenerates placeholder assets via `scripts/generate-assets.py`. |
+
+## Headless demo
+
+The bundled example Event lives in `apps/web/src/lib/api/demo.ts` with assets in `apps/web/public/demo/`. It is selected at runtime by `?demo=event` / `?headless=1` or at build time by `--mode demo`:
+
+```bash
+npm run build:demo
+npm run preview -w apps/web
+```
+
+The build sets a relative base path so it works from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys `apps/web/dist` when the repository's Pages source is set to **GitHub Actions**. The demo disables server-backed storage, email, Immich, event links/QR, and admin writes; use a Booth Server for those.
 
 ## Verification gates
 
@@ -60,6 +73,7 @@ npm run build
 | Path | What it is |
 |---|---|
 | `apps/web` | Booth Web App (React + Vite + Konva). |
+| `apps/web/public/demo` | Bundled Backdrop/frame/sticker assets for the headless demo. |
 | `apps/server` | Booth Server (Fastify API, storage, email, Immich, admin). |
 | `packages/shared` | Shared contract types — the single writer of contract shapes. |
 | `backgrounds/` | Backdrop images (legacy/flat fallback). |
@@ -103,7 +117,7 @@ The helper verifies the entry is `done`, stages the working tree, and includes t
 
 ## Browser testing
 
-For UI/admin changes, test the built app in a real browser against a scratch Booth Server. Use the demo camera (`?demo=1`) when no camera is available, and clean up any scratch data directory and server process afterward.
+For UI/admin changes, test the built app in a real browser against a scratch Booth Server. Use the demo camera (`?demo=1`) when no camera is available. For the headless demo, test the static build (`npm run build:demo && npm run preview -w apps/web`) or run only the web dev server with `npm run dev:web` and `?demo=event`. Clean up any scratch data directory and server process afterward.
 
 ## Theme and Photo template schema
 

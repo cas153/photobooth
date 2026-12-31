@@ -73,6 +73,14 @@ describe('AttractPreview', () => {
     expect(tap.style.borderColor).toBe('rgb(101, 67, 33)');
     expect(tap.style.color).toBe('rgb(171, 205, 239)');
   });
+
+  it('hides the QR hint when showQr is false', async () => {
+    const config = toPublicConfig(defaultConfig());
+    await act(async () => {
+      root.render(createElement(AttractPreview, { config, showQr: false }));
+    });
+    expect(container.querySelector('.attract-preview-qr')).toBeNull();
+  });
 });
 
 describe('AttractScreen theme colors', () => {

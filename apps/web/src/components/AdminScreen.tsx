@@ -26,8 +26,9 @@ type SaveState = { kind: 'ok' | 'err'; text: string } | null;
  * - Global: Server (hostname), Admin (code) and Camera.
  */
 export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
+  const readOnly = !api.capabilities.adminWrites;
   const [code, setCode] = useState<string>('');
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlocked, setUnlocked] = useState(readOnly);
   const [draft, setDraft] = useState<PublicConfig>(config);
   const [save, setSave] = useState<SaveState>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   // Try the stored session code first (sessionStorage survives reloads within
   // the kiosk session but not across browser restarts — intentional).
   useEffect(() => {
+    if (readOnly) return;
     const stored = sessionStorage.getItem('photobooth.admin');
     if (stored) {
       void requireCode(stored).then((ok) => {
@@ -75,7 +77,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   }, []);
 
   const refreshData = useCallback(async () => {
-    if (!code) return;
+    if (!code && !readOnly) return;
     const [cams, bgs, ph, q, imm, ev, srv, th, sp] = await Promise.allSettled([
       listCameras(),
       api.getBackgrounds(),
@@ -99,7 +101,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
     }
     if (th.status === 'fulfilled') setThemes(th.value);
     if (sp.status === 'fulfilled') setStickerPacks(sp.value);
-  }, [code]);
+  }, [code, readOnly]);
 
   useEffect(() => {
     if (unlocked) void refreshData();
@@ -120,6 +122,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const saveConfig = async (patch: Record<string, unknown>) => {
+    if (readOnly) return;
     setBusy('save');
     try {
       const next = await api.adminUpdateConfig(code, patch);
@@ -151,6 +154,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const switchEvent = async (id: string) => {
+    if (readOnly) return;
     setEventBusy(true);
     try {
       const res = await api.adminActivateEvent(code, id);
@@ -166,6 +170,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const createEvent = async () => {
+    if (readOnly) return;
     const name = newEventName.trim();
     if (!name) return;
     setEventBusy(true);
@@ -184,6 +189,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const deleteEvent = async (ev: EventMeta) => {
+    if (readOnly) return;
     const photoLabel = ev.photoCount === 1 ? '1 photo' : `${ev.photoCount} photos`;
     if (!window.confirm(`Delete event "${ev.name}" and its ${photoLabel}? This cannot be undone.`)) return;
     setEventBusy(true);
@@ -204,6 +210,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const copyEventLink = async (code: string) => {
+    if (readOnly) return;
     try {
       await navigator.clipboard.writeText(buildEventUrl(code, serverHostname));
       setCopiedCode(code);
@@ -214,6 +221,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   };
 
   const saveServerHostname = async () => {
+    if (readOnly) return;
     if (serverHostname === savedServerHostname) return;
     setBusy('server');
     try {
@@ -287,6 +295,12 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
 
+      {readOnly && (
+        <div className="admin-readonly-banner" role="status">
+          Read-only demo — event, export, and admin changes require the Booth Server. Camera controls are visible but disabled.
+        </div>
+      )}
+
       {/* ---- Row 1: Choose event ---- */}
       <section className="admin-row">
         <h2 className="admin-section-title">Choose event</h2>
@@ -296,7 +310,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           <select
             id="a-event"
             value={activeEventId}
-            disabled={eventBusy || events.length === 0}
+            disabled={eventBusy || events.length === 0 || readOnly}
             onChange={(e) => void switchEvent(e.target.value)}
           >
             {events.map((ev) => (
@@ -306,13 +320,13 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             ))}
           </select>
         </div>
-        <button className="btn btn-ghost" onClick={() => setShowEventManager((v) => !v)}>
+        <button className="btn btn-ghost" disabled={readOnly} onClick={() => setShowEventManager((v) => !v)}>
           Manage
         </button>
       </div>
 
       {/* ---- Event selection / management panel ---- */}
-      {showEventManager && (
+      {showEventManager && !readOnly && (
         <div className="admin-card">
           <h2>Manage events</h2>
           <p className="small">
@@ -428,6 +442,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </button>
         </div>
 
+        <fieldset disabled={readOnly} className="admin-readonly-fieldset">
         {eventTab === 'attract' && (
           <>
             {/* ---- Event preview ---- */}
@@ -436,7 +451,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         <div className="admin-preview-grid">
           <div className="admin-preview-panel">
             <h3>Attract screen</h3>
-            <AttractPreview config={draft} />
+            <AttractPreview config={draft} showQr={api.capabilities.server} />
           </div>
           <div className="admin-preview-panel">
             <h3>Active background</h3>
@@ -966,6 +981,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             </div>
           </div>
         )}
+        </fieldset>
       </section>
 
       {/* ---- Row 3: Global settings ---- */}
@@ -998,6 +1014,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </button>
         </div>
 
+        <fieldset disabled={readOnly} className="admin-readonly-fieldset">
         {globalTab === 'server' && (
           <div className="admin-card">
         <h2>Server</h2>
@@ -1102,6 +1119,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
       </div>
         )}
+        </fieldset>
       </section>
     </div>
   );

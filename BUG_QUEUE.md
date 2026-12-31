@@ -597,7 +597,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 143 passed (server 54, web 89); `npm run build` — exit 0. Relative markdown links in README/requirements/CONTRIBUTING/docs all resolve (12 files checked). `git ls-files` shows only `.env.example` and `data/.gitkeep` as sensitive-path matches — no data, DB, or real env files tracked. Screenshot placeholders exist at `docs/assets/{hero,attract,template-picker,camera,editor,save-qr,admin}.png`.
 
 ### BUG-022 — Decouple server-backed features from Booth Web App for headless demo
-- **Status:** queued
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-30
 - **Request:** "Headless is running an example event that enables most features without actually connecting to a real service. If it can run in github pages thats great." / "Yes this should just give you the guest experience. It would also be nice to show a fake read only admin page that shows camera control but disables event/export features." / "Yes add this to the work queue if it has yet to be covered."
@@ -609,8 +609,8 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Read-only admin demo page shows camera controls but disables event/export features (nice-to-have).
   - Static build can run on GitHub Pages if feasible.
   - Docs explain that sharing/email/Immich/QR collaboration and event storage require the Booth Server.
-- **Resolution:** _Queued._
-- **Verified:** _pending_
+- **Resolution:** Added a bundled demo API (`apps/web/src/lib/api/demo.ts`, `types.ts`, `demo-mode.ts`) and made `apps/web/src/lib/api.ts` a facade that selects the real or demo implementation and exposes `api.capabilities` (`server`, `storage`, `sharing`, `adminWrites`). The demo Event serves bundled data and SVG assets from `apps/web/public/demo/`, forces the synthetic demo camera, and supports the full guest flow (Attract, Photo templates, 3-photo collage, Camera Effects, stickers, Backdrop, local download). Server-backed features degrade cleanly: the Attract screen hides the Open On Your Phone QR button, the Save screen hides email and skips upload/Immich export, and the admin page renders read-only (banner, disabled event select/Manage, disabled event and global fieldsets) while keeping camera controls visible. Added `npm run build:demo` (`vite build --mode demo`, relative base and manifest/index URLs, service worker skipped) and `.github/workflows/demo-pages.yml` to deploy the static build to GitHub Pages when Pages uses GitHub Actions. Updated README, `requirements.md` (REQ-14), `docs/architecture.md`, `docs/deployment.md`, `docs/development.md`, `docs/modules.md`, `docs/glossary.md`, and `docs/wishlist.md`; added `apps/web/test/demo-api.test.ts` plus read-only admin and QR-preview tests.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 149 passed (server 54, web 95); `npm run build` — exit 0; `npm run build:demo` — exit 0 (116 modules, relative `./assets` paths in `dist/index.html`). Served the built demo statically and tested in a browser: guest flow completed through a 3-photo collage (assets fetched, save preview 1200×675 JPEG, download enabled, no email input); read-only admin banner shown, both readonly fieldsets disabled, event select and Manage disabled, QR hint hidden in the preview. Relative markdown links (69 across 19 files) resolve; tracked sensitive-path matches remain only `.env.example` and `data/.gitkeep`.
 
 ### BUG-023 — BoothStack branding refactor (packages + visible strings)
 - **Status:** queued

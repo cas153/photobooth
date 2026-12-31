@@ -11,10 +11,11 @@ These are ideas for after the V1 beta. They are **not** shipped commitments.
 
 - **SQLite persistence** — replace the current JSON files (`data/state.json`, per-Event `config.json`, email queues) with a SQLite database.
 
-## Standalone and headless modes
+## Standalone modes
 
-- **Server/browser decoupling** — split server-backed features (storage, sharing, admin) from the browser app so the guest experience can run without a Booth Server.
-- **Headless demo** — an example Event that runs the guest experience on GitHub Pages with no real service, plus a read-only admin preview that shows camera controls but disables Event/export features.
+The bundled headless demo runs a static example Event without a Booth Server (see the README). Still on the wishlist:
+
+- **Broader serverless mode** — run custom Events and content packs without a Booth Server; today the serverless path is the bundled demo only.
 - **Standalone iPad/tablet mode** — instructions for loading the Booth Web App on an iPad without a server (TBD). The Booth Server is still the path for Immich/email sharing and phone QR collaboration today.
 
 ## Security and operations

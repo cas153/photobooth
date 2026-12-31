@@ -23,13 +23,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * folded into "Try again".
  */
 export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: Props) {
+  const localOnly = !api.capabilities.storage;
+  const canShare = api.capabilities.sharing;
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [uploading, setUploading] = useState(true);
   const [photo, setPhoto] = useState<StoredPhoto | null>(booth.photo);
   const [deleteToken, setDeleteToken] = useState<string | null>(null);
 
-  // Upload the finished canvas once.
+  // Upload the finished canvas once. The headless demo has no server, so it
+  // creates a browser-local photo record and leaves storage/sharing disabled.
   useEffect(() => {
     if (photo) {
       setUploading(false);
@@ -39,6 +42,27 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
     if (!canvas) {
       setStatus({ kind: 'err', text: 'No photo to save — please retake.' });
       setUploading(false);
+      return;
+    }
+    if (localOnly) {
+      const localPhoto: StoredPhoto = {
+        id: `demo-${booth.sessionId}-${booth.seq}`,
+        sessionId: booth.sessionId,
+        seq: booth.seq,
+        file: '',
+        mime: 'image/jpeg',
+        capturedAt: new Date().toISOString(),
+        camera: {
+          id: booth.cameraId || 'demo',
+          kind: 'uvc',
+          label: booth.cameraLabel || 'Demo camera (synthetic)',
+          capabilities: { preview: true, stills: true, maxStill: { w: 1280, h: 720 } },
+        },
+        bytes: 0,
+      };
+      setPhoto(localPhoto);
+      setUploading(false);
+      setStatus({ kind: 'ok', text: 'Demo mode — ready to download.' });
       return;
     }
     let cancelled = false;
@@ -85,7 +109,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
   }, [booth.processedCanvas]);
 
   const sendEmail = async () => {
-    if (!photo) return;
+    if (!photo || !canShare) return;
     const addr = email.trim();
     if (!EMAIL_RE.test(addr)) {
       setStatus({ kind: 'err', text: 'Please enter a valid email address.' });
@@ -122,7 +146,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
    * already stored on the booth and can be exported later from admin.
    */
   const nextGuest = () => {
-    if (photo) {
+    if (photo && canShare) {
       void api.uploadPhotoToImmich(photo.id).catch(() => {
         /* Immich is optional; do not block the next guest on it. */
       });
@@ -159,26 +183,28 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
         <div className="spinner" />
       )}
 
-      <div className="email-row">
-        <input
-          type="email"
-          inputMode="email"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Your email — we'll send the photo"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void sendEmail();
-          }}
-          aria-label="Email address"
-          disabled={uploading || !photo}
-        />
-        <button className="btn btn-accent" onClick={() => void sendEmail()} disabled={uploading || !photo || !email.trim()}>
-          Email it
-        </button>
-      </div>
+      {canShare && (
+        <div className="email-row">
+          <input
+            type="email"
+            inputMode="email"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Your email — we'll send the photo"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void sendEmail();
+            }}
+            aria-label="Email address"
+            disabled={uploading || !photo}
+          />
+          <button className="btn btn-accent" onClick={() => void sendEmail()} disabled={uploading || !photo || !email.trim()}>
+            Email it
+          </button>
+        </div>
+      )}
 
       <div className={`save-status${status ? ` ${status.kind}` : ''}`} role="status">
         {uploading ? 'Saving photo…' : status?.text}
@@ -196,11 +222,17 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
         </button>
       </div>
 
-      {!config.smtp.enabled && (
+      {localOnly ? (
         <p className="small" style={{ textAlign: 'center', maxWidth: 520 }}>
-          Email delivery isn’t configured on this booth yet — requests are queued to a JSON
-          file on the device and can be sent later from the admin page.
+          Demo mode: photos stay in your browser. Saving to a Booth Server, email delivery, and Immich export require the Booth Server.
         </p>
+      ) : (
+        !config.smtp.enabled && (
+          <p className="small" style={{ textAlign: 'center', maxWidth: 520 }}>
+            Email delivery isn’t configured on this booth yet — requests are queued to a JSON
+            file on the device and can be sent later from the admin page.
+          </p>
+        )
       )}
     </div>
   );

@@ -18,11 +18,13 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
     ? { backgroundImage: `url(${bg})`, color: config.theme.text }
     : { background: bg, color: config.theme.text };
 
+  const canShare = api.capabilities.server;
   const [eventInfo, setEventInfo] = useState<EventInfo | null>(null);
   const [showPhoneQr, setShowPhoneQr] = useState(false);
   const [qrError, setQrError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!canShare) return;
     let cancelled = false;
     api
       .getEventInfo()
@@ -35,9 +37,10 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canShare]);
 
   const openPhoneQr = async () => {
+    if (!canShare) return;
     setQrError(null);
     try {
       const info = eventInfo ?? (await api.getEventInfo());
@@ -75,18 +78,22 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
       >
         ⚙
       </button>
-      <button
-        className="btn btn-ghost phone-qr-btn"
-        style={{ borderColor: config.theme.accent, color: config.theme.text }}
-        onClick={(e) => {
-          e.stopPropagation();
-          void openPhoneQr();
-        }}
-      >
-        📱 Open On Your Phone
-      </button>
-      {qrError && <div className="phone-qr-error small">{qrError}</div>}
-      <PhoneQrDialog open={showPhoneQr} url={eventUrl} onClose={() => setShowPhoneQr(false)} />
+      {canShare && (
+        <button
+          className="btn btn-ghost phone-qr-btn"
+          style={{ borderColor: config.theme.accent, color: config.theme.text }}
+          onClick={(e) => {
+            e.stopPropagation();
+            void openPhoneQr();
+          }}
+        >
+          📱 Open On Your Phone
+        </button>
+      )}
+      {canShare && qrError && <div className="phone-qr-error small">{qrError}</div>}
+      {canShare && (
+        <PhoneQrDialog open={showPhoneQr} url={eventUrl} onClose={() => setShowPhoneQr(false)} />
+      )}
     </div>
   );
 }

@@ -47,6 +47,8 @@ The client talks to `/api/*` for:
 
 `packages/shared` is the single writer of contract shapes. Apps send change requests rather than editing contract types locally.
 
+The client API facade (`apps/web/src/lib/api.ts`) selects either the real Booth Server API or the bundled headless demo API and exposes `api.capabilities` (`server`, `storage`, `sharing`, `adminWrites`). Components use those flags to hide or disable server-backed features cleanly; the demo never fetches `/api/*`.
+
 ## Event model
 
 - `data/state.json` stores booth-global state: the default Event id, the admin code hash, the server hostname, and camera configuration.
@@ -62,7 +64,7 @@ The active Event is **visitor state**, not server-wide. A visitor's Event is sel
 2. **Photo template** — pick a template (single photo or multi-photo collage).
 3. **Camera + countdown** — live preview, optional Backdrop picker, configurable countdown, shutter.
 4. **Editor** — Camera Effects, stickers, Backdrop changes, retake/done.
-5. **Save** — upload the finished photo, download, email, or continue with the next guest.
+5. **Save** — upload the finished photo (when a Booth Server is present), download, email, or continue with the next guest. The headless demo skips upload/email and keeps local download.
 
 ## Image pipeline
 
@@ -75,7 +77,15 @@ Image processing runs in the browser. The server stores the final flattened phot
 
 ## Demo mode
 
-The local demo camera is available with `?demo=1` (and `?demo=green` for a chroma-green test scene). It runs the same guest pipeline without a real camera. A public headless demo is planned: an example Event that runs the guest experience without a real Booth Server, plus a read-only admin preview.
+The local demo camera is available with `?demo=1` (and `?demo=green` for a chroma-green test scene). It runs the same guest pipeline without a real camera.
+
+The **headless demo** runs a bundled example Event with no Booth Server:
+
+- `?demo=event` (or `?headless=1`) in the dev server, or `npm run build:demo` for the static build.
+- `apps/web/src/lib/api/demo.ts` serves the demo config, catalogs, and assets from `apps/web/public/demo/`.
+- The synthetic demo camera renders on a chroma-green backdrop, so the example Event's Backdrop replacement works out of the box.
+- `api.capabilities` disables storage, sharing, and admin writes: the Save screen keeps local download, the Attract screen hides the QR button, and the admin page is read-only.
+- The static build uses relative asset paths so it can be served from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys it when Pages is enabled.
 
 ## Decisions
 
