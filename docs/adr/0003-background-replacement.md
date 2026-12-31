@@ -36,7 +36,7 @@ Two-tier, both client-side:
    applied through the same mask when present, else to the whole frame.
 
 The segmenter's WASM + model are loaded from CDN at runtime in the MVP;
-vendoring them into the PWA bundle for fully-offline events is a documented
+vendoring them into the Booth Web App bundle for fully-offline events is a documented
 follow-up (copy `node_modules/@mediapipe/tasks-vision/wasm` into `public/`).
 
 ## Consequences

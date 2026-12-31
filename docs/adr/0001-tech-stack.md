@@ -1,5 +1,7 @@
 # ADR 0001 — Tech stack: web-first PWA + Node/Fastify backend
 
+> **Terminology note (2026-12-30):** The product is now **BoothStack**, and the browser app is called the **Booth Web App**. “PWA” is avoided in user-facing docs; the original decision text below is kept as written.
+
 Date: 2026-12-27
 Status: Accepted
 

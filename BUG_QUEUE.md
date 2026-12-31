@@ -27,6 +27,9 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 | BUG-018 | done | P2 | 2026-12-29 | Sticker drag selects background instead of sticker |
 | BUG-019 | done | P2 | 2026-12-29 | Show event URL on QR code screen |
 | BUG-020 | done | P2 | 2026-12-29 | Camera snapshot filters with Instagram-style effects |
+| BUG-021 | done | P2 | 2026-12-30 | Overhaul GitHub documentation (README, requirements, module glossary) |
+| BUG-022 | queued | P2 | 2026-12-30 | Decouple server-backed features from Booth Web App for headless demo |
+| BUG-023 | queued | P2 | 2026-12-30 | BoothStack branding refactor (packages + visible strings) |
 
 ## Entry template
 
@@ -537,4 +540,89 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Tests cover the filter effects and snapshot-only application; verification gates pass.
 - **Resolution:** Replaced the old 7-filter set with 10 Instagram-inspired presets (Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema, Ludwig, Aden) plus None, implemented as pure per-pixel colour grading in `pipeline.ts`. Filters now apply only to the camera snapshot: legacy `composePhoto` filters the masked foreground before compositing over the replacement backdrop, and collage composition filters each raw photo inside its slot before drawing template background/frames. Added `filterForeground` + mask caching in `collage.ts`; App keeps `rawPhotos` and re-composes the collage when the guest changes the filter. The admin default colour filter now seeds the guest's initial filter. Live camera preview remains unfiltered (`filter: 'none'`).
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 143 passed (server 54, web 89); `npm run build` — exit 0. Browser checks: editor filter row shows `None, Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema, Ludwig, Aden`. In collage mode, selecting Gingham changed the photo-slot centre pixel from `[70,55,32]` to `[120,101,74]` while the template-background pixel stayed `[188,183,159]`; Moon made the photo slot monochrome and other presets produced distinct slot colours with the background unchanged. Legacy editor with AI background replacement showed the Balloon Arch backdrop unchanged after switching to Gingham (the demo feed had no person mask, so the foreground-untouched path is covered by the `filterForeground` unit test).
+
+### BUG-021 — Overhaul GitHub documentation (README, requirements, module glossary)
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-30
+- **Request:** "Overhaul documentation on github for the photobooth product. We need clear documentation on what this project is (update README), an updated requirements.md to reflect the state of the project. This documentation should be appealing to market the software to strangers unfamiliar with this project and also be used as a portfolio for agentic coding. Let's define clear terms for each module and document them. Grill me (for this round, up to 40 questions) on any details around this product that need better clarity."
+- **Repro / context:** README was developer-first; requirements.md mixed the original brief with later feature notes. The overhaul focuses on product positioning for hosts and self-hosted users, current-state requirements, and a module/term glossary. Agentic/portfolio framing was removed from GitHub docs per clarification.
+- **Acceptance criteria:**
+  - README is rewritten as a BoothStack product introduction for hosts and strangers: tagline, beta/security callout, headless demo preview, Docker quick start, guest/host function lists, server value, privacy bullets, docs index, and contributing/license/deployment links.
+  - `requirements.md` is rewritten as a current-state V1 alignment doc using `REQ-n`, with separate Out of scope (V1) and Wishlist sections.
+  - `docs/` defines terms and modules consistently: architecture, modules (frontend/backend lists), glossary, deployment, cameras, security, wishlist, development; a docs-maintenance rule keeps module lists current as interfaces change.
+  - Screenshot placeholders under `docs/assets/` with clear filenames/alt text; the user can swap in real screenshots later.
+  - `.gitignore` covers data, `.env*`, and database files; no user data/DB is tracked.
+  - Documentation is accurate against the codebase and passes the project verification gates.
+  - Clarification questions are answered before implementation.
+- **Resolution:** Implemented. All clarification decisions below were approved; the docs overhaul is complete.
+  - Primary reader is a **party host**; the product exists to maximize guest fun at home parties. The ideal setup is a host-provided iPad/tablet, camera, lighting, blank wall, and props. Agentic-coding/portfolio framing is **not** part of the GitHub docs.
+  - Product status is **beta**: users assume their own risk. There is **no real authentication** and no security hardening yet; document this prominently.
+  - Stretch goals: **forward-auth user authentication** (e.g. reverse-proxy forward auth) and **SQLite persistence**.
+  - Docs structure: **README = product introduction + getting started**; deeper material goes under **`docs/`** (architecture, modules, glossary, deployment, security, roadmap, etc.).
+  - Demo goal: package a **headless demo on GitHub** as the project introduction. Decouple server-backed features (sharing, saving, user/event state) from the browser client; clarify that those features are a function of serving through the host's Docker instance.
+  - Data safety: ensure databases and user data never leak to GitHub; add explicit ignore patterns and document the rule.
+  - Domain terms: **Event** = a party/occasion/configured booth instance; **Event Visitor** = one guest's run through the booth (replaces "guest session"); **Photo** = a stored capture.
+  - Client term: **Booth Web App** for `apps/web`; do **not** use the "PWA" acronym in docs.
+  - Server term: **Booth Server** for `apps/server`.
+  - Naming: the word **booth** is favored and should appear in the product title/tagline candidates.
+  - `requirements.md`: current-state **V1** requirements; a high-level overview and alignment document for the product goal. **No historical/original-brief appendix** — the evolution is not relevant; there are no users yet, so focus on the best V1.
+  - Non-functional items are framed as a **wishlist** rather than V1 commitments: better user handling/authentication, SQLite persistence, security hardening, etc.
+  - Documentation is split across multiple focused files under **`docs/`**; README stays short and points to them.
+  - README keeps short **Contributing**, **License**, and **Deployment** sections linking to `CONTRIBUTING.md`, `LICENSE`, and `docs/deployment.md`.
+  - Hero pitch: use the abstract tagline **"Self-host a free photobooth for your occasion with the devices you already own."** (correct spelling/hyphenation; no concrete living-room scene needed — the human can infer it).
+  - Audience terms: standardize on **host** and **guests** in docs.
+  - No-friction value: guests do not need to install an app; the Booth Web App runs on the host's tablet. A **serverless/headless iPad mode** is a big value add, but instructions are **TBD** — do not claim it is shipped yet. The Booth Server exists to add sharing (Immich/email), collaboration (phone QR code), and related server-backed features.
+  - Screenshots: the user will supply them. Use **black-box placeholders** in the docs for now, with clear filenames/alt text so they can be dropped in later.
+  - Product name: **BoothStack** (capital S). Repo slug remains `photobooth` for now; refactor file contents to BoothStack.
+  - Positioning: free, self-hosted community project. **Non-commercial is framing of the expected users, not a license statement.** Key pitch: **"Run standalone on your device or host with multiple users allowing them to configure their own photobooth events."**
+  - Docs layout approved: `docs/architecture.md`, `docs/modules.md`, `docs/glossary.md`, `docs/deployment.md`, `docs/security.md`, `docs/wishlist.md`, `docs/development.md`.
+  - Terminology approved: **Visitor**, **Booth Web App**, **Booth Server**, **Shared contracts**, **Camera Effects**, **Stage** (configured camera scene: backdrop, cutout method, brightness/edge, effect defaults), **Backdrop** / **Backdrop replacement**, **Cutout** (AI cutout / chroma key), **Photo template** (collage is a feature of templates), **Background** = web UI/attract background, **Backdrop** = camera scene behind subject, **Theme pack**, **Sticker pack**, guest stages, and the **device/server/event settings ownership model**.
+  - `requirements.md` IDs: **`REQ-1`, `REQ-2`, …** approved (common convention; avoid "FR" and "Feats").
+  - README quick start: **headless demo first**, then Docker. Since the demo is TBD, show a clear “Demo preview (coming soon)” callout and put the working Docker quick start immediately after.
+  - "What you need": **not** a detailed setup section. Use a simple statement that you can start a photobooth with what you have available. Include a clear **camera compatibility** statement and link to a camera setup doc.
+  - Server value: include a short **“What the Booth Server adds”** box; optional server functions are useful.
+  - BoothStack branding refactor scope: update **package names (`@photobooth/*` → `@boothstack/*`), root package name, and visible product strings** to BoothStack. Keep repo slug `photobooth`; defer GitHub repo rename until after review. Tracked separately as **BUG-023**.
+  - Camera setup: dedicated **`docs/cameras.md`** linked from README. Include a single clear statement about connecting a USB camera, noting that USB camera support is best-effort in a web app and truly robust camera integration is out of scope unless a native iOS/Android client is built. Native mobile clients are out of scope (V1).
+  - README sections approved: concise **Privacy & data** bullets linking to `docs/security.md`; **Guest functions** and **Host functions** bullet lists; **Wishlist** link; architecture diagram lives in `docs/architecture.md` (Mermaid), linked from README.
+  - Wishlist/out-of-scope approved: Wishlist = forward-auth, SQLite persistence, admin accounts + per-admin isolation, server/browser decoupling + headless demo, security hardening. Out of scope (V1) = encryption at rest, multi-booth clustering, native iOS/Android clients, GitHub repo rename.
+  - `docs/modules.md`: split into separate **frontend** and **backend** lists; keep them up to date as code/interfaces change to prevent messy interfaces and code smells.
+  - Repo naming: keep the GitHub repo slug as `photobooth`; refactor file contents to the final product name once chosen.
+  - Headless demo: runs an **example event** enabling most features without a real service; should run on **GitHub Pages** if feasible. Scope is the **guest experience** (attract, templates/collages, camera/countdown, filters, stickers, local download). A **fake read-only admin page** is a nice-to-have: show camera controls but disable event/export features.
+  - Server/browser decoupling is tracked separately as **BUG-022**.
+  - README/docs split approved. Keep **guest flow** and **host controls** as concise lists of functions/features rather than long prose; avoid wordiness.
+  - Beta/security disclaimer: prominent callout near the top of README; detailed posture in `docs/security.md`.
+  - Wishlist / future data model: **SQLite persistence** (not encryption at rest). Model **admin accounts** so each admin owns their events; passwords, API keys, and event configurations must be isolated between admins (no cross-admin sharing in admin pages). **Encryption at rest is explicitly overkill/out of scope** — assume anyone with direct database access can read everything; document this threat model.
+- **Implementation:** Rewrote `README.md` and `requirements.md`; added `CONTRIBUTING.md`; created `docs/architecture.md`, `docs/modules.md` (separate Frontend and Backend lists), `docs/glossary.md`, `docs/deployment.md`, `docs/cameras.md`, `docs/security.md`, `docs/wishlist.md`, and `docs/development.md`; added seven black-box PNG placeholders under `docs/assets/`; added explicit `*.db`/`*.sqlite`/`*.sqlite3` ignore patterns to `.gitignore`; added the documentation-maintenance rule to `CONTRIBUTING.md`, `docs/development.md`, and `docs/modules.md`. No agentic/portfolio framing was added to GitHub docs. BoothStack branding refactor remains tracked separately as BUG-023.
+- **Verified:** `npm run typecheck` — exit 0; `npm run test` — 143 passed (server 54, web 89); `npm run build` — exit 0. Relative markdown links in README/requirements/CONTRIBUTING/docs all resolve (12 files checked). `git ls-files` shows only `.env.example` and `data/.gitkeep` as sensitive-path matches — no data, DB, or real env files tracked. Screenshot placeholders exist at `docs/assets/{hero,attract,template-picker,camera,editor,save-qr,admin}.png`.
+
+### BUG-022 — Decouple server-backed features from Booth Web App for headless demo
+- **Status:** queued
+- **Priority:** P2
+- **Reported:** 2026-12-30
+- **Request:** "Headless is running an example event that enables most features without actually connecting to a real service. If it can run in github pages thats great." / "Yes this should just give you the guest experience. It would also be nice to show a fake read only admin page that shows camera control but disables event/export features." / "Yes add this to the work queue if it has yet to be covered."
+- **Repro / context:** The Booth Web App currently fetches `/api/config`, `/api/event`, themes, stickers, collages, and photos from the Booth Server. A static/headless demo needs a bundled example event and optional capability layer so server-backed features (sharing, saving, event/admin state) degrade cleanly.
+- **Acceptance criteria:**
+  - Booth Web App can run an **example event** without a Booth Server, using bundled demo data and assets.
+  - Server-backed features (sharing, saving, event/admin state) are optional and degrade cleanly when absent.
+  - Headless demo covers the guest experience: attract, template/collage selection, camera/countdown, filters, stickers, and local download.
+  - Read-only admin demo page shows camera controls but disables event/export features (nice-to-have).
+  - Static build can run on GitHub Pages if feasible.
+  - Docs explain that sharing/email/Immich/QR collaboration and event storage require the Booth Server.
+- **Resolution:** _Queued._
+- **Verified:** _pending_
+
+### BUG-023 — BoothStack branding refactor (packages + visible strings)
+- **Status:** queued
+- **Priority:** P2
+- **Reported:** 2026-12-30
+- **Request:** Product name is **BoothStack**. Update package names (`@photobooth/server`, `@photobooth/web`, `@photobooth/shared` → `@boothstack/*`), root package name, and visible product strings to BoothStack. Keep the GitHub repo slug `photobooth` for now; defer repo rename until after review.
+- **Repro / context:** Docs overhaul uses the BoothStack name; code/package names still say photobooth. This is a contained branding pass, separate from docs.
+- **Acceptance criteria:**
+  - Workspace package names and imports use `@boothstack/*`; root package name updated.
+  - Visible product strings/UI titles/manifest references say BoothStack.
+  - Repo slug remains `photobooth`; no directory/repo rename in this task.
+  - Verification gates pass (`npm run typecheck`, `npm run test`, `npm run build`).
+- **Resolution:** _Queued._
+- **Verified:** _pending_
 

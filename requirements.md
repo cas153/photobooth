@@ -1,43 +1,51 @@
-# Photobooth Web App
+# BoothStack Requirements — V1
 
-## Overview
+This is the current-state alignment document for BoothStack V1. It stays high-level; implementation details live in [`docs/`](docs/).
 
-This app functions as a self-serve photobooth to be used during home parties as entertainment for guests.
+## Product goal
 
-The device will run on a touch-screen tablet, either iPad or Android. User-time interaction will be with a keyboardless touch device (keyboard features will be optionally shown with on-screen keyboard). Implement in a way that is largely cross-platform and can operate on device.
+BoothStack is a self-hosted photobooth for home parties and gatherings. The primary reader is the **party host** — someone who wants to maximize fun for their guests using the devices they already own: an iPad or tablet, a camera, lighting, a blank wall, and props. The secondary audience is self-hosted and homelab users who are comfortable running Docker web apps.
 
-The guests will look at either the front-facing camera on the device or through an external usb connected webcam. Once they push "Take A Photo" — or automatically when the "auto-snap photos" setting is enabled — they will have a configurable snapshot countdown (default 3 seconds; e.g. 3-2-1 or 5-4-3-2-1) with one beep for each displayed number, then the photo 'snapshot' sound.
+The long-term shape is simple: run standalone on your device, or host it for multiple users who configure their own photobooth events. BoothStack is free and open-source under GPL-3.0-only. “Non-commercial” describes the expected audience, not a license restriction.
 
-After taking a photo, they will be able to add stickers and filters (applied to the camera snapshot, not the replaced background or template frames) to the image or press "skip" to save or email (with an email picker).
+## Status
 
-## Detail: Project settings
-The agents writing this project will initialize and commit their changes to a git repository that will be later committed by the human. The app will ideally be deployed by docker.
+**Beta.** Use at your own risk. There is no real authentication and the project has not been security-hardened. Today the Booth Web App requires a Booth Server; serverless mode and per-admin accounts are on the [Wishlist](docs/wishlist.md). Run it on a trusted LAN.
 
-## Detail: App frontend and framework
-The app framework and languages will use modern languages that best solve for the requirements: an ideal solution will work cross platform and make use of existing open source solutions for image processing (to avoid the effort of re-inventing the wheel).
+## V1 requirements
 
+- **REQ-1 — Self-serve guest flow:** A visitor can move through **Attract → Photo template → Camera/Countdown → Editor → Save** without host intervention.
+- **REQ-2 — Events:** A host can create and manage multiple **Events**. Each Event has its own configuration, appearance, guest features, Photo Templates, sticker packs, photo library, and export settings.
+- **REQ-3 — Active Event is visitor state:** The active Event is scoped to the visitor (via a cookie), not server-wide. A host can switch Events in the admin page without moving other visitors.
+- **REQ-4 — Camera sources:** Guests take photos with the device camera or a supported USB/UVC camera. The host chooses the camera source; guests never pick devices.
+- **REQ-5 — Countdown:** Guests get a configurable countdown with one beep per displayed number and a shutter sound. Auto-snap can start the countdown automatically.
+- **REQ-6 — Photo templates:** A host can define and enable **Photo Templates** (single photo or multi-photo collage). A template defines the photo slots and foreground frame overlays.
+- **REQ-7 — Guest editing:** Guests can apply **Camera Effects** (10 Instagram-style presets) to camera snapshots, add **stickers**, and choose a **Backdrop** when the Event allows it. Camera Effects apply to the camera snapshot only — not to the replaced Backdrop or template frames.
+- **REQ-8 — Save and email:** Guests can save/download the finished photo and optionally enter an email for delivery. The Booth Server queues email requests durably and sends via SMTP when configured.
+- **REQ-9 — Booth Server storage and exports:** The Booth Server stores photos per Event, serves the admin page and catalogs, and can export photos to an Immich album when configured.
+- **REQ-10 — Host admin:** The host can configure the Attract Screen, guest features, Photo Templates, sticker packs, Stage (Backdrop, Cutout, brightness/edge), camera source, server hostname, and admin access. The host can review/delete photos and manage the email queue.
+- **REQ-11 — Content packs:** The host can add Theme packs, Sticker packs, and Backdrops as files in the repo/content folders. Theme packs and Photo Templates follow the documented schema in [`docs/theme-packs.md`](docs/theme-packs.md).
+- **REQ-12 — Deployment and data safety:** BoothStack runs with Docker and a persistent `./data` volume. Secrets live in `.env`; user data, databases, and `.env*` files are gitignored and never committed.
+- **REQ-13 — Device support:** The Booth Web App works on touch-screen tablets and desktop browsers. Camera access requires a secure context (HTTPS or localhost). Native iOS/Android clients are out of scope for V1.
 
-## Detail: Theme Packs, Photo Collage Templates, and Background Selection
-The booth will use theme packs for backgrounds, photo frames (foreground assets), and stickers. Initial theme packs: wedding, party, christmas, halloween, easter, birthday, graduation.
+## Out of scope (V1)
 
-Guests will not select a background directly. After pressing "Start", they select a photo collage template from the active templates. A photo collage template is JSON-driven and defines 1–5 photo slots as x1,y1,x2,y2 rectangles mapped to the background base image's pixel dimensions, plus optional foreground frame elements with their own x1,y1,x2,y2 rectangles drawn on top. The guest takes one photo per slot in sequence, then applies stickers and effects, then shares or moves to the next guest. The selected template determines the theme and background.
+- Encryption at rest for event configuration or credentials.
+- Multi-booth clustering or multi-instance orchestration.
+- Native iOS or Android applications.
+- Renaming the GitHub repository slug (`photobooth` stays for now).
+- Per-admin accounts and forward-auth authentication (wishlist).
+- SQLite persistence (wishlist).
+- Serverless/headless iPad mode (wishlist).
+- Fully offline AI cutout model (wishlist).
 
-The theme pack and collage template schema is documented in `docs/theme-packs.md` so human artists and image-generating AI agents can author new themes.
+## Wishlist
 
-## Detail: After-photo taken - stickers
-Stickers come from the active theme pack (or sticker packs in sub-folders under stickers/) and can be picked from on-screen and dragged to the photo (and selected/pinched/rotated -- click upper red X to delete selected sticker).
-
-## Detail: After photo taken - Save/Email/Delete.
-The user will be able to optionally enter their email address to send the phto to their phone. This mapping of email to photo id be saved in a json file on device for later sending.
-
-## Details: Camera features
-The app will use either the integrated front-facing camera or an external usb camera. The hero camera will start with the Sony A7Cii the Sony A7RIII, or the Sony ZV1 which I have available as physical test devices.
-
-The camera needs to be able to be post-processed with optional foreground lightness or artistic color features. The background needs to be optionally replaced with static background images - initially with a color chroma key correction but ideally with a background model. Search for open-source solutions to this that are compatible with the framework and languages this app is written in.
-
-## Details: Admin Page
-There is an admin code for configuring the event: the admin password (default 0000), the menu appearance (title text, menu background, the button/text/highlight theme colors), and behaviors (turn on/off the ability to add filters and stickers, auto-snap photos, snapshot countdown length, active theme pack and collage templates), also the camera settings -- which camera source and relevant color filters on top of it. The admin settings are organized into three menu rows: Choose event (manage); Edit Event with tabs [ Attract Screen ] [ Guest Features ] [ Photo Templates ] [ View Photos ] [ Export Settings ]; and Global settings with tabs [ Camera ] [ Server ] [ Admin access ]. Photo Templates holds the photo-collage templates and the event's active sticker packs.
-
-## Details: Post-event settings
-Web services will upload to immich and send emails based off of backend configuration.
-
+- **Forward-auth user authentication** — provider-agnostic authentication in front of the admin page.
+- **SQLite persistence** — replace the current JSON state/config files with a SQLite database.
+- **Admin accounts** — admins own their Events; passwords, API keys, and Event configuration are isolated per admin.
+- **Server/browser decoupling + headless demo** — run an example Event with the guest experience on GitHub Pages and a read-only admin preview, without a real Booth Server.
+- **Security hardening** — audit the admin surface, photo endpoints, and deployment guidance before leaving beta.
+- **Standalone device mode** — package instructions for running on an iPad/tablet without a server (TBD).
+- **Fully offline AI cutout** — vendor the segmentation model/WASM so no CDN download is needed.
+- **Improved USB/PTP camera support** — reduce the current best-effort USB camera caveats.

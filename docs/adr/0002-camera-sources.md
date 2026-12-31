@@ -7,7 +7,7 @@ Status: Accepted
 
 Requirements list the hero cameras as Sony A7C II, A7R III, and ZV-1, plus
 tablet-integrated cameras and arbitrary USB webcams. The booth device is a
-tablet (iPadOS or Android) running the PWA.
+tablet (iPadOS or Android) running the Booth Web App.
 
 ## Findings (researched 2026-12)
 

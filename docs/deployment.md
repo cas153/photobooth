@@ -1,0 +1,124 @@
+# Deployment
+
+BoothStack is designed to run on a host on your local network (a laptop, mini PC, NAS, or home server) and be opened from a tablet on the same network. Docker is the recommended path.
+
+## Docker (recommended)
+
+```bash
+cp .env.example .env   # optional: add Immich / SMTP secrets
+docker compose up -d
+```
+
+Open `http://localhost:8080` on the host, or `http://<host-ip>:8080` from another device.
+
+The compose file mounts:
+
+- `./data` → `/app/data` — runtime state (gitignored)
+- `./backgrounds` → `/app/backgrounds` — Backdrop images (legacy/flat fallback)
+- `./stickers` → `/app/stickers` — sticker packs (legacy/flat fallback)
+
+The Booth Server also reads **Theme packs** from `themes/` (`THEMES_DIR`). Theme packs are the primary asset system; when present they take precedence over the flat `backgrounds/` and `stickers/` folders. The current Dockerfile copies `backgrounds/` and `stickers/` but not `themes/`. If you customize Theme packs in Docker, add a mount:
+
+```yaml
+volumes:
+  - ./themes:/app/themes
+```
+
+Or rebuild the image with `themes/` copied in.
+
+## Local (without Docker)
+
+Requires Node.js ≥ 22.
+
+```bash
+npm install
+npm run build
+npm start          # http://localhost:8080
+```
+
+For development with hot reload:
+
+```bash
+npm run dev        # server + web dev server
+```
+
+See [Development](development.md) for tests and scripts.
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in only what you need. `.env` is gitignored. Shell/Docker environment variables take precedence over `.env`.
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | HTTP port (default `8080`). |
+| `DATA_DIR` | Runtime state directory (default `<repo>/data`). |
+| `BACKGROUNDS_DIR` | Backdrop image directory (default `<repo>/backgrounds`). |
+| `STICKERS_DIR` | Sticker pack directory (default `<repo>/stickers`). |
+| `THEMES_DIR` | Theme pack directory (default `<repo>/themes`). |
+| `WEB_DIST` | Built Booth Web App directory (default `<repo>/apps/web/dist`). |
+| `ADMIN_CODE` | Admin page code. Change it from the default. |
+| `IMMICH_API_KEY` | Immich API key. Leave unset if you do not use Immich. |
+| `IMMICH_BASE_URL` | Immich base URL override; otherwise configure it in the admin page. |
+| `IMMICH_ENABLED` | Optional env-level Immich enable flag; otherwise configure per Event in the admin page. |
+| `SMTP_HOST` | SMTP server hostname. |
+| `SMTP_PORT` | SMTP port (default `587`). |
+| `SMTP_USER` | SMTP username. |
+| `SMTP_PASS` | SMTP password. |
+| `SMTP_FROM` | Sender address for email delivery. |
+
+Secrets belong in `.env` (or Docker secrets), never in `data/` config files or git.
+
+## Camera access requires HTTPS (or localhost)
+
+Browsers only expose `getUserMedia` in a **secure context**. On the host, `http://localhost:8080` is secure. From a tablet on the LAN, `http://192.168.x.x:8080` is **not** secure and the camera will not open.
+
+To use a tablet on your network, put the Booth Server behind a TLS reverse proxy (Caddy, nginx, Traefik) with a trusted certificate, then open the HTTPS URL. Set **Admin → Server → Hostname** to that public HTTPS URL so Event links and the Open On Your Phone QR code point at the right origin.
+
+Example Caddyfile (Caddy running on the host, Booth Server on `localhost:8080`):
+
+```caddyfile
+booth.example.lan {
+  tls internal
+  reverse_proxy localhost:8080
+}
+```
+
+`tls internal` uses Caddy’s local CA; install/trust that CA on the tablet, or use a certificate from your LAN DNS/ACME setup.
+
+## Events and links
+
+- The admin page can create, switch, and delete Events.
+- The active Event is visitor state (cookie-scoped); the default Event in `data/state.json` is the fallback.
+- Set the server hostname in **Admin → Server** before showing QR codes or sharing Event links.
+- Each Event has its own config, photos, email queue, and optional Immich `albumId`.
+
+## Immich
+
+1. Set `IMMICH_API_KEY` in `.env` (and optionally `IMMICH_BASE_URL`).
+2. In the admin page, open the Event → **Export** tab.
+3. Enable Immich and set the Event's `albumId`.
+4. Save/export photos from the admin page or the Save screen (when enabled).
+
+## Email (SMTP)
+
+1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in `.env`.
+2. In the admin page, open the Event → **Export** tab.
+3. Enable email and adjust the message template if needed.
+
+If SMTP is not configured, email requests queue locally under `data/events/<id>/email-queue.json` and are not delivered.
+
+## Backups and upgrades
+
+- Back up `data/` and your content folders (`backgrounds/`, `stickers/`, `themes/`).
+- Rebuild/restart the container to upgrade; the `data/` volume persists across upgrades.
+- Health check: `GET /api/health` (the Docker image checks it every 30 seconds).
+
+## Reverse proxy notes
+
+Proxy both the app and its API on the same origin:
+
+- `/` — built Booth Web App
+- `/api/*` — Booth Server API
+- `/themes/*`, `/backgrounds/*`, `/stickers/*` — content assets
+
+No WebSocket support is required.
