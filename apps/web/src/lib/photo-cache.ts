@@ -4,7 +4,7 @@
  * filter/brightness re-renders (ADR 0003).
  */
 
-import type { BackgroundMode } from '@photobooth/shared';
+import type { BackgroundMode } from '@boothstack/shared';
 import { computeMask, loadImageCached } from './process';
 
 export interface MaskParams {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BackgroundItem, PublicConfig } from '@photobooth/shared';
+import type { BackgroundItem, PublicConfig } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
 import { captureFrame, openCamera, type CameraSession } from '../lib/camera';

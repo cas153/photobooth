@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate sample photobooth content: backgrounds, sticker packs, PWA icons.
+"""Generate sample BoothStack content: backgrounds, sticker packs, PWA icons.
 
 Run: python3 scripts/generate-assets.py   (or `npm run assets`)
 

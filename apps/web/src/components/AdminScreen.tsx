@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundItem, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@photobooth/shared';
+import type { BackgroundItem, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { buildEventUrl } from '../lib/event-url';
@@ -1023,7 +1023,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           <input
             id="a-server-hostname"
             type="text"
-            placeholder="photobooth.example.com or https://booth.example.com"
+            placeholder="boothstack.example.com or https://booth.example.com"
             value={serverHostname}
             onChange={(e) => setServerHostname(e.target.value)}
             onBlur={() => void saveServerHostname()}

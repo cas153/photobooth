@@ -7,7 +7,7 @@ import {
   type ImmichPhotoResult,
   type PhotoMime,
   type PhotoUploadResult,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { eventIdFromRequest } from '../lib/request-event.js';
 import type { ContentCatalog } from '../modules/catalog.js';
 import { uploadPhotoToImmich } from '../modules/immich.js';

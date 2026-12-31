@@ -7,7 +7,7 @@ import {
   type ImmichStatusResult,
   type ServerHostnameRequest,
   type ServerInfo,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { eventIdFromRequest } from '../lib/request-event.js';
 import { exportToImmich } from '../modules/immich.js';
 import type { EventRuntime } from '../modules/runtime.js';

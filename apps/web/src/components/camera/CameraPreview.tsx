@@ -1,7 +1,7 @@
 /** Live preview layer: raw video + processed canvas driven by LivePreview. */
 
 import { useEffect, type RefObject } from 'react';
-import type { BackgroundMode } from '@photobooth/shared';
+import type { BackgroundMode } from '@boothstack/shared';
 import { LivePreview } from '../../lib/live-preview';
 import type { LookSettings } from '../../lib/look';
 

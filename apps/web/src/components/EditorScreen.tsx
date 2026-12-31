@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Image as KonvaImage, Group, Circle, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
-import type { BackgroundItem, PublicConfig, StickerPack } from '@photobooth/shared';
+import type { BackgroundItem, PublicConfig, StickerPack } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
 import { FILTERS, type FilterId } from '../lib/pipeline';

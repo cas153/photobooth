@@ -1,7 +1,8 @@
 # Bug Fix Queue
 
-Async request queue for this project. Human requests are appended here and
-picked up in the agent loop when context budget allows (see `AGENTS.md`).
+Context log for large feature changes to this project. Entries explain why the
+code changed and are referenced from the git commit message (see `AGENTS.md`).
+Discussions about the codebase are answered directly and are not logged here.
 
 ## Queue
 
@@ -613,7 +614,7 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 149 passed (server 54, web 95); `npm run build` — exit 0; `npm run build:demo` — exit 0 (116 modules, relative `./assets` paths in `dist/index.html`). Served the built demo statically and tested in a browser: guest flow completed through a 3-photo collage (assets fetched, save preview 1200×675 JPEG, download enabled, no email input); read-only admin banner shown, both readonly fieldsets disabled, event select and Manage disabled, QR hint hidden in the preview. Relative markdown links (69 across 19 files) resolve; tracked sensitive-path matches remain only `.env.example` and `data/.gitkeep`.
 
 ### BUG-023 — BoothStack branding refactor (packages + visible strings)
-- **Status:** queued
+- **Status:** done
 - **Priority:** P2
 - **Reported:** 2026-12-30
 - **Request:** Product name is **BoothStack**. Update package names (`@photobooth/server`, `@photobooth/web`, `@photobooth/shared` → `@boothstack/*`), root package name, and visible product strings to BoothStack. Keep the GitHub repo slug `photobooth` for now; defer repo rename until after review.
@@ -623,6 +624,5 @@ picked up in the agent loop when context budget allows (see `AGENTS.md`).
   - Visible product strings/UI titles/manifest references say BoothStack.
   - Repo slug remains `photobooth`; no directory/repo rename in this task.
   - Verification gates pass (`npm run typecheck`, `npm run test`, `npm run build`).
-- **Resolution:** _Queued._
-- **Verified:** _pending_
-
+- **Resolution:** Renamed the root package to `boothstack` and the workspaces to `@boothstack/server`, `@boothstack/web`, and `@boothstack/shared`; updated every import, workspace dependency, and `package-lock.json`. Updated visible product strings to BoothStack: default Event title, default email subject, SMTP from/subject/filename defaults, Immich device ID, server startup/error logs and fallback HTML headings, web fallback title and Booth Server error heading, download filename and alt text, `index.html` title, manifest name/short_name/description, service-worker cache name, Docker Compose service/container names, and the asset-generator docstring. Updated server/web tests for the new default title. The GitHub repo slug `photobooth` and existing internal keys (admin sessionStorage key, temp-dir prefixes) were left unchanged.
+- **Verified:** Rebuilt shared contracts (`npm run build -w packages/shared`) so tests use the updated default title; `npm run typecheck` — exit 0; `npm run test` — 149 passed (server 54, web 95); `npm run build` — exit 0; `npm run build:demo` — exit 0. `apps/web/dist/index.html` title is `BoothStack`; no `@photobooth` references remain under `apps/`, `packages/`, or `package-lock.json` (only historical queue text mentions the old names).

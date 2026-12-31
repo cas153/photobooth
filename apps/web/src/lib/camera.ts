@@ -11,7 +11,7 @@
  * deployment gotcha on iPadOS/Android.
  */
 
-import type { CameraInfo } from '@photobooth/shared';
+import type { CameraInfo } from '@boothstack/shared';
 import { isHeadlessDemo } from './demo-mode';
 
 export interface CameraSession {

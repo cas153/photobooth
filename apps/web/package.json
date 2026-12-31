@@ -1,5 +1,5 @@
 {
-  "name": "@photobooth/web",
+  "name": "@boothstack/web",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.5.0",
-    "@photobooth/shared": "*",
+    "@boothstack/shared": "*",
     "konva": "^10.14.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",

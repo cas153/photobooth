@@ -1,7 +1,7 @@
 services:
-  photobooth:
+  boothstack:
     build: .
-    container_name: photobooth
+    container_name: boothstack
     ports:
       - "8080:8080"
     volumes:

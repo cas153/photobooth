@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CollageTemplate, PublicConfig, ThemePack } from '@photobooth/shared';
+import type { CollageTemplate, PublicConfig, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { allCollages, resolveActiveCollages } from '../lib/collage';
 import { CollagePreview } from './CollagePreview';

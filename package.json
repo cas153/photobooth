@@ -1,9 +1,9 @@
 {
-  "name": "photobooth",
+  "name": "boothstack",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
-  "description": "Self-serve tablet photobooth for home parties (PWA + Fastify, Docker-deployable)",
+  "description": "Self-serve tablet photobooth for home parties (Booth Web App + Booth Server, Docker-deployable)",
   "type": "module",
   "workspaces": [
     "packages/*",

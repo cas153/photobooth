@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import type { BackgroundItem, BackgroundMode } from '@photobooth/shared';
+import type { BackgroundItem, BackgroundMode } from '@boothstack/shared';
 import type { FilterId } from '../lib/pipeline';
 import { composePhoto } from '../lib/process';
 import { processOptions, type LookSettings } from '../lib/look';

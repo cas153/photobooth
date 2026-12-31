@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { PhotoUploadMeta, StoredPhoto } from '@photobooth/shared';
+import type { PhotoUploadMeta, StoredPhoto } from '@boothstack/shared';
 import { api } from '../lib/api';
 
 export interface UsePhotoUploadOptions {

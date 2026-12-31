@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import type { EventInfo, PublicConfig } from '@photobooth/shared';
+import type { EventInfo, PublicConfig } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { buildEventUrl } from '../lib/event-url';
 import { PhoneQrDialog } from './PhoneQrDialog';
@@ -57,7 +57,7 @@ export function AttractScreen({ config, onStart, onAdmin }: Props) {
 
   return (
     <div className="screen attract" style={style} onClick={onStart} role="button" tabIndex={0}>
-      <h1>{config.title || 'Photobooth'}</h1>
+      <h1>{config.title || 'BoothStack'}</h1>
       <div
         className="tap-hint"
         style={{

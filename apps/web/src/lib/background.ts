@@ -7,7 +7,7 @@
  *     so, otherwise chroma key
  */
 
-import type { BackgroundMode, BehaviorConfig } from '@photobooth/shared';
+import type { BackgroundMode, BehaviorConfig } from '@boothstack/shared';
 
 export interface BackgroundSelection {
   backgroundId: string;

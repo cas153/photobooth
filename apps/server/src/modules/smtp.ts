@@ -1,7 +1,7 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EmailQueueEntry, SmtpConfig } from '@photobooth/shared';
+import type { EmailQueueEntry, SmtpConfig } from '@boothstack/shared';
 
 export interface SmtpEnv {
   host?: string;
@@ -77,16 +77,16 @@ export class SmtpSender implements EmailSender {
     } catch (err) {
       return { ok: false, reason: `photo file missing: ${err instanceof Error ? err.message : String(err)}` };
     }
-    const from = this.config.from || this.env.from || 'photobooth@localhost';
+    const from = this.config.from || this.env.from || 'boothstack@localhost';
     try {
       await this.transporter.sendMail({
         from,
         to: entry.email,
-        subject: this.config.subject || 'Your photobooth photo',
+        subject: this.config.subject || 'Your BoothStack photo',
         text: this.config.body || 'Here is your photo from the booth!',
         attachments: [
           {
-            filename: `photobooth-${entry.photoId}.jpg`,
+            filename: `boothstack-${entry.photoId}.jpg`,
             content: attachment,
           },
         ],

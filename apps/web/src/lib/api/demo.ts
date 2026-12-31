@@ -17,7 +17,7 @@ import {
   type StickerPack,
   type ThemeAsset,
   type ThemePack,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import type { AdminApi } from './admin';
 import type { BoothApi } from './booth';
 

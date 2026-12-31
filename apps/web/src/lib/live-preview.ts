@@ -8,7 +8,7 @@
  * start/update/stop, so preview behavior is independent of React components.
  */
 
-import type { BackgroundMode } from '@photobooth/shared';
+import type { BackgroundMode } from '@boothstack/shared';
 import { composePhoto, computeMask } from './process';
 import { processOptions, type LookSettings } from './look';
 

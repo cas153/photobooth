@@ -5,7 +5,7 @@ import {
   type EventActivateResult,
   type EventCreateResult,
   type EventDeleteResult,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { eventIdFromRequest, setEventCookie } from '../lib/request-event.js';
 import type { EventRuntime } from '../modules/runtime.js';
 
@@ -82,7 +82,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: EventRouteDeps):
     if (!existsSync(shell)) {
       return reply
         .type('text/html')
-        .send('<h1>Photobooth</h1><p>Web bundle not built yet — run <code>npm run build</code>.</p>');
+        .send('<h1>BoothStack</h1><p>Web bundle not built yet — run <code>npm run build</code>.</p>');
     }
     return reply.type('text/html').header('Cache-Control', 'no-cache').send(readFileSync(shell));
   });

@@ -11,7 +11,7 @@ import type {
   PublicConfig,
   StickerPack,
   ThemePack,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { getJson, parseJson } from './client';
 
 export interface BoothApi {

@@ -12,7 +12,7 @@ import type {
   PublicConfig,
   ServerInfo,
   StoredPhoto,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { getJson, parseJson } from './client';
 
 export interface AdminApi {

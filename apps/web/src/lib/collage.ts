@@ -13,7 +13,7 @@ import type {
   CollagePhotoSlot,
   CollageTemplate,
   ThemeAsset,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { computeMask } from './process';
 import { loadImageCached } from './process';
 import { applyFilter, type FilterId, type PixelBuf } from './pipeline';

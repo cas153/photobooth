@@ -1,7 +1,7 @@
 {
-  "name": "Photobooth",
-  "short_name": "Photobooth",
-  "description": "Self-serve photobooth for home parties",
+  "name": "BoothStack",
+  "short_name": "BoothStack",
+  "description": "BoothStack — self-serve photobooth for home parties",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "any",

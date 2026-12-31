@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCollageTemplate } from '@photobooth/shared';
+import { validateCollageTemplate } from '@boothstack/shared';
 import {
   DEMO_COLLAGES,
   DEMO_THEME,

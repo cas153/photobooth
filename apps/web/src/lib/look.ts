@@ -5,7 +5,7 @@
  * in exactly one place.
  */
 
-import type { BackgroundMode, BehaviorConfig } from '@photobooth/shared';
+import type { BackgroundMode, BehaviorConfig } from '@boothstack/shared';
 import type { FilterId } from './pipeline';
 import type { ProcessOptions } from './process';
 

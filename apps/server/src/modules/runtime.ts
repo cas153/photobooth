@@ -1,4 +1,4 @@
-import { toPublicConfig, type ImmichConfig, type PublicConfig } from '@photobooth/shared';
+import { toPublicConfig, type ImmichConfig, type PublicConfig } from '@boothstack/shared';
 import { ConfigStore } from './config.js';
 import { EmailQueue } from './email-queue.js';
 import { EventStore } from './events.js';

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ImmichConfig, ImmichPhotoResult, StoredPhoto } from '@photobooth/shared';
+import type { ImmichConfig, ImmichPhotoResult, StoredPhoto } from '@boothstack/shared';
 import type { PhotoRepository } from './photos.js';
 
 /** Input/output contract for an Immich-compatible upload client. */
@@ -79,7 +79,7 @@ export class ImmichClient implements ImmichUploader {
     const form = new FormData();
     form.append('assetData', new Blob([new Uint8Array(buffer)], { type: mime }), `${photo.id}.${ext}`);
     form.append('deviceAssetId', photo.id);
-    form.append('deviceId', 'photobooth');
+    form.append('deviceId', 'boothstack');
     form.append('fileCreatedAt', photo.capturedAt);
     form.append('fileModifiedAt', photo.capturedAt);
 

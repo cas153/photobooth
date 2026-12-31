@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig } from '@photobooth/shared';
+import { defaultConfig, toPublicConfig } from '@boothstack/shared';
 import { AttractPreview } from '../src/components/AttractPreview';
 import { AttractScreen } from '../src/components/AttractScreen';
 import { ActiveBackgroundPreview } from '../src/components/ActiveBackgroundPreview';
@@ -34,7 +34,7 @@ describe('AttractPreview', () => {
 
     const preview = container.querySelector('.attract-preview') as HTMLElement | null;
     expect(preview).not.toBeNull();
-    expect(preview!.textContent).toContain('Photobooth');
+    expect(preview!.textContent).toContain('BoothStack');
     expect(preview!.textContent).toContain('Tap anywhere to start');
     expect(preview!.getAttribute('style')).toContain('linear-gradient');
     expect(preview!.getAttribute('aria-label')).toContain('Attract screen preview');

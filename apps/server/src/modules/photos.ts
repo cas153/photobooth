@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { PhotoMime, StoredPhoto } from '@photobooth/shared';
+import type { PhotoMime, StoredPhoto } from '@boothstack/shared';
 import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 const INDEX_FILE = 'index.json';

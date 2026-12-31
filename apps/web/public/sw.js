@@ -1,6 +1,6 @@
 /* Minimal kiosk service worker: precache the app shell, network-first for
    everything else (photos/content must be fresh at events). */
-const CACHE = 'photobooth-v1';
+const CACHE = 'boothstack-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

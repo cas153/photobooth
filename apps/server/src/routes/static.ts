@@ -60,7 +60,7 @@ export function registerStaticRoutes(app: FastifyInstance, deps: StaticRouteDeps
     void mountStatic(webDistDir, '/', undefined, ['index.html']);
   } else {
     app.get('/', async (_req, reply) =>
-      reply.type('text/html').send('<h1>Photobooth server</h1><p>Web bundle not built yet — run <code>npm run build</code> or use the Vite dev server.</p>'),
+      reply.type('text/html').send('<h1>BoothStack Server</h1><p>Web bundle not built yet — run <code>npm run build</code> or use the Vite dev server.</p>'),
     );
   }
 }

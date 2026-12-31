@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig, type CollageTemplate, type ThemePack } from '@photobooth/shared';
+import { defaultConfig, toPublicConfig, type CollageTemplate, type ThemePack } from '@boothstack/shared';
 import { TemplateScreen } from '../src/components/TemplateScreen';
 import { api } from '../src/lib/api';
 

@@ -1,4 +1,4 @@
-import type { BackgroundItem } from '@photobooth/shared';
+import type { BackgroundItem } from '@boothstack/shared';
 
 interface Props {
   backgroundId: string;

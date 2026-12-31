@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { defaultConfig, type AppConfig } from '@photobooth/shared';
+import { defaultConfig, type AppConfig } from '@boothstack/shared';
 import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 /**

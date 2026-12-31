@@ -25,7 +25,7 @@ describe('ConfigStore', () => {
   it('creates default config and persists it (admin code is booth-global now)', () => {
     const store = new ConfigStore(dir);
     const cfg = store.get();
-    expect(cfg.title).toBe('Photobooth');
+    expect(cfg.title).toBe('BoothStack');
     expect(cfg.adminCodeHash).toBeUndefined(); // lives in data/state.json via EventStore
     expect(existsSync(join(dir, 'config.json'))).toBe(true);
     // Look settings default (admin visual editor controls these globally).
@@ -73,7 +73,7 @@ describe('EventStore', () => {
     const list = events.list();
     expect(list).toHaveLength(1);
     expect(list[0].active).toBe(true);
-    expect(list[0].name).toBe('Photobooth'); // default title
+    expect(list[0].name).toBe('BoothStack'); // default title
     expect(events.defaultId()).toBe(list[0].id);
     expect(events.has(list[0].id)).toBe(true);
     expect(events.has('nope')).toBe(false);
@@ -592,7 +592,7 @@ describe('HTTP API (app.inject)', () => {
     const cfg = await app.inject({ method: 'GET', url: '/api/config' });
     expect(cfg.statusCode).toBe(200);
     const body = cfg.json();
-    expect(body.title).toBe('Photobooth');
+    expect(body.title).toBe('BoothStack');
     expect(body.adminCodeHash).toBeUndefined();
     expect(cfg.body).not.toContain(services.events.adminCodeHash());
   });

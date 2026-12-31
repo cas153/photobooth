@@ -3,7 +3,7 @@
  * components depend on a typed module, not on the composition root.
  */
 
-import type { BackgroundMode, StoredPhoto } from '@photobooth/shared';
+import type { BackgroundMode, StoredPhoto } from '@boothstack/shared';
 import type { FilterId } from './pipeline';
 
 export type BoothStage = 'attract' | 'camera' | 'editor' | 'save';

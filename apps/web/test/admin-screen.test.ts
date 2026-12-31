@@ -10,7 +10,7 @@ import {
   type PublicConfig,
   type StickerPack,
   type ThemePack,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { AdminScreen } from '../src/components/AdminScreen';
 import { api } from '../src/lib/api';
 

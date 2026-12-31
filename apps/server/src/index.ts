@@ -37,7 +37,7 @@ async function main(): Promise<void> {
   await app.listen({ port: PORT, host: '0.0.0.0' });
   // NOTE: console.log, not app.log — the app runs with Fastify's logger
   // disabled, so app.log.* would be a silent no-op.
-  console.log(`Photobooth server listening on http://0.0.0.0:${PORT} (data: ${DATA_DIR})`);
+  console.log(`BoothStack Server listening on http://0.0.0.0:${PORT} (data: ${DATA_DIR})`);
   if (loadedEnv) console.log(`Environment loaded from ${loadedEnv}`);
   // Startup summary of env-provided integration config (secrets masked) —
   // makes "is my .env being picked up?" answerable from the log alone.
@@ -51,6 +51,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error('Failed to start photobooth server:', err);
+  console.error('Failed to start BoothStack Server:', err);
   process.exit(1);
 });

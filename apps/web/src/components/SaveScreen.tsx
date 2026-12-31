@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { PublicConfig, StoredPhoto } from '@photobooth/shared';
+import type { PublicConfig, StoredPhoto } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
 
@@ -136,7 +136,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
     if (!previewUrl || !photo) return;
     const a = document.createElement('a');
     a.href = previewUrl;
-    a.download = `photobooth-${photo.id}.jpg`;
+    a.download = `boothstack-${photo.id}.jpg`;
     a.click();
   };
 
@@ -178,7 +178,7 @@ export function SaveScreen({ config, booth, patchBooth, onRestart, onRetake }: P
   return (
     <div className="screen save-screen">
       {previewUrl ? (
-        <img className="save-photo" src={previewUrl} alt="Your photobooth photo" />
+        <img className="save-photo" src={previewUrl} alt="Your BoothStack photo" />
       ) : (
         <div className="spinner" />
       )}

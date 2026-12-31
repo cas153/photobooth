@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import type { EmailQueueEntry, EmailStatus } from '@photobooth/shared';
+import type { EmailQueueEntry, EmailStatus } from '@boothstack/shared';
 import { readJsonFile, writeJsonAtomic } from '../lib/json-file.js';
 
 const QUEUE_FILE = 'email-queue.json';

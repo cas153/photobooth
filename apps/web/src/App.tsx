@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CollageTemplate, PublicConfig, StoredPhoto } from '@photobooth/shared';
+import type { CollageTemplate, PublicConfig, StoredPhoto } from '@boothstack/shared';
 import { api } from './lib/api';
 import { resolveBackgroundMode } from './lib/background';
 import { collageProgress, composeCollage } from './lib/collage';
@@ -80,7 +80,7 @@ export function App() {
     root.style.setProperty('--primary', config.theme.primary);
     root.style.setProperty('--accent', config.theme.accent);
     root.style.setProperty('--theme-text', config.theme.text);
-    document.title = config.title || 'Photobooth';
+    document.title = config.title || 'BoothStack';
   }, [config]);
 
   // Hash routing for the admin page (no server-side routing needed).
@@ -274,7 +274,7 @@ export function App() {
   if (configError) {
     return (
       <div className="screen error-screen">
-        <h1>Can’t reach the photobooth server</h1>
+        <h1>Can’t reach the Booth Server</h1>
         <p>{configError}</p>
         <button className="btn btn-primary" onClick={() => location.reload()}>
           Retry

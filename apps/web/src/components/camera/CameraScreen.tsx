@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { BackgroundItem, PublicConfig } from '@photobooth/shared';
+import type { BackgroundItem, PublicConfig } from '@boothstack/shared';
 import type { BoothState } from '../../lib/booth';
 import { api } from '../../lib/api';
 import { selectBackground } from '../../lib/background';

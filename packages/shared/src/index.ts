@@ -1,5 +1,5 @@
 /**
- * @photobooth/shared — frozen contract types shared by server and web.
+ * @boothstack/shared — frozen contract types shared by server and web.
  *
  * Single-writer rule (see agent-design.md): only this package defines the
  * shapes; apps send change requests rather than editing locally.
@@ -228,7 +228,7 @@ export const DEFAULT_ADMIN_CODE = '0000';
 export function defaultConfig(adminCodeHash?: string): AppConfig {
   return {
     adminCodeHash,
-    title: 'Photobooth',
+    title: 'BoothStack',
     theme: {
       primary: '#e11d48',
       accent: '#f59e0b',
@@ -264,7 +264,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
     smtp: {
       enabled: false,
       from: '',
-      subject: 'Your photobooth photo 📸',
+      subject: 'Your BoothStack photo 📸',
       body: 'Here is your photo from the booth! Open the link to view it.',
     },
     collage: {

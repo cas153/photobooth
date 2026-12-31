@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BackgroundItem, BehaviorConfig, CameraConfig } from '@photobooth/shared';
+import type { BackgroundItem, BehaviorConfig, CameraConfig } from '@boothstack/shared';
 import { composePhoto, computeMask, loadImageCached } from '../lib/process';
 import { openCamera, type CameraSession } from '../lib/camera';
 

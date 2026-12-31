@@ -1,4 +1,4 @@
-import type { CollageTemplate } from '@photobooth/shared';
+import type { CollageTemplate } from '@boothstack/shared';
 
 interface Props {
   template: CollageTemplate;

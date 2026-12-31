@@ -1,7 +1,7 @@
 /** Shared background chip buttons (none + catalog images + optional extras). */
 
 import type { ReactNode } from 'react';
-import type { BackgroundItem } from '@photobooth/shared';
+import type { BackgroundItem } from '@boothstack/shared';
 
 export interface BackgroundChipsProps {
   backgrounds: BackgroundItem[];

@@ -8,7 +8,7 @@ import {
   type StickerPack,
   type ThemeAsset,
   type ThemePack,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
 

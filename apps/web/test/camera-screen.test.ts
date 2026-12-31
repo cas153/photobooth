@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig, type PublicConfig } from '@photobooth/shared';
+import { defaultConfig, toPublicConfig, type PublicConfig } from '@boothstack/shared';
 import { CameraScreen } from '../src/components/CameraScreen';
 import type { BoothState } from '../src/App';
 import { openCamera, captureFrame } from '../src/lib/camera';

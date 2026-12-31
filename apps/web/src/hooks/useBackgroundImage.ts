@@ -1,7 +1,7 @@
 /** Loads the selected background image (cached by URL) for live previews. */
 
 import { useEffect, useState } from 'react';
-import type { BackgroundItem } from '@photobooth/shared';
+import type { BackgroundItem } from '@boothstack/shared';
 import { loadImageCached } from '../lib/process';
 
 export interface UseBackgroundImageOptions {

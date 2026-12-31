@@ -16,7 +16,7 @@ import {
   type AppConfig,
   type CameraConfig,
   type EventMeta,
-} from '@photobooth/shared';
+} from '@boothstack/shared';
 import { writeJsonAtomic } from '../lib/json-file.js';
 import { hashAdminCode } from './auth.js';
 import { mergeConfig } from './config.js';

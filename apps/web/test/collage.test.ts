@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateCollageTemplate, type CollageTemplate } from '@photobooth/shared';
+import { validateCollageTemplate, type CollageTemplate } from '@boothstack/shared';
 import {
   activeCollages,
   collageProgress,

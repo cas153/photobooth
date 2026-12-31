@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { PublicConfig } from '@photobooth/shared';
+import type { PublicConfig } from '@boothstack/shared';
 
 interface Props {
   config: PublicConfig;
@@ -25,10 +25,10 @@ export function AttractPreview({ config, className = '', showQr = true }: Props)
       className={`attract-preview ${className}`.trim()}
       style={style}
       role="img"
-      aria-label={`Attract screen preview: ${config.title || 'Photobooth'}`}
+      aria-label={`Attract screen preview: ${config.title || 'BoothStack'}`}
     >
       <div className="attract-preview-inner">
-        <h1>{config.title || 'Photobooth'}</h1>
+        <h1>{config.title || 'BoothStack'}</h1>
         <div
           className="tap-hint"
           style={{

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig } from '@photobooth/shared';
+import { defaultConfig, toPublicConfig } from '@boothstack/shared';
 import { AttractScreen } from '../src/components/AttractScreen';
 import { PhoneQrDialog } from '../src/components/PhoneQrDialog';
 import { api } from '../src/lib/api';

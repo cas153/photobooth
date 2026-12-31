@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig } from '@photobooth/shared';
+import { defaultConfig, toPublicConfig } from '@boothstack/shared';
 import { EditorScreen } from '../src/components/EditorScreen';
 import { api } from '../src/lib/api';
 
