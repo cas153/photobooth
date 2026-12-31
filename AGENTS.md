@@ -12,6 +12,19 @@
   criteria in the queue entry.
 - Keep completed entries in the file as an audit trail — do not delete them.
 
+## Google Style presubmit (project rule)
+
+- Any change over 100 changed lines (added + removed) must pass the Google
+  Style presubmit check: `npm run presubmit`.
+- The check runs on changed TS/TSX lines and enforces the open Google
+  TypeScript Style Guide; review the [Google Style Guide](https://google.github.io/styleguide/)
+  and [TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html)
+  manually for rules the script does not cover.
+- `scripts/commit-milestone.mjs` runs the presubmit check before committing,
+  and `.github/workflows/presubmit.yml` runs it for pull requests.
+- The threshold is measured from the working tree against `HEAD` locally and
+  from the pull request base ref in CI.
+
 ## Milestone commits (project rule)
 
 - **When a `BUG_QUEUE.md` entry is moved to `done`, commit the milestone

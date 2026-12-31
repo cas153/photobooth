@@ -18,6 +18,7 @@
     "start": "node apps/server/dist/index.js",
     "test": "npm run test -w apps/server && npm run test -w apps/web",
     "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/server && npm run typecheck -w apps/web",
+    "presubmit": "node scripts/presubmit-style.mjs",
     "assets": "python3 scripts/generate-assets.py"
   },
   "devDependencies": {

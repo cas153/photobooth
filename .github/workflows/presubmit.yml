@@ -1,0 +1,24 @@
+name: Presubmit
+
+on:
+  pull_request:
+
+jobs:
+  presubmit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Google Style presubmit
+        run: node scripts/presubmit-style.mjs --base "origin/${{ github.base_ref }}"
+      - name: Verification gates
+        run: |
+          npm run typecheck
+          npm run test
+          npm run build

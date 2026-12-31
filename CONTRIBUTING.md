@@ -33,6 +33,16 @@ If you change `packages/shared`, build that package first:
 npm run build -w packages/shared
 ```
 
+### Google Style presubmit
+
+Any change over 100 changed lines (added + removed) must also pass the Google Style presubmit check:
+
+```bash
+npm run presubmit
+```
+
+The check compares the working tree to `HEAD` by default (including untracked files) and accepts `--base <git-ref>` for CI. It enforces Google TypeScript Style rules on changed TS/TSX lines; manually review the [Google Style Guide](https://google.github.io/styleguide/) and [TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html) for rules the script does not cover. The milestone commit helper runs this check automatically, and `.github/workflows/presubmit.yml` runs it for pull requests.
+
 ## Contracts and interfaces
 
 `packages/shared` is the single writer of contract shapes. Apps send change requests rather than editing contract types locally. If you change an exported interface, API route, config shape, or storage path, update the docs in the same change.
@@ -51,6 +61,7 @@ The goal is to prevent messy interfaces and code smells: the module lists are th
 
 - [ ] The change is scoped to one problem.
 - [ ] `npm run typecheck`, `npm run test`, and `npm run build` pass.
+- [ ] If the change is over 100 changed lines, `npm run presubmit` passes and the Google Style Guide has been reviewed for rules the script does not cover.
 - [ ] New behavior has tests where practical.
 - [ ] No secrets, `.env` files, `data/` files, photos, or database files are included.
 - [ ] Module/interface docs are updated if boundaries changed.

@@ -34,6 +34,7 @@ Discussions about the codebase are answered directly and are not logged here.
 | BUG-024 | done | P2 | 2026-12-31 | Theme backdrops refactor, sticker consolidation, and Party demo bundle |
 | BUG-025 | done | P1 | 2026-12-31 | Auto-detect real camera for headless demo |
 | BUG-026 | done | P2 | 2026-12-31 | Code health: glossary terminology, dead code, and required-feature tests |
+| BUG-027 | done | P2 | 2026-12-31 | Presubmit Google Style check for changes over 100 lines |
 
 ## Entry template
 
@@ -676,3 +677,22 @@ Discussions about the codebase are answered directly and are not logged here.
   - Tests are updated and expanded for required features (Backdrop/Cutout selection, config migration, Stage editor, Photo templates, Camera Effects, headless demo); `npm run typecheck`, `npm run test`, `npm run build`, and `npm run build:demo` pass.
 - **Resolution:** Adopted glossary terminology across shared contracts, Booth Server, Booth Web App, content packs, tests, and docs. Renamed shared config/contract fields (`CutoutMode`, `cameraEffectsEnabled`, `backdropChangeAllowed`, `defaultCutoutMode`, `defaultBackdropId`, `defaultCameraEffect`, `PhotoTemplateConfig`, `PhotoTemplate`, `photoTemplates`, `PhotoTemplateBackdrop`/`PhotoTemplateSlot`/`PhotoTemplateForeground`, `validatePhotoTemplate`) and web terms (`CameraEffectId`, `CAMERA_EFFECTS`, `GuestStage`, `StageEditor`, `PhotoTemplatePreview`, `ActiveBackdropPreview`, `lib/backdrop.ts`, `lib/photo-template.ts`, CSS classes). Added legacy config migration in `apps/server/src/modules/config.ts` plus camera state normalization so existing event files keep loading. Renamed theme-pack manifest key `collages` to `photoTemplates` with legacy fallback and moved theme template folders from `collages/` to `photo-templates/` (all sample themes and the Party demo bundle); kept legacy `/api/collages` as a route alias and glossary-approved legacy `backgrounds/` fallback, `BackgroundItem`, and `/api/backgrounds`. Deleted 20 dead frontend files (abandoned camera components, shared chips, all hooks, and unused libs), removed duplicate editor image/mask caches, and cleaned unused imports/parameters. Updated `docs/modules.md`, `docs/glossary.md`, `docs/theme-packs.md`, `docs/architecture.md`, `docs/deployment.md`, `docs/development.md`, and `README.md`. Added required-feature tests for Backdrop/Cutout selection, legacy config migration, visitor-scoped Event switching in the admin UI, and SaveScreen email delivery/validation.
 - **Verified:** `npm run typecheck` — exit 0; `npm run test` — 169 passed (server 55, web 114 across 15 test files); `npm run build` — exit 0; `npm run build:demo` — exit 0.
+
+### BUG-027 — Presubmit Google Style check for changes over 100 lines
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-31
+- **Request:** Adjust the Google TypeScript Style refactor request into a presubmit requirement: any change over 100 lines must check consistency with the open Google Style Guide (`https://google.github.io/styleguide/`, TypeScript guide at `https://google.github.io/styleguide/tsguide.html`).
+- **Repro / context:** The repo has no lint/presubmit tooling; verification gates are manual (`typecheck`, `test`, `build`) and the milestone commit helper commits any working tree. Large changes can drift from the Google TypeScript Style Guide without a gate.
+- **Acceptance criteria:**
+  - The presubmit check triggers for diffs over 100 changed lines (added + removed), defaulting to working-tree changes against `HEAD` and accepting a base ref for CI.
+  - For over-threshold changes, changed TS/TSX lines are checked for Google TypeScript Style rules: no `var`, no default exports except the Vite config, no `any`, no `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`, strict equality (`==`/`!=` only against `null`), no function expressions, no Array/Object constructors, `switch` default clause, no `const enum`, no `#private` identifiers, no `require()` imports, no `debugger`/`eval`/`Function`, simple `Array<T>` syntax, single-quoted strings, explicit return types and JSDoc for exported declarations.
+  - The check is available as `npm run presubmit`, is enforced by `scripts/commit-milestone.mjs`, and runs in a GitHub Actions `pull_request` workflow.
+  - `AGENTS.md`, `CONTRIBUTING.md`, `docs/development.md`, and the pull request template state the presubmit rule and threshold.
+- **Resolution:** Added `scripts/presubmit-style.mjs`, which counts added + removed lines from the working tree against `HEAD` (including untracked files) or a `--base <git-ref>` range, and when the diff exceeds 100 changed lines runs Google TypeScript Style checks on the changed TS/TSX lines. Added `npm run presubmit`, wired the check into `scripts/commit-milestone.mjs` before staging, and added `.github/workflows/presubmit.yml` to run the presubmit check plus `typecheck`, `test`, and `build` on pull requests. Documented the threshold and manual review requirement in `AGENTS.md`, `CONTRIBUTING.md`, `docs/development.md`, and `.github/pull_request_template.md`. Kept the original refactor request as a presubmit gate rather than doing a repo-wide style rewrite.
+- **Verified:**
+  - `npm run presubmit` — 672 changed lines; Google TypeScript Style consistency check passed (no TS/TSX files changed in this docs/tooling change).
+  - `npm run typecheck` — exit 0 (shared, server, web).
+  - `npm run test` — 169 passed (server 55, web 114 across 15 test files).
+  - `npm run build` — exit 0 (shared, server, web; Vite build succeeded).
+  - Manual fixture check: a temporary TS file with `var`, `any`, a default export, loose equality, a function expression, `new Array`, a `switch` without `default`, and `export let` reported violations; documented exports and complex `Array<{...}>` types passed; the temporary file was removed.

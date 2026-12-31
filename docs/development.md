@@ -36,6 +36,7 @@ npm install-scripts approve esbuild fsevents
 | `npm start` | Runs the built Booth Server. |
 | `npm run test` | Runs server and web test suites. |
 | `npm run typecheck` | Typechecks shared contracts, server, and web app. |
+| `npm run presubmit` | Runs the Google Style check for changes over 100 lines (working tree against `HEAD`; `--base <git-ref>` for CI). |
 | `npm run assets` | Regenerates placeholder assets via `scripts/generate-assets.py`. |
 
 ## Headless demo
@@ -67,6 +68,14 @@ npm run typecheck
 npm run test
 npm run build
 ```
+
+For changes over 100 changed lines (added + removed), also run the Google Style presubmit check:
+
+```bash
+npm run presubmit
+```
+
+It compares the working tree to `HEAD` by default and accepts `--base <git-ref>` for CI. The milestone commit helper and `.github/workflows/presubmit.yml` run it automatically.
 
 ## Project layout
 
