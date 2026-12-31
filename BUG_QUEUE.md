@@ -36,6 +36,7 @@ Discussions about the codebase are answered directly and are not logged here.
 | BUG-026 | done | P2 | 2026-12-31 | Code health: glossary terminology, dead code, and required-feature tests |
 | BUG-027 | done | P2 | 2026-12-31 | Presubmit Google Style check for changes over 100 lines |
 | BUG-028 | done | P2 | 2026-12-31 | Refactor code to follow Google TypeScript Style Guide |
+| BUG-029 | done | P2 | 2026-12-31 | Docker deployment publishing to ghcr.io/cas153/photobooth:latest |
 
 ## Entry template
 
@@ -717,4 +718,25 @@ Discussions about the codebase are answered directly and are not logged here.
   - `npm run build` — exit 0 (shared, server, web; Vite build succeeded).
   - `tsc --noEmit --declaration --isolatedDeclarations` — exit 0 for shared, server, and web.
   - Whole-tree presubmit scan (`--base 4b825dc642cb6eb9a060e54bf8d69288fbee4904 --threshold 0`) — passed; export audit reports 0 missing JSDoc and 0 missing return types.
+
+### BUG-029 — Docker deployment publishing to ghcr.io/cas153/photobooth:latest
+- **Status:** done
+- **Priority:** P2
+- **Reported:** 2026-12-31
+- **Request:** Begin setting up a Docker deployment so the image can be loaded with `ghcr.io/cas153/photobooth:latest`.
+- **Repro / context:** The repo has a `Dockerfile` and local-build `docker-compose.yml`, but no workflow publishes the image to GitHub Container Registry. The `Dockerfile` also copies `backgrounds/` and `stickers/` without `themes/`, and the compose file does not mount `themes/`.
+- **Acceptance criteria:**
+  - A GitHub Actions workflow builds the image and publishes `ghcr.io/cas153/photobooth:latest` on pushes to `main`, with version tags for `v*` tags and non-pushing builds for pull requests.
+  - The workflow uses `GITHUB_TOKEN` with `packages: write`, Docker Buildx, and GitHub Actions cache.
+  - The image includes `themes/` alongside `backgrounds/` and `stickers/`.
+  - `docker-compose.yml` pulls `ghcr.io/cas153/photobooth:latest` and mounts `./themes`.
+  - Deployment docs and README explain pulling/running the published image and the GHCR workflow.
+- **Resolution:** Added `.github/workflows/docker.yml` to build the image with Docker Buildx and publish `ghcr.io/cas153/photobooth:latest` on pushes to `main`, `v*` tag builds, and build-only pull requests; the workflow uses `GITHUB_TOKEN` with `packages: write` and GitHub Actions build cache. Updated `Dockerfile` to copy `themes/` into the runtime image (and removed the nonexistent `backgrounds/` copy that broke the build). Updated `docker-compose.yml` to pull `ghcr.io/cas153/photobooth:latest` and mount `./themes`. Documented the GHCR workflow, image pull, and update flow in `docs/deployment.md` and `README.md`.
+- **Verified:**
+  - `docker build -t boothstack-test:local .` — exit 0; build completed and image includes `stickers/` and `themes/`.
+  - Container smoke test: `GET /api/health` returned `{"ok":true,...}`; `GET /api/themes` returned 7 theme packs (`birthday`, `christmas`, `easter`, `graduation`, `halloween`, `party`, `wedding`).
+  - `docker compose --project-directory <scratch> -f docker-compose.yml config` — exit 0; Compose YAML valid. (The repo-root `.env` currently fails Compose parsing at line 19 with an unexpected `*` character; use a valid `.env` before running `docker compose up`.)
+  - `npm run typecheck` — exit 0; `npm run test` — 169 passed (server 55, web 114); `npm run build` — exit 0.
+  - Workflow YAML parsed successfully with PyYAML.
+
 

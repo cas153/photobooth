@@ -16,8 +16,8 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 COPY apps/web apps/web
-COPY backgrounds backgrounds
 COPY stickers stickers
+COPY themes themes
 RUN npm run build && npm prune --omit=dev
 
 # ---------- Runtime stage ----------
@@ -31,8 +31,8 @@ COPY --from=build /app/packages/shared ./packages/shared
 COPY --from=build /app/apps/server/package.json ./apps/server/package.json
 COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/apps/web/dist ./apps/web/dist
-COPY --from=build /app/backgrounds ./backgrounds
 COPY --from=build /app/stickers ./stickers
+COPY --from=build /app/themes ./themes
 
 # Runtime state (config, photo store, email queue) — mount a volume here
 VOLUME ["/app/data"]

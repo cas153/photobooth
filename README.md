@@ -41,12 +41,13 @@ For a server-backed local test with the synthetic camera, use `http://localhost:
 ### Run with Docker
 
 ```bash
+docker pull ghcr.io/cas153/photobooth:latest
 cp .env.example .env   # optional: add Immich / SMTP secrets
 docker compose up -d
 # open http://localhost:8080
 ```
 
-State lives in `./data` (gitignored). `./themes` holds Theme packs (`backdrops/`, `frames/`, `photo-templates/`); `./stickers` holds independent sticker packs; `./backgrounds` is the legacy flat Backdrop fallback. See [Deployment](docs/deployment.md) for LAN/TLS, content mounts, and reverse-proxy notes.
+The compose file uses `ghcr.io/cas153/photobooth:latest` and mounts `./data`, `./backgrounds`, `./stickers`, and `./themes`. Run `docker compose pull && docker compose up -d` to update. State lives in `./data` (gitignored). `./themes` holds Theme packs (`backdrops/`, `frames/`, `photo-templates/`); `./stickers` holds independent sticker packs; `./backgrounds` is the legacy flat Backdrop fallback. See [Deployment](docs/deployment.md) for LAN/TLS, content mounts, and reverse-proxy notes.
 
 ## Start with what you have
 

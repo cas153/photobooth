@@ -4,27 +4,26 @@ BoothStack is designed to run on a host on your local network (a laptop, mini PC
 
 ## Docker (recommended)
 
+The published image is available from GitHub Container Registry:
+
 ```bash
+docker pull ghcr.io/cas153/photobooth:latest
 cp .env.example .env   # optional: add Immich / SMTP secrets
 docker compose up -d
 ```
 
-Open `http://localhost:8080` on the host, or `http://<host-ip>:8080` from another device.
+Open `http://localhost:8080` on the host, or `http://<host-ip>:8080` from another device. `docker-compose.yml` uses `ghcr.io/cas153/photobooth:latest`; run `docker compose pull && docker compose up -d` to update to the latest published image.
 
 The compose file mounts:
 
 - `./data` → `/app/data` — runtime state (gitignored)
 - `./backgrounds` → `/app/backgrounds` — legacy flat Backdrop images
 - `./stickers` → `/app/stickers` — independent sticker packs
+- `./themes` → `/app/themes` — Theme packs (Backdrops, frames, Photo templates)
 
-The Booth Server reads **Theme packs** from `themes/` (`THEMES_DIR`) and sticker packs from `stickers/` (`STICKERS_DIR`). Theme packs supply Backdrops (`backdrops/`), frames (`frames/`), and Photo templates (`photo-templates/`); sticker packs live in `stickers/<pack-id>/` and are not part of a Theme pack. Theme pack Backdrops take precedence over the legacy flat `backgrounds/` fallback. The current Dockerfile copies `backgrounds/` and `stickers/` but not `themes/`. If you customize Theme packs in Docker, add a mount:
+The image includes the sample `stickers/` and `themes/` content. The mounts let you customize content without rebuilding the image; Theme pack Backdrops take precedence over the legacy flat `backgrounds/` fallback. To build the image locally instead of pulling, run `docker build -t ghcr.io/cas153/photobooth:latest .` before `docker compose up -d`.
 
-```yaml
-volumes:
-  - ./themes:/app/themes
-```
-
-Or rebuild the image with `themes/` copied in.
+The image is built and pushed by `.github/workflows/docker.yml` on pushes to `main` (tag `latest`), `v*` tags (tag name), and pull requests (build-only, no push). If the GHCR package is private, authenticate with `docker login ghcr.io` or make the package public in the repository/package settings.
 
 ## Local (without Docker)
 
@@ -125,7 +124,7 @@ If SMTP is not configured, email requests queue locally under `data/events/<id>/
 ## Backups and upgrades
 
 - Back up `data/` and your content folders (`backgrounds/`, `stickers/`, `themes/`).
-- Rebuild/restart the container to upgrade; the `data/` volume persists across upgrades.
+- Pull the latest image and restart (`docker compose pull && docker compose up -d`); the `data/` volume persists across upgrades.
 - Health check: `GET /api/health` (the Docker image checks it every 30 seconds).
 
 ## Reverse proxy notes

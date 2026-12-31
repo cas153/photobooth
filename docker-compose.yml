@@ -1,6 +1,6 @@
 services:
   boothstack:
-    build: .
+    image: ghcr.io/cas153/photobooth:latest
     container_name: boothstack
     ports:
       - "8080:8080"
@@ -10,6 +10,7 @@ services:
       # Content you can customize without rebuilding the image
       - ./backgrounds:/app/backgrounds
       - ./stickers:/app/stickers
+      - ./themes:/app/themes
     # Secrets & machine-specific config live in .env at the repo root
     # (gitignored — copy .env.example → .env and fill in your values).
     # `environment:` below takes precedence over the file when both set a key.
