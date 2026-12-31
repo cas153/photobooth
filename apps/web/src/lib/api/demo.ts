@@ -11,7 +11,7 @@ import {
   defaultConfig,
   toPublicConfig,
   type BackgroundItem,
-  type CollageTemplate,
+  type PhotoTemplate,
   type EventInfo,
   type EventMeta,
   type PublicConfig,
@@ -46,13 +46,13 @@ const DEMO_THEME_FRAMES: ThemeAsset[] = [
   { id: 'party-landscape-3', name: 'Party Landscape 3-Photo Frame', url: `${PARTY_THEME_PREFIX}frames/party-landscape-3.png` },
 ];
 
-export const DEMO_BACKGROUNDS: BackgroundItem[] = DEMO_THEME_BACKDROPS.map((backdrop) => ({
+export const DEMO_BACKDROPS: BackgroundItem[] = DEMO_THEME_BACKDROPS.map((backdrop) => ({
   id: `party/${backdrop.id}`,
   name: `Party — ${backdrop.name}`,
   url: backdrop.url,
 }));
 
-export const DEMO_COLLAGES: CollageTemplate[] = [
+export const DEMO_PHOTO_TEMPLATES: PhotoTemplate[] = [
   {
     id: 'party-portrait-1',
     name: 'Party Single Portrait',
@@ -200,7 +200,7 @@ export const DEMO_THEME: ThemePack = {
   version: '1.0.0',
   backdrops: DEMO_THEME_BACKDROPS,
   frames: DEMO_THEME_FRAMES,
-  collages: DEMO_COLLAGES,
+  photoTemplates: DEMO_PHOTO_TEMPLATES,
 };
 
 export const DEMO_STICKER_PACKS: StickerPack[] = [
@@ -245,7 +245,7 @@ export const DEMO_EVENT_META: EventMeta = {
 
 const baseConfig = toPublicConfig(defaultConfig());
 
-/** Example Event config: filters, stickers, Photo templates, and chroma backdrop enabled. */
+/** Example Event config: Camera Effects, stickers, Photo templates, and chroma Cutout enabled. */
 export const demoConfig: PublicConfig = {
   ...baseConfig,
   title: 'BoothStack Demo',
@@ -255,11 +255,11 @@ export const demoConfig: PublicConfig = {
   },
   behavior: {
     ...baseConfig.behavior,
-    filtersEnabled: true,
+    cameraEffectsEnabled: true,
     stickersEnabled: true,
-    backgroundChangeAllowed: true,
-    defaultBackgroundMode: 'chroma',
-    defaultBackgroundId: 'party/party-balloon-wall',
+    backdropChangeAllowed: true,
+    defaultCutoutMode: 'chroma',
+    defaultBackdropId: 'party/party-balloon-wall',
     aiSegmentationEnabled: true,
     countdownSeconds: 3,
     autoSnap: false,
@@ -267,7 +267,7 @@ export const demoConfig: PublicConfig = {
   camera: {
     deviceId: 'demo',
     mirror: true,
-    colorFilter: 'none',
+    defaultCameraEffect: 'none',
   },
   immich: {
     enabled: false,
@@ -278,7 +278,7 @@ export const demoConfig: PublicConfig = {
     ...baseConfig.smtp,
     enabled: false,
   },
-  collage: {
+  photoTemplates: {
     activeThemePackId: 'party',
     activeTemplateIds: [
       'party-portrait-1',
@@ -296,10 +296,10 @@ export const demoConfig: PublicConfig = {
 export const demoBoothApi: BoothApi = {
   getConfig: async () => demoConfig,
   getEventInfo: async () => DEMO_EVENT_INFO,
-  getBackgrounds: async () => DEMO_BACKGROUNDS,
+  getBackdrops: async () => DEMO_BACKDROPS,
   getStickerPacks: async () => DEMO_STICKER_PACKS,
   getThemes: async () => [DEMO_THEME],
-  getCollages: async () => DEMO_COLLAGES,
+  getPhotoTemplates: async () => DEMO_PHOTO_TEMPLATES,
   uploadPhoto: async () => {
     throw new Error(NOT_AVAILABLE);
   },

@@ -30,12 +30,12 @@
       "file": "frames/birthday-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/birthday-portrait-1.json",
-    "collages/birthday-classic-3.json",
-    "collages/birthday-strip-4.json",
-    "collages/birthday-landscape-1.json",
-    "collages/birthday-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/birthday-portrait-1.json",
+    "photo-templates/birthday-classic-3.json",
+    "photo-templates/birthday-strip-4.json",
+    "photo-templates/birthday-landscape-1.json",
+    "photo-templates/birthday-landscape-3.json"
   ],
   "backdrops": [
     {

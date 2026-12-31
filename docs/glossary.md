@@ -19,12 +19,12 @@ These terms are used consistently across the README, requirements, and module do
 - **Booth Server** (`apps/server`) — the Fastify server that serves the built app, stores state/photos, and runs email/Immich/admin features.
 - **Shared contracts** (`packages/shared`) — the single owner of TypeScript contract shapes (`AppConfig`, `PublicConfig`, `EventInfo`, `ServerInfo`, etc.). Apps send change requests rather than editing contract types locally.
 - **Booth Web App shell** — `apps/web/src/App.tsx`, the stage controller and composition root for the browser app.
-- **Stage editor** — `apps/web/src/components/LookEditor.tsx`, the admin live-preview controls for Stage tuning. The filename is legacy; the product term is Stage.
+- **Stage editor** — `apps/web/src/components/StageEditor.tsx`, the admin live-preview controls for Stage tuning.
 
 ## Camera scene
 
 - **Stage** — the configured camera scene: Backdrop, Cutout method, brightness/edge tuning, and Camera Effect defaults.
-- **Backdrop** — an image placed behind the subject in the camera scene. Theme packs and the product use Backdrop (`themes/<pack>/backdrops/`, `CollageBackdrop`); legacy code names remain for the flat `backgrounds/` fallback and `BackgroundItem`/`/api/backgrounds` API.
+- **Backdrop** — an image placed behind the subject in the camera scene. Theme packs and the product use Backdrop (`themes/<pack>/backdrops/`, `PhotoTemplateBackdrop`); legacy code names remain for the flat `backgrounds/` fallback and `BackgroundItem`/`/api/backgrounds` API.
 - **Backdrop replacement** — replacing the camera scene behind the subject with a Backdrop image.
 - **Background** — the web UI or Attract screen background. Do not use “background” for the camera scene; use Backdrop there.
 - **Cutout** — the subject-isolation step used for Backdrop replacement. Two methods: **AI cutout** (MediaPipe selfie segmenter) and **chroma key**.
@@ -35,7 +35,7 @@ These terms are used consistently across the README, requirements, and module do
 
 - **Guest stages** — **Attract → Photo template → Camera/Countdown → Editor → Save**.
 - **Attract** — the themed title screen with “tap to start” and the Open On Your Phone QR code.
-- **Photo template** — a template that defines photo slots and foreground frame overlays. A single photo or a multi-photo collage is a feature of the Photo template, not a separate product concept.
+- **Photo template** — a template that defines photo slots and foreground frame overlays (`themes/<pack>/photo-templates/`, `PhotoTemplate`). A single photo or a multi-photo collage is a feature of the Photo template, not a separate product concept.
 - **Collage** — a multi-photo Photo template feature. Avoid “Collage template” as a top-level product term.
 - **Sticker** — a draggable image placed in the Editor and baked into the saved Photo.
 - **Sticker pack** — a folder of stickers under `stickers/<pack-id>/` that the host can enable for an Event. Sticker packs are independent of Theme packs.

@@ -30,12 +30,12 @@
       "file": "frames/christmas-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/christmas-portrait-1.json",
-    "collages/christmas-classic-3.json",
-    "collages/christmas-strip-4.json",
-    "collages/christmas-landscape-1.json",
-    "collages/christmas-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/christmas-portrait-1.json",
+    "photo-templates/christmas-classic-3.json",
+    "photo-templates/christmas-strip-4.json",
+    "photo-templates/christmas-landscape-1.json",
+    "photo-templates/christmas-landscape-3.json"
   ],
   "backdrops": [
     {

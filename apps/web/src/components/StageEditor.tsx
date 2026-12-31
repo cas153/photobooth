@@ -4,17 +4,19 @@ import { composePhoto, computeMask, loadImageCached } from '../lib/process';
 import { openCamera, type CameraSession } from '../lib/camera';
 
 /**
- * Visual editor for the booth's global "look": foreground brightness and
- * chroma-key tuning, previewed against the **live camera feed** (the same
- * device and mirroring the booth uses). If no camera is available it falls
- * back to a sample green-screen portrait so tuning still works.
+ * Visual editor for the booth's global Stage: foreground brightness, chroma
+ * key tuning, and AI Cutout edge shaping, previewed against the **live camera
+ * feed** (the same device and mirroring the booth uses). If no camera is
+ * available it falls back to a sample green-screen portrait so tuning still
+ * works.
  *
  * The preview runs the exact guest pipeline (computeMask → composePhoto) on
  * every frame, so what the admin sees here is what every photo gets. Changes
- * apply to every photo — guests no longer configure these (filters stay theirs).
+ * apply to every photo — guests no longer configure these (Camera Effects stay
+ * theirs).
  */
 
-interface LookDraft {
+interface StageDraft {
   brightness: number;
   chromaKeyColor: string;
   chromaTolerance: number;
@@ -27,15 +29,15 @@ interface Props {
   behavior: BehaviorConfig;
   /** Camera source + mirror — the preview matches what guests will get. */
   camera: CameraConfig;
-  backgrounds: BackgroundItem[];
+  backdrops: BackgroundItem[];
   /** Commit a draft patch to the server config (parent debounces/saves). */
-  onCommit: (patch: Partial<LookDraft>) => void;
+  onCommit: (patch: Partial<StageDraft>) => void;
 }
 
 const PREVIEW_MAX = 640; // long-edge cap for the live preview (keeps tablets fast)
 const FRAME_INTERVAL_MS = 33; // ~30fps cap; rendering is serialized anyway
 const AI_FRAME_INTERVAL_MS = 500; // segmentation is heavy — ~2fps while tuning AI edges
-const DEFAULTS: LookDraft = {
+const DEFAULTS: StageDraft = {
   brightness: 0,
   chromaKeyColor: '#00b140',
   chromaTolerance: 0.35,
@@ -123,8 +125,8 @@ function drawStar(
 
 type CamState = 'paused' | 'opening' | 'live' | 'error';
 
-export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
-  const [draft, setDraft] = useState<LookDraft>({
+export function StageEditor({ behavior, camera, backdrops, onCommit }: Props) {
+  const [draft, setDraft] = useState<StageDraft>({
     brightness: behavior.brightness ?? DEFAULTS.brightness,
     chromaKeyColor: behavior.chromaKeyColor ?? DEFAULTS.chromaKeyColor,
     chromaTolerance: behavior.chromaTolerance ?? DEFAULTS.chromaTolerance,
@@ -132,16 +134,16 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     aiEdgeSharpness: behavior.aiEdgeSharpness ?? DEFAULTS.aiEdgeSharpness,
     aiEdgeStrength: behavior.aiEdgeStrength ?? DEFAULTS.aiEdgeStrength,
   });
-  const [previewBgId, setPreviewBgId] = useState('none');
-  const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
+  const [previewBackdropId, setPreviewBackdropId] = useState('none');
+  const [backdropImage, setBgImage] = useState<HTMLImageElement | null>(null);
   const [cameraRequested, setCameraRequested] = useState(false);
   const [camState, setCamState] = useState<CamState>('paused');
   const [camError, setCamError] = useState<string | null>(null);
   const [camLabel, setCamLabel] = useState('');
   const [attempt, setAttempt] = useState(0);
   // Which mask tier the preview (and its sliders) target. Preview-only —
-  // guests' mode still comes from the session defaults / their chip.
-  const [previewMode, setPreviewMode] = useState<'chroma' | 'ai'>('chroma');
+  // guests' Cutout mode still comes from the session defaults / their chip.
+  const [previewCutoutMode, setPreviewCutoutMode] = useState<'chroma' | 'ai'>('chroma');
   // Set when the AI segmenter fails once: stop retrying every frame (each
   // attempt re-downloads the model) and show the raw feed + a Retry button.
   const [aiFailed, setAiFailed] = useState(false);
@@ -154,34 +156,34 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;
   const firstCommit = useRef(true);
-  const bgInit = useRef(false);
+  const backdropInit = useRef(false);
 
   // Latest values for the render loop (the rAF closure must not go stale).
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const bgImageRef = useRef(bgImage);
-  bgImageRef.current = bgImage;
+  const backdropImageRef = useRef(backdropImage);
+  backdropImageRef.current = backdropImage;
   const mirrorRef = useRef(camera.mirror);
   mirrorRef.current = camera.mirror;
-  const previewModeRef = useRef(previewMode);
-  previewModeRef.current = previewMode;
+  const previewCutoutModeRef = useRef(previewCutoutMode);
+  previewCutoutModeRef.current = previewCutoutMode;
   const aiFailedRef = useRef(aiFailed);
   aiFailedRef.current = aiFailed;
 
-  // Pick a sensible default preview background once the catalog arrives.
+  // Pick a sensible default preview Backdrop once the catalog arrives.
   useEffect(() => {
-    if (bgInit.current || backgrounds.length === 0) return;
-    bgInit.current = true;
-    const def = behavior.defaultBackgroundId;
-    setPreviewBgId(
-      def && def !== 'none' && backgrounds.some((b) => b.id === def) ? def : backgrounds[0]!.id,
+    if (backdropInit.current || backdrops.length === 0) return;
+    backdropInit.current = true;
+    const def = behavior.defaultBackdropId;
+    setPreviewBackdropId(
+      def && def !== 'none' && backdrops.some((b) => b.id === def) ? def : backdrops[0]!.id,
     );
-  }, [backgrounds, behavior.defaultBackgroundId]);
+  }, [backdrops, behavior.defaultBackdropId]);
 
-  // Load the selected preview background.
+  // Load the selected preview Backdrop.
   useEffect(() => {
     let cancelled = false;
-    const bg = backgrounds.find((b) => b.id === previewBgId);
+    const bg = backdrops.find((b) => b.id === previewBackdropId);
     if (!bg) {
       setBgImage(null);
       return;
@@ -196,7 +198,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [previewBgId, backgrounds]);
+  }, [previewBackdropId, backdrops]);
 
   // ---- Camera lifecycle: open only after the admin clicks the preview ----
   useEffect(() => {
@@ -235,7 +237,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
 
   // ---- Live render loop (~30fps, serialized so frames never overlap) ----
   // Uses a setTimeout chain instead of requestAnimationFrame: browsers
-  // throttle rAF to zero in hidden/background tabs, which would freeze the
+  // throttle rAF to zero in hidden/inactive tabs, which would freeze the
   // preview entirely; setTimeout still ticks (~1fps) there, so the preview
   // keeps trickling and resumes smoothly when the tab is visible again.
   useEffect(() => {
@@ -244,7 +246,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     let rendering = false;
     // AI segmentation is ~50-100× slower than chroma keying; throttle the
     // loop while previewing it so the UI stays responsive.
-    const interval = previewMode === 'ai' ? AI_FRAME_INTERVAL_MS : FRAME_INTERVAL_MS;
+    const interval = previewCutoutMode === 'ai' ? AI_FRAME_INTERVAL_MS : FRAME_INTERVAL_MS;
     const tick = () => {
       timer = window.setTimeout(() => {
         if (!rendering) {
@@ -259,7 +261,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     tick();
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camState, previewMode]);
+  }, [camState, previewCutoutMode]);
 
   // ---- Sample fallback: re-render on control changes when no live camera ----
   // NOTE: deliberately not rAF-gated — the loop above handles live mode; this
@@ -269,7 +271,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     if (camState === 'live' || camState === 'paused') return;
     void renderSource(getSampleCanvas());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camState, draft, bgImage, previewMode, aiFailed]);
+  }, [camState, draft, backdropImage, previewCutoutMode, aiFailed]);
 
   /** Grab the current camera frame (mirror-aware, downscaled) into scratch. */
   async function renderLiveFrame(): Promise<void> {
@@ -312,26 +314,26 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     ctx.drawImage(source, 0, 0);
     try {
       const d = draftRef.current;
-      // AI mode: once the segmenter has failed, stop retrying every frame
+      // AI Cutout: once the segmenter has failed, stop retrying every frame
       // (each attempt re-downloads the model) — show the raw feed instead;
       // the admin can retry via the note's button or by re-picking the mode.
-      const mode = aiFailedRef.current ? ('none' as const) : previewModeRef.current;
+      const cutoutMode = aiFailedRef.current ? ('none' as const) : previewCutoutModeRef.current;
       const opts = {
-        mode,
-        background: bgImageRef.current,
+        cutoutMode,
+        backdrop: backdropImageRef.current,
         keyColor: d.chromaKeyColor,
         tolerance: d.chromaTolerance,
         softness: d.chromaSoftness,
         aiSharpness: d.aiEdgeSharpness,
         aiStrength: d.aiEdgeStrength,
-        filter: 'none' as const,
+        cameraEffect: 'none' as const,
         brightness: d.brightness,
       };
       const mask = await computeMask(source, opts);
       if (token !== renderToken.current) return; // superseded by a newer frame
-      if (mode === 'ai' && !mask) {
+      if (cutoutMode === 'ai' && !mask) {
         if (!aiFailedRef.current) setAiFailed(true);
-        const raw = composePhoto(source, null, { ...opts, mode: 'none' });
+        const raw = composePhoto(source, null, { ...opts, cutoutMode: 'none' });
         if (token !== renderToken.current) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(raw, 0, 0);
@@ -342,7 +344,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(out, 0, 0);
     } catch (err) {
-      console.warn('[look-editor] preview render failed:', err);
+      console.warn('[stage-editor] preview render failed:', err);
     }
   }
 
@@ -365,10 +367,10 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     return () => window.clearTimeout(t);
   }, [draft]);
 
-  const set = (patch: Partial<LookDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<StageDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reset = () => setDraft({ ...DEFAULTS });
-  const switchMode = (m: 'chroma' | 'ai') => {
-    setPreviewMode(m);
+  const switchCutoutMode = (m: 'chroma' | 'ai') => {
+    setPreviewCutoutMode(m);
     setAiFailed(false); // give the segmenter another chance on switch
   };
   const isDirty =
@@ -380,30 +382,30 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
     draft.aiEdgeStrength !== DEFAULTS.aiEdgeStrength;
 
   return (
-    <div className="look-editor">
+    <div className="stage-editor">
       {/* Hidden playback element for the camera stream. Clipped rather than
           display:none — some browsers pause playback of fully hidden videos. */}
       <video
         ref={videoRef}
-        className="look-video-hidden"
+        className="stage-video-hidden"
         autoPlay
         playsInline
         muted
         aria-hidden="true"
       />
 
-      <div className="look-preview">
-        <div className="look-canvas-wrap">
-          <canvas ref={canvasRef} width={PREVIEW_MAX} height={480} aria-label="Look preview" />
+      <div className="stage-preview">
+        <div className="stage-canvas-wrap">
+          <canvas ref={canvasRef} width={PREVIEW_MAX} height={480} aria-label="Stage preview" />
           {camState === 'paused' && (
             <button
-              className="look-preview-paused"
+              className="stage-preview-paused"
               type="button"
               onClick={() => setCameraRequested(true)}
               aria-label="Open camera preview"
             >
               <svg
-                className="look-preview-eyeoff"
+                className="stage-preview-eyeoff"
                 viewBox="0 0 24 24"
                 width="56"
                 height="56"
@@ -425,7 +427,7 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
           )}
         </div>
         {camState !== 'paused' && (
-          <p className="small look-caption">
+          <p className="small stage-caption">
             {camState === 'live' && (
               <>
                 ● <b>Live camera</b>
@@ -436,22 +438,22 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
             {camState === 'opening' && <>Starting camera…</>}
             {camState === 'error' && (
               <>
-                Sample subject on a chroma backdrop — no camera available, so tuning uses the
+                Sample subject on a chroma Backdrop — no camera available, so tuning uses the
                 sample. These settings apply to <b>every</b> photo.
               </>
             )}
           </p>
         )}
         {camState === 'error' && (
-          <div className="look-cam-error">
+          <div className="stage-cam-error">
             <span className="small">{camError}</span>
             <button className="btn btn-ghost" onClick={() => setAttempt((a) => a + 1)}>
               Retry camera
             </button>
           </div>
         )}
-        {previewMode === 'ai' && aiFailed && (
-          <div className="look-cam-error">
+        {previewCutoutMode === 'ai' && aiFailed && (
+          <div className="stage-cam-error">
             <span className="small">
               AI model couldn't load here — preview shows the raw feed. Settings still
               save and apply to photos once the model is available.
@@ -463,36 +465,36 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
         )}
       </div>
 
-      <div className="look-controls">
+      <div className="stage-controls">
         <div className="admin-field">
-          <label>Preview mask</label>
+          <label>Preview Cutout</label>
           <div className="chip-row">
             <button
-              className={`chip${previewMode === 'chroma' ? ' active' : ''}`}
-              onClick={() => switchMode('chroma')}
+              className={`chip${previewCutoutMode === 'chroma' ? ' active' : ''}`}
+              onClick={() => switchCutoutMode('chroma')}
             >
               Chroma key
             </button>
             <button
-              className={`chip${previewMode === 'ai' ? ' active' : ''}`}
-              onClick={() => switchMode('ai')}
+              className={`chip${previewCutoutMode === 'ai' ? ' active' : ''}`}
+              onClick={() => switchCutoutMode('ai')}
             >
-              AI cutout
+              AI Cutout
             </button>
           </div>
           <p className="small">
-            {previewMode === 'ai'
-              ? 'Tuning the MediaPipe person segmentation behind AI-cutout photos.'
+            {previewCutoutMode === 'ai'
+              ? 'Tuning the MediaPipe person segmentation behind AI Cutout photos.'
               : 'Tuning the color keying behind green-screen photos.'}
           </p>
         </div>
 
         <div className="admin-field">
-          <label htmlFor="look-brightness">
+          <label htmlFor="stage-brightness">
             Foreground brightness: {draft.brightness > 0 ? `+${draft.brightness}` : draft.brightness}
           </label>
           <input
-            id="look-brightness"
+            id="stage-brightness"
             type="range"
             min={-100}
             max={100}
@@ -502,12 +504,12 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
           />
         </div>
 
-        {previewMode === 'chroma' ? (
+        {previewCutoutMode === 'chroma' ? (
           <>
             <div className="admin-field">
-              <label htmlFor="look-keycolor">Chroma key color</label>
+              <label htmlFor="stage-keycolor">Chroma key color</label>
               <input
-                id="look-keycolor"
+                id="stage-keycolor"
                 type="color"
                 value={draft.chromaKeyColor}
                 onChange={(e) => set({ chromaKeyColor: e.target.value })}
@@ -515,11 +517,11 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
             </div>
 
             <div className="admin-field">
-              <label htmlFor="look-tolerance">
+              <label htmlFor="stage-tolerance">
                 Key tolerance: {draft.chromaTolerance.toFixed(2)}
               </label>
               <input
-                id="look-tolerance"
+                id="stage-tolerance"
                 type="range"
                 min={0.05}
                 max={0.9}
@@ -530,11 +532,11 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
             </div>
 
             <div className="admin-field">
-              <label htmlFor="look-softness">
+              <label htmlFor="stage-softness">
                 Edge softness: {draft.chromaSoftness.toFixed(2)}
               </label>
               <input
-                id="look-softness"
+                id="stage-softness"
                 type="range"
                 min={0}
                 max={0.5}
@@ -547,11 +549,11 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
         ) : (
           <>
             <div className="admin-field">
-              <label htmlFor="look-aisharp">
+              <label htmlFor="stage-aisharp">
                 Border sharpness: {draft.aiEdgeSharpness}
               </label>
               <input
-                id="look-aisharp"
+                id="stage-aisharp"
                 type="range"
                 min={0}
                 max={100}
@@ -562,11 +564,11 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
             </div>
 
             <div className="admin-field">
-              <label htmlFor="look-aistrength">
+              <label htmlFor="stage-aistrength">
                 Cutout strength: {draft.aiEdgeStrength}
               </label>
               <input
-                id="look-aistrength"
+                id="stage-aistrength"
                 type="range"
                 min={0}
                 max={100}
@@ -579,14 +581,14 @@ export function LookEditor({ behavior, camera, backgrounds, onCommit }: Props) {
         )}
 
         <div className="admin-field">
-          <label htmlFor="look-bg">Preview over</label>
+          <label htmlFor="stage-bg">Preview over</label>
           <select
-            id="look-bg"
-            value={previewBgId}
-            onChange={(e) => setPreviewBgId(e.target.value)}
+            id="stage-bg"
+            value={previewBackdropId}
+            onChange={(e) => setPreviewBackdropId(e.target.value)}
           >
-            <option value="none">None (dark backdrop)</option>
-            {backgrounds.map((b) => (
+            <option value="none">None (dark Backdrop)</option>
+            {backdrops.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
               </option>

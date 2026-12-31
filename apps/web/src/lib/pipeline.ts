@@ -1,7 +1,7 @@
 /**
- * Photo effects pipeline — pure functions over RGBA buffers (no DOM), so
+ * Camera Effects pipeline — pure functions over RGBA buffers (no DOM), so
  * every effect is unit-testable in Node and preview/export share one code
- * path (see ADR 0001: canvas filters via pixel math instead of ctx.filter,
+ * path (see ADR 0001: canvas effects via pixel math instead of ctx.filter,
  * which Safari does not support on canvas).
  */
 
@@ -11,7 +11,7 @@ export interface PixelBuf {
   height: number;
 }
 
-export type FilterId =
+export type CameraEffectId =
   | 'none'
   | 'clarendon'
   | 'gingham'
@@ -25,12 +25,12 @@ export type FilterId =
   | 'aden';
 
 /**
- * Instagram-inspired filter presets. `none` is always first so guests can
+ * Instagram-inspired Camera Effects. `none` is always first so guests can
  * clear the effect; the remaining ten are modelled on Instagram's classic
- * filter set (Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber, Crema,
- * Ludwig, Aden) using per-pixel colour grading rather than ctx.filter.
+ * Camera Effect set (Clarendon, Gingham, Moon, Lark, Reyes, Juno, Slumber,
+ * Crema, Ludwig, Aden) using per-pixel colour grading rather than ctx.filter.
  */
-export const FILTERS: { id: FilterId; label: string }[] = [
+export const CAMERA_EFFECTS: { id: CameraEffectId; label: string }[] = [
   { id: 'none', label: 'None' },
   { id: 'clarendon', label: 'Clarendon' },
   { id: 'gingham', label: 'Gingham' },
@@ -44,12 +44,12 @@ export const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'aden', label: 'Aden' },
 ];
 
-/** Narrow an arbitrary config string to a known filter id. */
-export function isFilterId(value: string): value is FilterId {
-  return FILTERS.some((f) => f.id === value);
+/** Narrow an arbitrary config string to a known Camera Effect id. */
+export function isCameraEffectId(value: string): value is CameraEffectId {
+  return CAMERA_EFFECTS.some((f) => f.id === value);
 }
 
-interface FilterSpec {
+interface CameraEffectSpec {
   /** Additive brightness in 0..255 units. */
   brightness?: number;
   /** Contrast multiplier around 128. */
@@ -71,7 +71,7 @@ interface FilterSpec {
   vignette?: number;
 }
 
-const FILTER_SPECS: Record<Exclude<FilterId, 'none'>, FilterSpec> = {
+const CAMERA_EFFECT_SPECS: Record<Exclude<CameraEffectId, 'none'>, CameraEffectSpec> = {
   // High contrast, cool tint, bright highlights.
   clarendon: {
     contrast: 1.25,
@@ -171,8 +171,8 @@ function clamp255(v: number): number {
   return v < 0 ? 0 : v > 255 ? 255 : v;
 }
 
-/** Apply one of the Instagram-style presets in place. */
-function applySpec(buf: PixelBuf, spec: FilterSpec): void {
+/** Apply one of the Instagram-style Camera Effects in place. */
+function applySpec(buf: PixelBuf, spec: CameraEffectSpec): void {
   const d = buf.data;
   const w = buf.width;
   const h = buf.height;
@@ -249,28 +249,29 @@ function applySpec(buf: PixelBuf, spec: FilterSpec): void {
   }
 }
 
-/** Apply an artistic color filter in place. */
-export function applyFilter(buf: PixelBuf, filter: FilterId): void {
-  if (filter === 'none') return;
-  const spec = FILTER_SPECS[filter];
+/** Apply a Camera Effect in place. */
+export function applyCameraEffect(buf: PixelBuf, cameraEffect: CameraEffectId): void {
+  if (cameraEffect === 'none') return;
+  const spec = CAMERA_EFFECT_SPECS[cameraEffect];
   if (spec) applySpec(buf, spec);
 }
 
 /**
- * Filter only the camera-snapshot pixels. When `mask` is supplied (foreground
- * alpha, 0..255), pixels outside the mask become transparent, so a replaced
- * background is not filtered. Without a mask the whole raw frame is filtered.
+ * Apply Camera Effects only to the camera-snapshot pixels. When `mask` is
+ * supplied (foreground alpha, 0..255), pixels outside the mask become
+ * transparent, so a replaced Backdrop is not tinted. Without a mask the whole
+ * raw frame is tinted.
  */
-export function filterForeground(
+export function applyCameraEffectToForeground(
   base: PixelBuf,
   mask: Uint8ClampedArray | null,
-  filter: FilterId,
+  cameraEffect: CameraEffectId,
 ): PixelBuf {
   const fg: PixelBuf = { ...base, data: new Uint8ClampedArray(base.data) };
   if (mask) {
     for (let i = 3; i < mask.length; i += 4) fg.data[i] = mask[i]!;
   }
-  applyFilter(fg, filter);
+  applyCameraEffect(fg, cameraEffect);
   return fg;
 }
 
@@ -354,7 +355,7 @@ export function coverFitRect(
  * - `sharpness` (0..100) is contrast around the 50% midpoint: 0 leaves the
  *   mask's own (soft) transition untouched; high values make the edge crisp.
  *
- * Both are admin-tuned in the look editor and applied to every AI-cutout
+ * Both are admin-tuned in the Stage editor and applied to every AI-cutout
  * photo (and previewed live there).
  */
 export function shapeAiMask(data: Uint8ClampedArray, sharpness = 50, strength = 70): void {

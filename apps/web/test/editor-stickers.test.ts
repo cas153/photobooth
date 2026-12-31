@@ -127,13 +127,13 @@ function makeBooth() {
   processedCanvas.height = 100;
   return {
     sessionId: 's1',
-    stage: 'editor',
+    guestStage: 'editor',
     rawCanvas,
     processedCanvas,
     template: null,
-    backgroundId: 'none',
-    mode: 'none',
-    filter: 'none',
+    backdropId: 'none',
+    cutoutMode: 'none',
+    cameraEffect: 'none',
   } as never;
 }
 
@@ -146,7 +146,7 @@ describe('EditorScreen sticker hit areas', () => {
         stickers: [{ id: 'birthday/balloons', name: 'Balloons', url: '/stickers/birthday/balloons.png' }],
       },
     ]);
-    vi.spyOn(api, 'getBackgrounds').mockResolvedValue([]);
+    vi.spyOn(api, 'getBackdrops').mockResolvedValue([]);
 
     const config = toPublicConfig(defaultConfig());
     await act(async () => {

@@ -24,7 +24,7 @@ export interface AdminRouteDeps {
 export function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps): void {
   const { runtime } = deps;
 
-  app.post('/api/admin/verify', async (_req, reply) => ({ ok: true }));
+  app.post('/api/admin/verify', async () => ({ ok: true }));
 
   app.get('/api/admin/server', async (): Promise<ServerInfo> => ({ hostname: runtime.events.serverHostname() }));
 

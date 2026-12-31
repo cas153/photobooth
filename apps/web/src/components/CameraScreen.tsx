@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BackgroundItem, PublicConfig } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
+import { selectBackdrop } from '../lib/backdrop';
 import { captureFrame, openCamera, type CameraSession } from '../lib/camera';
 import { computeMask, composePhoto, loadImageCached } from '../lib/process';
 import { playBeep, playShutter, unlockAudio } from '../lib/sound';
@@ -15,33 +16,33 @@ interface Props {
 }
 
 /**
- * Live camera screen: preview, background picker, countdown with one beep per
- * displayed number, then shutter, capture → editor. The camera source itself is configured by
- * the host in the admin page (guests never pick devices).
+ * Live camera screen: preview, Backdrop picker, countdown with one beep per
+ * displayed number, then shutter, capture → editor. The camera source itself
+ * is configured by the host in the Admin page (guests never pick devices).
  *
- * While a background-replacement mode is active the preview runs the guest
+ * While a Backdrop replacement Cutout is active the preview runs the guest
  * pipeline live, so guests see the composite (and the countdown) over their
- * chosen background instead of only after the photo is taken.
+ * chosen Backdrop instead of only after the photo is taken.
  */
 export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const sessionRef = useRef<CameraSession | null>(null);
-  const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
+  const [backdrops, setBackdrops] = useState<BackgroundItem[]>([]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(true);
   const countdownTimers = useRef<number[]>([]);
 
-  // Live processed preview (background replacement shown before capture).
+  // Live processed preview (Backdrop replacement shown before capture).
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const scratchRef = useRef<HTMLCanvasElement | null>(null);
   const maskSourceRef = useRef<HTMLCanvasElement | null>(null);
-  const bgImageRef = useRef<HTMLImageElement | null>(null);
+  const backdropImageRef = useRef<HTMLImageElement | null>(null);
   const previewRun = useRef(0);
   const aiFails = useRef(0);
   const [aiUnavailable, setAiUnavailable] = useState(false);
-  const [bgVersion, setBgVersion] = useState(0);
+  const [backdropVersion, setBackdropVersion] = useState(0);
 
   const mirror = config.camera.mirror;
   const countdownSeconds = Math.max(1, config.behavior.countdownSeconds);
@@ -78,73 +79,73 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
   }, []);
 
   useEffect(() => {
-    api.getBackgrounds().then(setBackgrounds).catch(() => undefined);
+    api.getBackdrops().then(setBackdrops).catch(() => undefined);
   }, []);
 
-  // Load the selected background image so the live preview can composite it.
-  // Collage templates supply their own background URL, so guest background
+  // Load the selected Backdrop image so the live preview can composite it.
+  // Photo templates supply their own Backdrop URL, so guest Backdrop
   // selection is bypassed entirely.
   useEffect(() => {
     let cancelled = false;
-    const bg = backgrounds.find((b) => b.id === booth.backgroundId);
+    const bg = backdrops.find((b) => b.id === booth.backdropId);
     const url = booth.template?.backdrop.url ?? bg?.url;
     if (!url) {
-      bgImageRef.current = null;
+      backdropImageRef.current = null;
       return;
     }
     loadImageCached(url)
       .then((img) => {
         if (!cancelled) {
-          bgImageRef.current = img;
-          setBgVersion((v) => v + 1);
+          backdropImageRef.current = img;
+          setBackdropVersion((v) => v + 1);
         }
       })
       .catch(() => {
-        if (!cancelled) bgImageRef.current = null;
+        if (!cancelled) backdropImageRef.current = null;
       });
     return () => {
       cancelled = true;
     };
-  }, [booth.backgroundId, backgrounds, booth.template]);
+  }, [booth.backdropId, backdrops, booth.template]);
 
-  // Guest re-enabled AI cutout after a failure — reset the retry budget.
+  // Guest re-enabled AI Cutout after a failure — reset the retry budget.
   useEffect(() => {
-    if (booth.mode === 'ai') {
+    if (booth.cutoutMode === 'ai') {
       aiFails.current = 0;
       setAiUnavailable(false);
     }
-  }, [booth.mode]);
+  }, [booth.cutoutMode]);
 
   // ---- Live processed preview ------------------------------------------------
-  // Chroma key runs end-to-end in one ~30fps loop (it's cheap). AI cutout is
-  // decoupled instead: a background mask loop segments the freshest frame as
+  // Chroma key runs end-to-end in one ~30fps loop (it's cheap). AI Cutout is
+  // decoupled instead: a backdrop mask loop segments the freshest frame as
   // fast as the (slow, often CPU) delegate allows — paced at ~the segment
   // duration so the main thread stays free — while a display loop composites
   // the live frame with the newest finished mask at full rate. Result: smooth
-  // camera motion with a cutout that refreshes a few times a second, instead
+  // camera motion with a Cutout that refreshes a few times a second, instead
   // of a preview chopped to the segmenter's framerate. Until the first mask
   // lands (and if segmentation becomes unavailable) the display shows the raw
   // feed. Masking stops after three failed attempts so a broken model load
   // can't retry-download every frame.
   useEffect(() => {
-    if (booth.mode === 'none' || aiUnavailable) return;
+    if (booth.cutoutMode === 'none' || aiUnavailable) return;
     const run = ++previewRun.current;
-    const isAi = booth.mode === 'ai';
+    const isAi = booth.cutoutMode === 'ai';
     const behavior = config.behavior;
     let dead = false;
     let chromaTimer = 0;
     let maskTimer = 0;
     let displayTimer = 0;
 
-    const makeOpts = (mode: 'chroma' | 'ai') => ({
-      mode,
-      background: bgImageRef.current,
+    const makeOpts = (cutoutMode: 'chroma' | 'ai') => ({
+      cutoutMode,
+      backdrop: backdropImageRef.current,
       keyColor: behavior.chromaKeyColor ?? '#00b140',
       tolerance: behavior.chromaTolerance ?? 0.35,
       softness: behavior.chromaSoftness ?? 0.15,
       aiSharpness: behavior.aiEdgeSharpness ?? 50,
       aiStrength: behavior.aiEdgeStrength ?? 70,
-      filter: 'none' as const,
+      cameraEffect: 'none' as const,
       brightness: behavior.brightness ?? 0,
     });
 
@@ -184,7 +185,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
         const opts = makeOpts('chroma');
         const mask = await computeMask(scratch, opts);
         if (dead || run !== previewRun.current) return;
-        const out = composePhoto(scratch, mask, mask ? opts : { ...opts, mode: 'none' as const });
+        const out = composePhoto(scratch, mask, mask ? opts : { ...opts, cutoutMode: 'none' as const });
         blit(out);
       };
       const tick = (): void => {
@@ -245,7 +246,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
               const out = composePhoto(
                 scratch,
                 latestMask,
-                latestMask ? opts : { ...opts, mode: 'none' as const },
+                latestMask ? opts : { ...opts, cutoutMode: 'none' as const },
               );
               blit(out);
             })().finally(() => {
@@ -267,7 +268,7 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       window.clearTimeout(displayTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booth.mode, booth.backgroundId, aiUnavailable, config.behavior, bgVersion]);
+  }, [booth.cutoutMode, booth.backdropId, aiUnavailable, config.behavior, backdropVersion]);
 
   // ---- Countdown + capture --------------------------------------------------
   const clearTimers = () => {
@@ -315,32 +316,30 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
 
   useEffect(() => () => clearTimers(), []);
 
-  // ---- Background selection -------------------------------------------------
-  // Picking a background implies masking is on: chroma key by default, or AI
-  // segmentation when the admin default says so and the feature is enabled.
-  const selectBackground = (id: string) => {
-    if (id === 'none' || id === booth.backgroundId) {
-      patchBooth({ backgroundId: 'none', mode: 'none' });
+  // ---- Backdrop selection ---------------------------------------------------
+  const chooseBackdrop = (id: string) => {
+    if (id === 'none' || id === booth.backdropId) {
+      patchBooth({ backdropId: 'none', cutoutMode: 'none' });
       return;
     }
-    const useAi =
-      config.behavior.aiSegmentationEnabled && config.behavior.defaultBackgroundMode === 'ai';
-    patchBooth({ backgroundId: id, mode: useAi ? 'ai' : 'chroma' });
+    patchBooth(selectBackdrop(config.behavior, id));
   };
 
-  const collageComplete = booth.template ? booth.rawPhotos.length >= booth.template.photos.length : false;
+  const templateComplete = booth.template
+    ? booth.rawPhotos.length >= booth.template.photos.length
+    : false;
 
   // Auto-snap: when enabled, start the countdown automatically as soon as the
-  // camera is ready and again after each collage capture until every slot is
-  // filled. The shutter button stays disabled while auto-snapping.
+  // camera is ready and again after each Photo template capture until every
+  // slot is filled. The shutter button stays disabled while auto-snapping.
   useEffect(() => {
     if (!config.behavior.autoSnap) return;
-    if (opening || error || countdown !== null || collageComplete) return;
+    if (opening || error || countdown !== null || templateComplete) return;
     if (!sessionRef.current) return;
     takePhoto();
-  }, [config.behavior.autoSnap, opening, error, countdown, collageComplete, takePhoto]);
+  }, [config.behavior.autoSnap, opening, error, countdown, templateComplete, takePhoto]);
 
-  const busy = countdown !== null || opening || collageComplete || config.behavior.autoSnap;
+  const busy = countdown !== null || opening || templateComplete || config.behavior.autoSnap;
 
   return (
     <div className="screen camera-screen">
@@ -357,13 +356,13 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
       <canvas
         ref={previewCanvasRef}
         className={`camera-preview${mirror ? ' mirrored' : ''}`}
-        style={{ display: booth.mode !== 'none' && !aiUnavailable ? undefined : 'none' }}
+        style={{ display: booth.cutoutMode !== 'none' && !aiUnavailable ? undefined : 'none' }}
         aria-hidden="true"
       />
 
-      {aiUnavailable && booth.mode === 'ai' && (
+      {aiUnavailable && booth.cutoutMode === 'ai' && (
         <div className="camera-ai-note" role="status">
-          AI cutout model couldn’t load — showing the original feed. Chroma key
+          AI Cutout model couldn’t load — showing the original feed. Chroma key
           still works.
         </div>
       )}
@@ -386,36 +385,36 @@ export function CameraScreen({ config, booth, patchBooth, onBack, onCaptured }: 
 
       <div className="camera-bottombar">
         {booth.template && (
-          <div className="camera-collage-status">
+          <div className="camera-template-status">
             Photo {Math.min(booth.rawPhotos.length + 1, booth.template.photos.length)} of{' '}
             {booth.template.photos.length} · {booth.template.name}
           </div>
         )}
-        {!booth.template && config.behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
-          <div className="chip-row" role="group" aria-label="Background">
+        {!booth.template && config.behavior.backdropChangeAllowed && backdrops.length > 0 && (
+          <div className="chip-row" role="group" aria-label="Backdrop">
             <button
-              className={`chip${booth.backgroundId === 'none' ? ' active' : ''}`}
-              onClick={() => selectBackground('none')}
+              className={`chip${booth.backdropId === 'none' ? ' active' : ''}`}
+              onClick={() => chooseBackdrop('none')}
             >
-              No background
+              No backdrop
             </button>
-            {backgrounds.map((bg) => (
+            {backdrops.map((bg) => (
               <button
                 key={bg.id}
-                className={`chip${booth.backgroundId === bg.id ? ' active' : ''}`}
-                onClick={() => selectBackground(bg.id)}
+                className={`chip${booth.backdropId === bg.id ? ' active' : ''}`}
+                onClick={() => chooseBackdrop(bg.id)}
               >
                 <img src={bg.url} alt="" />
                 {bg.name}
               </button>
             ))}
-            {config.behavior.aiSegmentationEnabled && booth.backgroundId !== 'none' && (
+            {config.behavior.aiSegmentationEnabled && booth.backdropId !== 'none' && (
               <button
-                className={`chip${booth.mode === 'ai' ? ' active' : ''}`}
-                onClick={() => patchBooth({ mode: booth.mode === 'ai' ? 'chroma' : 'ai' })}
+                className={`chip${booth.cutoutMode === 'ai' ? ' active' : ''}`}
+                onClick={() => patchBooth({ cutoutMode: booth.cutoutMode === 'ai' ? 'chroma' : 'ai' })}
                 title="AI person segmentation (MediaPipe)"
               >
-                ✨ AI cutout
+                ✨ AI Cutout
               </button>
             )}
           </div>

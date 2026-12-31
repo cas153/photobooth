@@ -30,12 +30,12 @@
       "file": "frames/graduation-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/graduation-portrait-1.json",
-    "collages/graduation-classic-3.json",
-    "collages/graduation-strip-4.json",
-    "collages/graduation-landscape-1.json",
-    "collages/graduation-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/graduation-portrait-1.json",
+    "photo-templates/graduation-classic-3.json",
+    "photo-templates/graduation-strip-4.json",
+    "photo-templates/graduation-landscape-1.json",
+    "photo-templates/graduation-landscape-3.json"
   ],
   "backdrops": [
     {

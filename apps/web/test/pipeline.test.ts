@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
-  FILTERS,
+  CAMERA_EFFECTS,
   applyBrightness,
-  applyFilter,
+  applyCameraEffect,
   compositeOver,
   coverFitRect,
-  filterForeground,
-  isFilterId,
+  applyCameraEffectToForeground,
+  isCameraEffectId,
   shapeAiMask,
-  type FilterId,
+  type CameraEffectId,
   type PixelBuf,
 } from '../src/lib/pipeline';
 
@@ -23,7 +23,7 @@ function buf(w: number, h: number, fill: [number, number, number, number]): Pixe
   return { data, width: w, height: h };
 }
 
-const FILTER_IDS: FilterId[] = [
+const CAMERA_EFFECT_IDS: CameraEffectId[] = [
   'none',
   'clarendon',
   'gingham',
@@ -37,17 +37,17 @@ const FILTER_IDS: FilterId[] = [
   'aden',
 ];
 
-describe('applyFilter', () => {
+describe('applyCameraEffect', () => {
   it('leaves pixels untouched for "none"', () => {
     const b = buf(2, 2, [100, 150, 200, 255]);
     const copy = new Uint8ClampedArray(b.data);
-    applyFilter(b, 'none');
+    applyCameraEffect(b, 'none');
     expect(b.data).toEqual(copy);
   });
 
   it('exposes ten Instagram-style presets plus None', () => {
-    expect(FILTERS).toHaveLength(11);
-    expect(FILTERS.map((f) => f.label)).toEqual([
+    expect(CAMERA_EFFECTS).toHaveLength(11);
+    expect(CAMERA_EFFECTS.map((f) => f.label)).toEqual([
       'None',
       'Clarendon',
       'Gingham',
@@ -60,20 +60,20 @@ describe('applyFilter', () => {
       'Ludwig',
       'Aden',
     ]);
-    expect(new Set(FILTERS.map((f) => f.id)).size).toBe(FILTERS.length);
+    expect(new Set(CAMERA_EFFECTS.map((f) => f.id)).size).toBe(CAMERA_EFFECTS.length);
   });
 
   it('narrows config filter strings to known presets', () => {
-    expect(isFilterId('clarendon')).toBe(true);
-    expect(isFilterId('sepia')).toBe(false);
-    expect(isFilterId('not-a-filter')).toBe(false);
+    expect(isCameraEffectId('clarendon')).toBe(true);
+    expect(isCameraEffectId('sepia')).toBe(false);
+    expect(isCameraEffectId('not-a-filter')).toBe(false);
   });
 
   it('moon is high-contrast monochrome', () => {
     const dark = buf(1, 1, [60, 60, 60, 255]);
     const light = buf(1, 1, [200, 200, 200, 255]);
-    applyFilter(dark, 'moon');
-    applyFilter(light, 'moon');
+    applyCameraEffect(dark, 'moon');
+    applyCameraEffect(light, 'moon');
     expect(dark.data[0]).toBe(dark.data[1]);
     expect(dark.data[1]).toBe(dark.data[2]);
     expect(dark.data[0]).toBeLessThan(60);
@@ -82,13 +82,13 @@ describe('applyFilter', () => {
 
   it('gingham warms the image (red > blue)', () => {
     const b = buf(1, 1, [128, 128, 128, 255]);
-    applyFilter(b, 'gingham');
+    applyCameraEffect(b, 'gingham');
     expect(b.data[0]).toBeGreaterThan(b.data[2]);
   });
 
   it('aden cools the image (blue > red)', () => {
     const b = buf(1, 1, [128, 128, 128, 255]);
-    applyFilter(b, 'aden');
+    applyCameraEffect(b, 'aden');
     expect(b.data[2]).toBeGreaterThan(b.data[0]);
   });
 
@@ -96,25 +96,25 @@ describe('applyFilter', () => {
     const src: [number, number, number] = [180, 120, 90];
     const plain = buf(1, 1, [...src, 255]);
     const juno = buf(1, 1, [...src, 255]);
-    applyFilter(juno, 'juno');
+    applyCameraEffect(juno, 'juno');
     const spread = (d: Uint8ClampedArray) => Math.max(d[0]!, d[1]!, d[2]!) - Math.min(d[0]!, d[1]!, d[2]!);
     expect(spread(juno.data)).toBeGreaterThan(spread(plain.data));
   });
 
   it('all ten Instagram presets produce distinct looks', () => {
     const src: [number, number, number] = [120, 140, 160];
-    const outputs = FILTER_IDS.filter((id) => id !== 'none').map((id) => {
+    const outputs = CAMERA_EFFECT_IDS.filter((id) => id !== 'none').map((id) => {
       const b = buf(1, 1, [...src, 255]);
-      applyFilter(b, id);
+      applyCameraEffect(b, id);
       return `${b.data[0]},${b.data[1]},${b.data[2]}`;
     });
     expect(new Set(outputs).size).toBe(10);
   });
 
   it('every filter keeps alpha intact and stays in range', () => {
-    for (const id of FILTER_IDS) {
+    for (const id of CAMERA_EFFECT_IDS) {
       const b = buf(3, 3, [10, 200, 90, 128]);
-      applyFilter(b, id);
+      applyCameraEffect(b, id);
       for (let i = 0; i < b.data.length; i += 4) {
         expect(b.data[i + 3]).toBe(128); // alpha untouched
         for (let c = 0; c < 3; c++) {
@@ -126,7 +126,7 @@ describe('applyFilter', () => {
   });
 });
 
-describe('filterForeground', () => {
+describe('applyCameraEffectToForeground', () => {
   it('filters the camera snapshot but leaves the replaced background untouched', () => {
     const base = buf(2, 1, [200, 100, 50, 255]);
     // second pixel is background (mask alpha 0)
@@ -137,7 +137,7 @@ describe('filterForeground', () => {
     const mask = new Uint8ClampedArray(8);
     mask[3] = 255; // foreground
     mask[7] = 0; // background
-    const fg = filterForeground(base, mask, 'gingham');
+    const fg = applyCameraEffectToForeground(base, mask, 'gingham');
     const backdrop = buf(2, 1, [10, 20, 30, 255]);
     const out = compositeOver(backdrop, fg);
     // foreground filtered (gingham warm -> red > blue)
@@ -148,7 +148,7 @@ describe('filterForeground', () => {
 
   it('filters the whole frame when no mask exists', () => {
     const base = buf(1, 1, [128, 128, 128, 255]);
-    const out = filterForeground(base, null, 'aden');
+    const out = applyCameraEffectToForeground(base, null, 'aden');
     expect(out.data[2]).toBeGreaterThan(out.data[0]);
     expect(out.data[3]).toBe(255);
   });

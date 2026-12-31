@@ -30,12 +30,12 @@
       "file": "frames/party-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/party-portrait-1.json",
-    "collages/party-classic-3.json",
-    "collages/party-strip-4.json",
-    "collages/party-landscape-1.json",
-    "collages/party-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/party-portrait-1.json",
+    "photo-templates/party-classic-3.json",
+    "photo-templates/party-strip-4.json",
+    "photo-templates/party-landscape-1.json",
+    "photo-templates/party-landscape-3.json"
   ],
   "backdrops": [
     {

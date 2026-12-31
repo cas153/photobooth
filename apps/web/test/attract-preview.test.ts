@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { defaultConfig, toPublicConfig } from '@boothstack/shared';
 import { AttractPreview } from '../src/components/AttractPreview';
 import { AttractScreen } from '../src/components/AttractScreen';
-import { ActiveBackgroundPreview } from '../src/components/ActiveBackgroundPreview';
+import { ActiveBackdropPreview } from '../src/components/ActiveBackdropPreview';
 import { api } from '../src/lib/api';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -115,8 +115,8 @@ describe('AttractScreen theme colors', () => {
   });
 });
 
-describe('ActiveBackgroundPreview', () => {
-  const backgrounds = [
+describe('ActiveBackdropPreview', () => {
+  const backdrops = [
     { id: 'bg1', name: 'Party Confetti', url: '/backgrounds/party.svg' },
     { id: 'bg2', name: 'Beach', url: '/backgrounds/beach.svg' },
   ];
@@ -124,35 +124,35 @@ describe('ActiveBackgroundPreview', () => {
   it('renders the selected background image and name', async () => {
     await act(async () => {
       root.render(
-        createElement(ActiveBackgroundPreview, { backgroundId: 'bg1', backgrounds }),
+        createElement(ActiveBackdropPreview, { backdropId: 'bg1', backdrops }),
       );
     });
 
-    const preview = container.querySelector('.bg-preview') as HTMLElement | null;
+    const preview = container.querySelector('.backdrop-preview') as HTMLElement | null;
     expect(preview).not.toBeNull();
     expect(preview!.getAttribute('style')).toContain('/backgrounds/party.svg');
     expect(preview!.textContent).toContain('Party Confetti');
-    expect(preview!.getAttribute('aria-label')).toBe('Active background: Party Confetti');
+    expect(preview!.getAttribute('aria-label')).toBe('Active backdrop: Party Confetti');
   });
 
-  it('shows a placeholder when the active background is none', async () => {
+  it('shows a placeholder when the active Backdrop is none', async () => {
     await act(async () => {
       root.render(
-        createElement(ActiveBackgroundPreview, { backgroundId: 'none', backgrounds }),
+        createElement(ActiveBackdropPreview, { backdropId: 'none', backdrops }),
       );
     });
 
-    expect(container.querySelector('.bg-preview-empty')).not.toBeNull();
+    expect(container.querySelector('.backdrop-preview-empty')).not.toBeNull();
     expect(container.textContent).toContain('None (original camera view)');
   });
 
-  it('shows a placeholder when the selected background is missing from the catalog', async () => {
+  it('shows a placeholder when the selected Backdrop is missing from the catalog', async () => {
     await act(async () => {
       root.render(
-        createElement(ActiveBackgroundPreview, { backgroundId: 'missing', backgrounds }),
+        createElement(ActiveBackdropPreview, { backdropId: 'missing', backdrops }),
       );
     });
 
-    expect(container.querySelector('.bg-preview-empty')).not.toBeNull();
+    expect(container.querySelector('.backdrop-preview-empty')).not.toBeNull();
   });
 });

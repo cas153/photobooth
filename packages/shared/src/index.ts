@@ -81,7 +81,7 @@ export interface EmailQueueEntry {
 // Config (admin-editable; persisted to data/config.json)
 // ---------------------------------------------------------------------------
 
-export type BackgroundMode = 'none' | 'chroma' | 'ai';
+export type CutoutMode = 'none' | 'chroma' | 'ai';
 
 export interface ThemeConfig {
   /** Button color: primary buttons and call-to-action controls. */
@@ -95,14 +95,14 @@ export interface ThemeConfig {
 }
 
 export interface BehaviorConfig {
-  filtersEnabled: boolean;
+  cameraEffectsEnabled: boolean;
   stickersEnabled: boolean;
-  /** Guests may change the background themselves. */
-  backgroundChangeAllowed: boolean;
-  /** Default background mode for new sessions. */
-  defaultBackgroundMode: BackgroundMode;
-  /** Default background image id ('none' for original camera view). */
-  defaultBackgroundId: string;
+  /** Guests may change the Backdrop themselves. */
+  backdropChangeAllowed: boolean;
+  /** Default Cutout method for new sessions. */
+  defaultCutoutMode: CutoutMode;
+  /** Default Backdrop id ('none' for original camera view). */
+  defaultBackdropId: string;
   /** Chroma key color as #rrggbb (default chroma green). */
   chromaKeyColor: string;
   /** 0..1 — higher keys out more of the backdrop. */
@@ -111,14 +111,14 @@ export interface BehaviorConfig {
   chromaSoftness: number;
   /**
    * Global foreground lightness applied to every photo (-100..100).
-   * Admin-tuned via the look visual editor; not guest-configurable.
+   * Admin-tuned via the Stage editor; not guest-configurable.
    */
   brightness: number;
   /** MediaPipe AI segmentation available (requires model load). */
   aiSegmentationEnabled: boolean;
   /**
    * AI cutout edge sharpness (0..100, default 50): hardness of the
-   * segmentation-mask edge. Admin-tuned in the look editor; applied to
+   * segmentation-mask edge. Admin-tuned in the Stage editor; applied to
    * every AI-cutout photo.
    */
   aiEdgeSharpness: number;
@@ -138,8 +138,8 @@ export interface CameraConfig {
   deviceId: string;
   /** Mirror the preview/capture (typical for front-facing cameras). */
   mirror: boolean;
-  /** Default color filter applied on top of the camera feed. */
-  colorFilter: string;
+  /** Default Camera Effect applied on top of the camera feed. */
+  defaultCameraEffect: string;
 }
 
 export interface ImmichConfig {
@@ -156,10 +156,10 @@ export interface SmtpConfig {
   body: string;
 }
 
-export interface CollageConfig {
+export interface PhotoTemplateConfig {
   /** Active theme pack id ('' = no specific pack; all packs may be used). */
   activeThemePackId: string;
-  /** Collage template ids the guest may pick. Empty = legacy single-photo flow. */
+  /** Photo template ids the guest may pick. Empty = legacy single-photo flow. */
   activeTemplateIds: string[];
 }
 
@@ -184,7 +184,7 @@ export interface AppConfig {
   camera: CameraConfig;
   immich: ImmichConfig;
   smtp: SmtpConfig;
-  collage: CollageConfig;
+  photoTemplates: PhotoTemplateConfig;
   /** Event-level sticker pack selection. Omitted = all packs available. */
   stickerPacks?: StickerPackConfig;
 }
@@ -236,11 +236,11 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
       menuBackground: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #4c1d95 100%)',
     },
     behavior: {
-      filtersEnabled: true,
+      cameraEffectsEnabled: true,
       stickersEnabled: true,
-      backgroundChangeAllowed: true,
-      defaultBackgroundMode: 'none',
-      defaultBackgroundId: 'none',
+      backdropChangeAllowed: true,
+      defaultCutoutMode: 'none',
+      defaultBackdropId: 'none',
       chromaKeyColor: '#00b140',
       chromaTolerance: 0.35,
       chromaSoftness: 0.15,
@@ -254,7 +254,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
     camera: {
       deviceId: '',
       mirror: true,
-      colorFilter: 'none',
+      defaultCameraEffect: 'none',
     },
     immich: {
       enabled: false,
@@ -267,7 +267,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
       subject: 'Your BoothStack photo 📸',
       body: 'Here is your photo from the booth! Open the link to view it.',
     },
-    collage: {
+    photoTemplates: {
       activeThemePackId: 'wedding',
       activeTemplateIds: ['wedding-classic-3', 'wedding-portrait-1'],
     },
@@ -278,7 +278,7 @@ export function defaultConfig(adminCodeHash?: string): AppConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Content catalogs (backgrounds / stickers served from disk)
+// Content catalogs (Backdrops / stickers served from disk)
 // ---------------------------------------------------------------------------
 
 export interface BackgroundItem {
@@ -299,7 +299,7 @@ export interface ThemeAsset {
   url: string;
 }
 
-export interface CollageBackdrop {
+export interface PhotoTemplateBackdrop {
   id: string;
   file: string;
   url: string;
@@ -307,7 +307,7 @@ export interface CollageBackdrop {
   height: number;
 }
 
-export interface CollagePhotoSlot {
+export interface PhotoTemplateSlot {
   x1: number;
   y1: number;
   x2: number;
@@ -316,7 +316,7 @@ export interface CollagePhotoSlot {
   label?: string;
 }
 
-export interface CollageForeground {
+export interface PhotoTemplateForeground {
   id?: string;
   file: string;
   url: string;
@@ -326,14 +326,14 @@ export interface CollageForeground {
   y2: number;
 }
 
-export interface CollageTemplate {
+export interface PhotoTemplate {
   id: string;
   name: string;
   description?: string;
   packId: string;
-  backdrop: CollageBackdrop;
-  photos: CollagePhotoSlot[];
-  foregrounds: CollageForeground[];
+  backdrop: PhotoTemplateBackdrop;
+  photos: PhotoTemplateSlot[];
+  foregrounds: PhotoTemplateForeground[];
 }
 
 export interface ThemePack {
@@ -343,11 +343,11 @@ export interface ThemePack {
   version: string;
   backdrops: ThemeAsset[];
   frames: ThemeAsset[];
-  collages: CollageTemplate[];
+  photoTemplates: PhotoTemplate[];
 }
 
-/** Validate a resolved collage template (1–5 slots, in-bounds rects). */
-export function validateCollageTemplate(template: CollageTemplate): string[] {
+/** Validate a resolved Photo template (1–5 slots, in-bounds rects). */
+export function validatePhotoTemplate(template: PhotoTemplate): string[] {
   const errors: string[] = [];
   if (!template.id) errors.push('template id is required');
   if (!template.name) errors.push('template name is required');

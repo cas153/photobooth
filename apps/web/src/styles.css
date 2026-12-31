@@ -254,7 +254,7 @@ body {
   transform: scaleX(-1);
 }
 
-/* Live processed preview (background replacement) — same fit as the video. */
+/* Live processed preview (Backdrop replacement) — same fit as the video. */
 .camera-preview {
   position: absolute;
   inset: 0;
@@ -573,7 +573,7 @@ body {
 }
 
 /* Look visual editor (admin): preview canvas + controls */
-.look-editor {
+.stage-editor {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(250px, 2fr);
   gap: 1.2rem;
@@ -581,18 +581,18 @@ body {
 }
 
 @media (max-width: 760px) {
-  .look-editor {
+  .stage-editor {
     grid-template-columns: 1fr;
   }
 }
 
-.look-canvas-wrap {
+.stage-canvas-wrap {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
 }
 
-.look-preview canvas {
+.stage-preview canvas {
   width: 100%;
   height: auto;
   display: block;
@@ -600,7 +600,7 @@ body {
   background: #000;
 }
 
-.look-preview-paused {
+.stage-preview-paused {
   position: absolute;
   inset: 0;
   display: flex;
@@ -617,28 +617,28 @@ body {
   cursor: pointer;
 }
 
-.look-preview-paused:hover {
+.stage-preview-paused:hover {
   background: rgb(0 0 0 / 0.6);
 }
 
-.look-preview-eyeoff {
+.stage-preview-eyeoff {
   opacity: 0.9;
 }
 
-.look-controls {
+.stage-controls {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
 }
 
-.look-controls input[type='range'] {
+.stage-controls input[type='range'] {
   height: 44px;
   accent-color: var(--accent);
 }
 
 /* Hidden playback element feeding the Look preview (clipped, not display:none,
    so browsers keep the video playing). */
-.look-video-hidden {
+.stage-video-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -648,11 +648,11 @@ body {
   pointer-events: none;
 }
 
-.look-caption {
+.stage-caption {
   margin: 0.5rem 0 0;
 }
 
-.look-cam-error {
+.stage-cam-error {
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -1118,7 +1118,7 @@ code {
   justify-content: center;
 }
 
-.template-thumb .collage-preview {
+.template-thumb .photo-template-preview {
   border-radius: 0;
 }
 
@@ -1151,7 +1151,7 @@ code {
 
 /* ---------- Collage preview ---------- */
 
-.collage-preview {
+.photo-template-preview {
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -1159,20 +1159,20 @@ code {
   background: var(--surface-2);
 }
 
-.collage-preview-bg,
-.collage-preview-frame {
+.photo-template-preview-backdrop,
+.photo-template-preview-frame {
   position: absolute;
   object-fit: cover;
   pointer-events: none;
 }
 
-.collage-preview-bg {
+.photo-template-preview-backdrop {
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.collage-preview-photo {
+.photo-template-preview-photo {
   position: absolute;
   box-sizing: border-box;
   border: 2px dashed rgb(255 255 255 / 0.9);
@@ -1182,7 +1182,7 @@ code {
   justify-content: center;
 }
 
-.collage-preview-number {
+.photo-template-preview-number {
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -1197,19 +1197,19 @@ code {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
 
-/* ---------- Admin collage packs ---------- */
+/* ---------- Admin Photo template packs ---------- */
 
-.collage-pack {
+.photo-template-pack {
   margin-top: 0.8rem;
 }
 
-.collage-pack h4 {
+.photo-template-pack h4 {
   margin: 0 0 0.3rem;
   font-size: 0.95rem;
   color: var(--text-dim);
 }
 
-.collage-template-row {
+.photo-template-row {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
@@ -1217,27 +1217,27 @@ code {
   border-bottom: 1px solid var(--surface-2);
 }
 
-.collage-template-row:last-child {
+.photo-template-row:last-child {
   border-bottom: none;
 }
 
-.collage-template-preview {
+.photo-template-thumb {
   width: 120px;
   flex-shrink: 0;
 }
 
-.collage-template-meta {
+.photo-template-meta {
   flex: 1;
   min-width: 0;
 }
 
-.collage-template-meta .admin-toggle-row {
+.photo-template-meta .admin-toggle-row {
   min-height: 0;
 }
 
-/* ---------- Camera collage status ---------- */
+/* ---------- Camera Photo template status ---------- */
 
-.camera-collage-status {
+.camera-template-status {
   position: absolute;
   top: 1rem;
   left: 50%;
@@ -1329,7 +1329,7 @@ code {
   border-radius: 999px;
 }
 
-.bg-preview {
+.backdrop-preview {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -1342,14 +1342,14 @@ code {
   background-repeat: no-repeat;
 }
 
-.bg-preview-empty {
+.backdrop-preview-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-dim);
 }
 
-.bg-preview-name {
+.backdrop-preview-name {
   position: absolute;
   left: 0.4rem;
   bottom: 0.4rem;

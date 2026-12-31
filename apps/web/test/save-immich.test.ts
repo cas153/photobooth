@@ -35,15 +35,15 @@ const fakeCanvas = {
 
 function makeBooth(): BoothState {
   return {
-    stage: 'save',
+    guestStage: 'save',
     sessionId: 's',
     seq: 0,
     rawCanvas: null,
     processedCanvas: fakeCanvas,
     photo,
-    backgroundId: 'none',
-    mode: 'none',
-    filter: 'none',
+    backdropId: 'none',
+    cutoutMode: 'none',
+    cameraEffect: 'none',
     cameraLabel: 'Test',
     cameraId: '',
     template: null,
@@ -115,5 +115,54 @@ describe('SaveScreen Next Guest Immich upload', () => {
     });
 
     expect(onRestart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SaveScreen email delivery', () => {
+  function setEmail(value: string) {
+    const input = container.querySelector('input[type="email"]') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return input;
+  }
+
+  function emailButton() {
+    return Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Email it',
+    ) as HTMLButtonElement;
+  }
+
+  it('queues a photo email for delivery and clears the address', async () => {
+    const emailSpy = vi
+      .spyOn(api, 'emailPhoto')
+      .mockResolvedValue({ queued: true, delivered: false, status: 'queued', reason: 'smtp not configured' });
+    renderSaveScreen(() => {});
+    const input = setEmail('guest@example.com');
+
+    await act(async () => {
+      emailButton().click();
+      await Promise.resolve();
+    });
+
+    expect(emailSpy).toHaveBeenCalledWith('p_test', 'guest@example.com');
+    expect(container.querySelector('.save-status')!.textContent).toContain('Saved to the send queue');
+    expect(input.value).toBe('');
+  });
+
+  it('rejects an invalid email address without calling the server', async () => {
+    const emailSpy = vi.spyOn(api, 'emailPhoto');
+    renderSaveScreen(() => {});
+    setEmail('not-an-email');
+
+    await act(async () => {
+      emailButton().click();
+      await Promise.resolve();
+    });
+
+    expect(emailSpy).not.toHaveBeenCalled();
+    expect(container.querySelector('.save-status')!.textContent).toContain('valid email address');
   });
 });

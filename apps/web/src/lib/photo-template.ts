@@ -1,42 +1,42 @@
 /**
- * Photo collage template helpers + canvas composition.
+ * Photo template helpers + canvas composition.
  *
- * A collage template places 1–5 captured photos into rectangles on a
- * background base image, then draws foreground frame images on top. The
- * capture/composition logic is pure enough to unit-test the coordinate math
- * (slotRect / fitRect / collageProgress) while the actual canvas composition
- * runs in the browser.
+ * A Photo template places 1–5 captured photos into rectangles on a Backdrop
+ * base image, then draws foreground frame images on top. The capture and
+ * composition logic is pure enough to unit-test the coordinate math
+ * (slotRect / fitRect / photoTemplateProgress) while the actual canvas
+ * composition runs in the browser.
  */
 
 import type {
-  CollageForeground,
-  CollagePhotoSlot,
-  CollageTemplate,
+  PhotoTemplateForeground,
+  PhotoTemplateSlot,
+  CutoutMode,
+  PhotoTemplate,
 } from '@boothstack/shared';
-import { computeMask } from './process';
-import { loadImageCached } from './process';
-import { applyFilter, type FilterId, type PixelBuf } from './pipeline';
+import { computeMask, loadImageCached } from './process';
+import { applyCameraEffect, type CameraEffectId, type PixelBuf } from './pipeline';
 
-export interface CollageRect {
+export interface PhotoTemplateRect {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-export interface CollageOptions {
-  mode: 'none' | 'chroma' | 'ai';
+export interface PhotoTemplateOptions {
+  cutoutMode: CutoutMode;
   keyColor: string;
   tolerance: number;
   softness: number;
   aiSharpness: number;
   aiStrength: number;
-  /** Filter applied to each camera snapshot before it is placed in its slot. */
-  filter?: FilterId;
+  /** Camera Effect applied to each camera snapshot before it is placed in its slot. */
+  cameraEffect?: CameraEffectId;
 }
 
 /** Convert a template slot rectangle to x/y/w/h. */
-export function slotRect(slot: CollagePhotoSlot): CollageRect {
+export function slotRect(slot: PhotoTemplateSlot): PhotoTemplateRect {
   return {
     x: slot.x1,
     y: slot.y1,
@@ -71,9 +71,9 @@ export function fitRect(
   };
 }
 
-/** Capture progress for a template: complete once every photo slot is filled. */
-export function collageProgress(
-  template: CollageTemplate,
+/** Capture progress for a Photo template: complete once every photo slot is filled. */
+export function photoTemplateProgress(
+  template: PhotoTemplate,
   capturedCount: number,
 ): { complete: boolean; nextSlot: number; total: number } {
   const total = template.photos.length;
@@ -81,25 +81,25 @@ export function collageProgress(
   return { complete: capturedCount >= total, nextSlot, total };
 }
 
-/** Filter a list of templates to those enabled in the event's config. */
-export function activeCollages(
-  templates: CollageTemplate[],
+/** Select the Photo templates enabled in the event's config. */
+export function activePhotoTemplates(
+  templates: PhotoTemplate[],
   activeIds: string[],
-): CollageTemplate[] {
+): PhotoTemplate[] {
   if (activeIds.length === 0) return [];
   const enabled = new Set(activeIds);
   return templates.filter((t) => enabled.has(t.id));
 }
 
 /**
- * Resolve the templates a guest may pick. Explicit active ids win; otherwise
- * the active theme pack enables all of its templates.
+ * Resolve the Photo templates a guest may pick. Explicit active ids win;
+ * otherwise the active theme pack enables all of its templates.
  */
-export function resolveActiveCollages(
-  templates: CollageTemplate[],
+export function resolveActivePhotoTemplates(
+  templates: PhotoTemplate[],
   activeIds: string[],
   activeThemePackId: string,
-): CollageTemplate[] {
+): PhotoTemplate[] {
   if (activeIds.length > 0) {
     return templates.filter(
       (t) => activeIds.includes(t.id) && (!activeThemePackId || t.packId === activeThemePackId),
@@ -111,16 +111,26 @@ export function resolveActiveCollages(
   return [];
 }
 
-/** Flatten theme pack collages into a single list. */
-export function allCollages(themes: { collages: CollageTemplate[] }[]): CollageTemplate[] {
-  return themes.flatMap((theme) => theme.collages);
+/** Flatten theme pack Photo templates into a single list. */
+export function allPhotoTemplates(themes: { photoTemplates: PhotoTemplate[] }[]): PhotoTemplate[] {
+  return themes.flatMap((theme) => theme.photoTemplates);
 }
 
 const maskCache = new WeakMap<HTMLCanvasElement, Map<string, Uint8ClampedArray | null>>();
 
-async function getCollageMask(raw: HTMLCanvasElement, opts: CollageOptions): Promise<Uint8ClampedArray | null> {
-  if (opts.mode === 'none') return null;
-  const key = [opts.mode, opts.keyColor, opts.tolerance, opts.softness, opts.aiSharpness, opts.aiStrength].join('|');
+async function getTemplateMask(
+  raw: HTMLCanvasElement,
+  opts: PhotoTemplateOptions,
+): Promise<Uint8ClampedArray | null> {
+  if (opts.cutoutMode === 'none') return null;
+  const key = [
+    opts.cutoutMode,
+    opts.keyColor,
+    opts.tolerance,
+    opts.softness,
+    opts.aiSharpness,
+    opts.aiStrength,
+  ].join('|');
   let perCanvas = maskCache.get(raw);
   if (!perCanvas) {
     perCanvas = new Map();
@@ -128,21 +138,25 @@ async function getCollageMask(raw: HTMLCanvasElement, opts: CollageOptions): Pro
   }
   if (perCanvas.has(key)) return perCanvas.get(key) ?? null;
   const mask = await computeMask(raw, {
-    mode: opts.mode,
-    background: null,
+    cutoutMode: opts.cutoutMode,
+    backdrop: null,
     keyColor: opts.keyColor,
     tolerance: opts.tolerance,
     softness: opts.softness,
     aiSharpness: opts.aiSharpness,
     aiStrength: opts.aiStrength,
-    filter: 'none',
+    cameraEffect: 'none',
     brightness: 0,
   });
   perCanvas.set(key, mask);
   return mask;
 }
 
-function maskPhoto(raw: HTMLCanvasElement, mask: Uint8ClampedArray | null, filter: FilterId = 'none'): HTMLCanvasElement {
+function maskPhoto(
+  raw: HTMLCanvasElement,
+  mask: Uint8ClampedArray | null,
+  cameraEffect: CameraEffectId = 'none',
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = raw.width;
   canvas.height = raw.height;
@@ -156,9 +170,9 @@ function maskPhoto(raw: HTMLCanvasElement, mask: Uint8ClampedArray | null, filte
       data[i] = mask[i] ?? data[i]!;
     }
   }
-  if (filter !== 'none') {
+  if (cameraEffect !== 'none') {
     const buf: PixelBuf = { data, width: canvas.width, height: canvas.height };
-    applyFilter(buf, filter);
+    applyCameraEffect(buf, cameraEffect);
   }
   ctx.putImageData(imageData, 0, 0);
   return canvas;
@@ -167,7 +181,7 @@ function maskPhoto(raw: HTMLCanvasElement, mask: Uint8ClampedArray | null, filte
 function drawPhotoIntoSlot(
   ctx: CanvasRenderingContext2D,
   photo: HTMLCanvasElement,
-  slot: CollagePhotoSlot,
+  slot: PhotoTemplateSlot,
 ): void {
   const { x, y, w, h } = slotRect(slot);
   const fit = slot.fit ?? 'cover';
@@ -185,7 +199,7 @@ function drawPhotoIntoSlot(
 function drawForeground(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
-  fg: CollageForeground,
+  fg: PhotoTemplateForeground,
 ): void {
   const x = fg.x1;
   const y = fg.y1;
@@ -196,14 +210,14 @@ function drawForeground(
 }
 
 /**
- * Compose captured raw photos into the template's background base image.
- * Each photo's person cutout is extracted with `computeMask` (chroma/AI) and
- * drawn into its slot; foreground frames are drawn last.
+ * Compose captured raw photos into the template's Backdrop base image.
+ * Each photo's Cutout is extracted with `computeMask` (chroma/AI) and drawn
+ * into its slot; foreground frames are drawn last.
  */
-export async function composeCollage(
-  template: CollageTemplate,
+export async function composePhotoTemplate(
+  template: PhotoTemplate,
   rawPhotos: HTMLCanvasElement[],
-  opts: CollageOptions,
+  opts: PhotoTemplateOptions,
 ): Promise<HTMLCanvasElement> {
   const bg = await loadImageCached(template.backdrop.url);
   const canvas = document.createElement('canvas');
@@ -215,8 +229,8 @@ export async function composeCollage(
   for (let i = 0; i < template.photos.length; i++) {
     const raw = rawPhotos[i];
     if (!raw) continue;
-    const mask = await getCollageMask(raw, opts);
-    const masked = maskPhoto(raw, mask, opts.filter ?? 'none');
+    const mask = await getTemplateMask(raw, opts);
+    const masked = maskPhoto(raw, mask, opts.cameraEffect ?? 'none');
     drawPhotoIntoSlot(ctx, masked, template.photos[i]!);
   }
 
@@ -225,7 +239,7 @@ export async function composeCollage(
       const img = await loadImageCached(fg.url);
       drawForeground(ctx, img, fg);
     } catch (err) {
-      console.warn('[collage] failed to load foreground:', fg.url, err);
+      console.warn('[photo-template] failed to load foreground:', fg.url, err);
     }
   }
 

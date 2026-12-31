@@ -19,7 +19,7 @@ import {
 } from '@boothstack/shared';
 import { writeJsonAtomic } from '../lib/json-file.js';
 import { hashAdminCode } from './auth.js';
-import { mergeConfig } from './config.js';
+import { mergeConfig, normalizeCameraConfig } from './config.js';
 
 /** Booth-global state shared across events (data/state.json). */
 interface BoothState {
@@ -181,7 +181,7 @@ export class EventStore implements EventRegistry {
       const cfgFile = join(this.eventDir(id), 'config.json');
       if (!existsSync(cfgFile)) return null;
       const cfg = JSON.parse(readFileSync(cfgFile, 'utf8')) as Partial<AppConfig>;
-      return cfg.camera ?? null;
+      return cfg.camera ? normalizeCameraConfig(cfg.camera) : null;
     } catch {
       return null;
     }
@@ -203,7 +203,7 @@ export class EventStore implements EventRegistry {
             activeEventId: activeId,
             adminCodeHash: s.adminCodeHash ?? seedHash,
             serverHostname: s.serverHostname ?? '',
-            camera: s.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera,
+            camera: normalizeCameraConfig(s.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera),
           };
         }
       } catch (err) {
@@ -221,7 +221,7 @@ export class EventStore implements EventRegistry {
         activeEventId: activeId,
         adminCodeHash,
         serverHostname: '',
-        camera: migrated?.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera,
+        camera: normalizeCameraConfig(migrated?.camera ?? this.readEventCamera(activeId) ?? defaultConfig().camera),
       };
     }
     writeJsonAtomic(this.stateFile, state);
@@ -366,7 +366,7 @@ export class EventStore implements EventRegistry {
     const next = { ...this.state.camera };
     if (patch.deviceId !== undefined) next.deviceId = patch.deviceId;
     if (patch.mirror !== undefined) next.mirror = patch.mirror;
-    if (patch.colorFilter !== undefined) next.colorFilter = patch.colorFilter;
+    if (patch.defaultCameraEffect !== undefined) next.defaultCameraEffect = patch.defaultCameraEffect;
     this.state.camera = next;
     this.persistState();
     return this.state.camera;

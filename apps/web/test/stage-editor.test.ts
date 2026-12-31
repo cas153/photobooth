@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { defaultConfig } from '@boothstack/shared';
-import { LookEditor } from '../src/components/LookEditor';
+import { StageEditor } from '../src/components/StageEditor';
 import { openCamera } from '../src/lib/camera';
 
 vi.mock('../src/lib/camera', () => ({
@@ -90,10 +90,10 @@ function renderEditor() {
   const cfg = defaultConfig();
   return act(async () => {
     root.render(
-      createElement(LookEditor, {
+      createElement(StageEditor, {
         behavior: cfg.behavior,
         camera: cfg.camera,
-        backgrounds: [],
+        backdrops: [],
         onCommit: () => {},
       }),
     );
@@ -101,12 +101,12 @@ function renderEditor() {
   });
 }
 
-describe('LookEditor paused preview', () => {
+describe('StageEditor paused preview', () => {
   it('starts paused with a slashed-through eye icon and does not open the camera', async () => {
     await renderEditor();
 
     expect(openCamera).not.toHaveBeenCalled();
-    const overlay = container.querySelector('.look-preview-paused') as HTMLElement | null;
+    const overlay = container.querySelector('.stage-preview-paused') as HTMLElement | null;
     expect(overlay).not.toBeNull();
     expect(overlay!.querySelector('svg')).not.toBeNull();
     expect(overlay!.querySelector('line')).not.toBeNull();
@@ -118,7 +118,7 @@ describe('LookEditor paused preview', () => {
   it('opens the camera when the preview is clicked', async () => {
     await renderEditor();
 
-    const overlay = container.querySelector('.look-preview-paused') as HTMLElement | null;
+    const overlay = container.querySelector('.stage-preview-paused') as HTMLElement | null;
     expect(overlay).not.toBeNull();
 
     await act(async () => {
@@ -130,7 +130,7 @@ describe('LookEditor paused preview', () => {
     });
 
     expect(openCamera).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('.look-preview-paused')).toBeNull();
+    expect(container.querySelector('.stage-preview-paused')).toBeNull();
     expect(container.textContent).toContain('Live camera');
     expect(container.textContent).toContain('Test Camera');
   });
@@ -139,7 +139,7 @@ describe('LookEditor paused preview', () => {
     vi.mocked(openCamera).mockRejectedValueOnce(new Error('No camera'));
     await renderEditor();
 
-    const overlay = container.querySelector('.look-preview-paused') as HTMLElement | null;
+    const overlay = container.querySelector('.stage-preview-paused') as HTMLElement | null;
     expect(overlay).not.toBeNull();
 
     await act(async () => {
@@ -151,10 +151,10 @@ describe('LookEditor paused preview', () => {
     });
 
     expect(openCamera).toHaveBeenCalledTimes(1);
-    const errorBox = container.querySelector('.look-cam-error') as HTMLElement | null;
+    const errorBox = container.querySelector('.stage-cam-error') as HTMLElement | null;
     expect(errorBox).not.toBeNull();
     expect(errorBox!.textContent).toContain('No camera');
-    expect(container.textContent).toContain('Sample subject on a chroma backdrop');
+    expect(container.textContent).toContain('Sample subject on a chroma Backdrop');
 
     const retry = Array.from(container.querySelectorAll('button')).find(
       (b) => b.textContent?.trim() === 'Retry camera',

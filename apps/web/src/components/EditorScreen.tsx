@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Image as KonvaImage, Group, Circle, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
-import type { BackgroundItem, PublicConfig, StickerPack } from '@boothstack/shared';
+import type { BackgroundItem, CutoutMode, PublicConfig, StickerPack } from '@boothstack/shared';
 import type { BoothState } from '../App';
 import { api } from '../lib/api';
-import { FILTERS, type FilterId } from '../lib/pipeline';
+import { selectBackdrop } from '../lib/backdrop';
+import { CAMERA_EFFECTS } from '../lib/pipeline';
 import { composePhoto, computeMask, loadImage } from '../lib/process';
 
 interface Props {
@@ -26,16 +27,16 @@ interface StickerItem {
   rotation: number;
 }
 
-/** Caches: background images by URL, masks by (canvas, mode, key params). */
-const bgCache = new Map<string, HTMLImageElement>();
+/** Caches: Backdrop images by URL, Cutout masks by (canvas, method, key params). */
+const backdropCache = new Map<string, HTMLImageElement>();
 const maskCache = new WeakMap<HTMLCanvasElement, Map<string, Uint8ClampedArray | null>>();
 
-async function getBackground(url: string): Promise<HTMLImageElement | null> {
-  const cached = bgCache.get(url);
+async function getBackdrop(url: string): Promise<HTMLImageElement | null> {
+  const cached = backdropCache.get(url);
   if (cached) return cached;
   try {
     const img = await loadImage(url);
-    bgCache.set(url, img);
+    backdropCache.set(url, img);
     return img;
   } catch {
     return null;
@@ -44,30 +45,30 @@ async function getBackground(url: string): Promise<HTMLImageElement | null> {
 
 async function getMask(
   raw: HTMLCanvasElement,
-  mode: 'none' | 'chroma' | 'ai',
+  cutoutMode: CutoutMode,
   keyColor: string,
   tolerance: number,
   softness: number,
   aiSharpness: number,
   aiStrength: number,
 ): Promise<Uint8ClampedArray | null> {
-  if (mode === 'none') return null;
+  if (cutoutMode === 'none') return null;
   let perCanvas = maskCache.get(raw);
   if (!perCanvas) {
     perCanvas = new Map();
     maskCache.set(raw, perCanvas);
   }
-  const cacheKey = `${mode}|${keyColor}|${tolerance}|${softness}|${aiSharpness}|${aiStrength}`;
+  const cacheKey = `${cutoutMode}|${keyColor}|${tolerance}|${softness}|${aiSharpness}|${aiStrength}`;
   if (perCanvas.has(cacheKey)) return perCanvas.get(cacheKey) ?? null;
   const mask = await computeMask(raw, {
-    mode,
-    background: null,
+    cutoutMode,
+    backdrop: null,
     keyColor,
     tolerance,
     softness,
     aiSharpness,
     aiStrength,
-    filter: 'none',
+    cameraEffect: 'none',
     brightness: 0,
   });
   perCanvas.set(cacheKey, mask);
@@ -79,8 +80,8 @@ async function getMask(
  * pinch-scalable stickers. The selection shows a visible border (scaled to
  * the display) plus tap-target controls that follow the sticker's bounding
  * box: a red ✕ (delete) at the top-right and a drag-to-rotate knob at the
- * bottom-right (grab and orbit around the sticker). Filter chips and
- * background re-pick are in the toolbar; brightness/chroma are global admin
+ * bottom-right (grab and orbit around the sticker). Camera Effect chips and
+ * Backdrop re-pick are in the toolbar; brightness/chroma are global admin
  * settings.
  */
 export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Props) {
@@ -92,7 +93,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [packs, setPacks] = useState<StickerPack[]>([]);
   const [activePack, setActivePack] = useState<string>('');
-  const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
+  const [backdrops, setBackdrops] = useState<BackgroundItem[]>([]);
   const [stageSize, setStageSize] = useState({ w: 0, h: 0 });
   const [stickerImages, setStickerImages] = useState<Map<string, HTMLImageElement>>(new Map());
 
@@ -111,26 +112,26 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
       setPacks(enabled);
       setActivePack((cur) => (cur && enabled.some((pack) => pack.id === cur) ? cur : enabled[0]?.id ?? ''));
     }).catch(() => undefined);
-    api.getBackgrounds().then(setBackgrounds).catch(() => undefined);
+    api.getBackdrops().then(setBackdrops).catch(() => undefined);
   }, [config.stickerPacks?.activePackIds]);
 
-  // ---- Photo processing (mask cached; filter/brightness cheap) --------------
+  // ---- Photo processing (Cutout mask cached; Camera Effect/brightness cheap) --
   // Brightness & chroma key are global admin settings (config.behavior) —
-  // guests only pick filters, background, and stickers here.
+  // guests only pick Camera Effects, a Backdrop, and stickers here.
   useEffect(() => {
     if (!raw) return;
     let cancelled = false;
     const run = async () => {
       setProcessing(true);
       try {
-        const bgUrl =
-          booth.backgroundId !== 'none'
-            ? backgrounds.find((b) => b.id === booth.backgroundId)?.url
+        const backdropUrl =
+          booth.backdropId !== 'none'
+            ? backdrops.find((b) => b.id === booth.backdropId)?.url
             : undefined;
-        const background = bgUrl ? await getBackground(bgUrl) : null;
+        const backdrop = backdropUrl ? await getBackdrop(backdropUrl) : null;
         const mask = await getMask(
           raw,
-          booth.mode,
+          booth.cutoutMode,
           behavior.chromaKeyColor ?? '#00b140',
           behavior.chromaTolerance ?? 0.35,
           behavior.chromaSoftness ?? 0.15,
@@ -138,16 +139,16 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
           behavior.aiEdgeStrength ?? 70,
         );
         if (cancelled) return;
-        setAiUnavailable(booth.mode === 'ai' && mask === null);
+        setAiUnavailable(booth.cutoutMode === 'ai' && mask === null);
         const out = composePhoto(raw, mask, {
-          mode: mask ? booth.mode : 'none',
-          background,
+          cutoutMode: mask ? booth.cutoutMode : 'none',
+          backdrop,
           keyColor: behavior.chromaKeyColor ?? '#00b140',
           tolerance: behavior.chromaTolerance ?? 0.35,
           softness: behavior.chromaSoftness ?? 0.15,
-          // Collages are already filtered per camera snapshot by App; only the
-          // legacy single-photo path filters here.
-          filter: booth.template ? 'none' : booth.filter,
+          // Photo templates are already tinted per camera snapshot by App; only
+          // the legacy single-photo path applies Camera Effects here.
+          cameraEffect: booth.template ? 'none' : booth.cameraEffect,
           brightness: behavior.brightness ?? 0,
         });
         if (!cancelled) setPhoto(out);
@@ -163,11 +164,11 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
     };
   }, [
     raw,
-    booth.backgroundId,
-    booth.mode,
-    booth.filter,
+    booth.backdropId,
+    booth.cutoutMode,
+    booth.cameraEffect,
     booth.template,
-    backgrounds,
+    backdrops,
     behavior.chromaKeyColor,
     behavior.chromaTolerance,
     behavior.chromaSoftness,
@@ -398,7 +399,7 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
                       {/* Transparent hit area so clicks anywhere in the sticker's
                           bounding box select/drag it, even where the PNG is transparent
                           (Konva's Image hit-test follows the alpha channel and would
-                          otherwise fall through to the photo/background beneath). */}
+                          otherwise fall through to the photo/Backdrop beneath). */}
                       <Rect
                         width={s.width}
                         height={s.height}
@@ -562,46 +563,41 @@ export function EditorScreen({ config, booth, patchBooth, onRetake, onDone }: Pr
 
       {aiUnavailable && (
         <div className="save-status err" style={{ padding: '0 1rem' }}>
-          AI segmentation unavailable (offline?) — showing the original photo.
+          AI Cutout unavailable (offline?) — showing the original photo.
         </div>
       )}
 
       <div className="editor-toolbar">
         <div className="toolbar-scroll">
-        {behavior.filtersEnabled && (
-          <div className="toolbar-row" role="group" aria-label="Filters">
-            <span className="row-label">Filter</span>
-            {FILTERS.map((f) => (
+        {behavior.cameraEffectsEnabled && (
+          <div className="toolbar-row" role="group" aria-label="Camera Effects">
+            <span className="row-label">Camera Effects</span>
+            {CAMERA_EFFECTS.map((effect) => (
               <button
-                key={f.id}
-                className={`chip${booth.filter === f.id ? ' active' : ''}`}
-                onClick={() => patchBooth({ filter: f.id as FilterId })}
+                key={effect.id}
+                className={`chip${booth.cameraEffect === effect.id ? ' active' : ''}`}
+                onClick={() => patchBooth({ cameraEffect: effect.id })}
               >
-                {f.label}
+                {effect.label}
               </button>
             ))}
           </div>
         )}
 
-        {!booth.template && behavior.backgroundChangeAllowed && backgrounds.length > 0 && (
-          <div className="toolbar-row" role="group" aria-label="Background">
-            <span className="row-label">BG</span>
+        {!booth.template && behavior.backdropChangeAllowed && backdrops.length > 0 && (
+          <div className="toolbar-row" role="group" aria-label="Backdrop">
+            <span className="row-label">Backdrop</span>
             <button
-              className={`chip${booth.backgroundId === 'none' ? ' active' : ''}`}
-              onClick={() => patchBooth({ backgroundId: 'none', mode: 'none' })}
+              className={`chip${booth.backdropId === 'none' ? ' active' : ''}`}
+              onClick={() => patchBooth({ backdropId: 'none', cutoutMode: 'none' })}
             >
               None
             </button>
-            {backgrounds.map((bg) => (
+            {backdrops.map((bg) => (
               <button
                 key={bg.id}
-                className={`chip${booth.backgroundId === bg.id ? ' active' : ''}`}
-                onClick={() =>
-                  patchBooth({
-                    backgroundId: bg.id,
-                    mode: behavior.aiSegmentationEnabled && behavior.defaultBackgroundMode === 'ai' ? 'ai' : 'chroma',
-                  })
-                }
+                className={`chip${booth.backdropId === bg.id ? ' active' : ''}`}
+                onClick={() => patchBooth(selectBackdrop(behavior, bg.id))}
               >
                 <img src={bg.url} alt="" />
                 {bg.name}

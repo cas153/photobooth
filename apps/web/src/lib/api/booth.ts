@@ -2,7 +2,7 @@
 
 import type {
   BackgroundItem,
-  CollageTemplate,
+  PhotoTemplate,
   EmailPhotoResult,
   EventInfo,
   ImmichPhotoResult,
@@ -18,12 +18,13 @@ export interface BoothApi {
   getConfig(): Promise<PublicConfig>;
   /** Current user's selected event identity (used by the phone QR link). */
   getEventInfo(): Promise<EventInfo>;
-  getBackgrounds(): Promise<BackgroundItem[]>;
+  /** Backdrop catalog (`/api/backgrounds` is the glossary-approved legacy route). */
+  getBackdrops(): Promise<BackgroundItem[]>;
   getStickerPacks(): Promise<StickerPack[]>;
-  /** All theme packs (backdrops, frames, collage templates). */
+  /** All theme packs (Backdrops, frames, Photo templates). */
   getThemes(): Promise<ThemePack[]>;
-  /** All available collage templates across theme packs. */
-  getCollages(): Promise<CollageTemplate[]>;
+  /** All available Photo templates across theme packs. */
+  getPhotoTemplates(): Promise<PhotoTemplate[]>;
   /** Upload a captured photo (JPEG blob). Returns stored metadata + delete token. */
   uploadPhoto(blob: Blob, meta: PhotoUploadMeta): Promise<PhotoUploadResult>;
   /** Ask the server to email a stored photo to the guest. */
@@ -39,13 +40,13 @@ export const boothApi: BoothApi = {
 
   getEventInfo: () => getJson<EventInfo>('/api/event'),
 
-  getBackgrounds: () => getJson<BackgroundItem[]>('/api/backgrounds'),
+  getBackdrops: () => getJson<BackgroundItem[]>('/api/backgrounds'),
 
   getStickerPacks: () => getJson<StickerPack[]>('/api/stickers'),
 
   getThemes: () => getJson<ThemePack[]>('/api/themes'),
 
-  getCollages: () => getJson<CollageTemplate[]>('/api/collages'),
+  getPhotoTemplates: () => getJson<PhotoTemplate[]>('/api/photo-templates'),
 
   async uploadPhoto(blob, meta) {
     const q = new URLSearchParams({

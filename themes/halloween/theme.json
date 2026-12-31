@@ -30,12 +30,12 @@
       "file": "frames/halloween-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/halloween-portrait-1.json",
-    "collages/halloween-classic-3.json",
-    "collages/halloween-strip-4.json",
-    "collages/halloween-landscape-1.json",
-    "collages/halloween-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/halloween-portrait-1.json",
+    "photo-templates/halloween-classic-3.json",
+    "photo-templates/halloween-strip-4.json",
+    "photo-templates/halloween-landscape-1.json",
+    "photo-templates/halloween-landscape-3.json"
   ],
   "backdrops": [
     {

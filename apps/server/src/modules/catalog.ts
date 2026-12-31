@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import {
-  validateCollageTemplate,
+  validatePhotoTemplate,
   type BackgroundItem,
-  type CollagePhotoSlot,
-  type CollageTemplate,
+  type PhotoTemplateSlot,
+  type PhotoTemplate,
   type StickerPack,
   type ThemeAsset,
   type ThemePack,
@@ -44,17 +44,19 @@ interface Manifest {
   version?: string;
   backdrops?: ManifestAsset[];
   frames?: ManifestAsset[];
+  photoTemplates?: string[];
+  /** Legacy manifest key accepted for theme packs written before the rename. */
   collages?: string[];
 }
 
-interface RawCollageBackdrop {
+interface RawPhotoTemplateBackdrop {
   id: string;
   file: string;
   width: number;
   height: number;
 }
 
-interface RawCollageForeground {
+interface RawPhotoTemplateForeground {
   id?: string;
   file: string;
   x1: number;
@@ -63,13 +65,13 @@ interface RawCollageForeground {
   y2: number;
 }
 
-interface RawCollageTemplate {
+interface RawPhotoTemplate {
   id: string;
   name: string;
   description?: string;
-  backdrop: RawCollageBackdrop;
-  photos: CollagePhotoSlot[];
-  foregrounds?: RawCollageForeground[];
+  backdrop: RawPhotoTemplateBackdrop;
+  photos: PhotoTemplateSlot[];
+  foregrounds?: RawPhotoTemplateForeground[];
 }
 
 function readManifest(packDir: string): Manifest | null {
@@ -90,9 +92,9 @@ function resolveAssets(packId: string, assets: ManifestAsset[] | undefined): The
     .map((a) => ({ id: a.id, name: a.name, url: themeUrl(packId, a.file) }));
 }
 
-function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplate | null {
+function resolvePhotoTemplate(packId: string, raw: RawPhotoTemplate): PhotoTemplate | null {
   if (!raw.backdrop || typeof raw.backdrop.file !== 'string') {
-    console.warn(`[catalog] collage "${raw.id}" in ${packId} is missing a backdrop file`);
+    console.warn(`[catalog] photo template "${raw.id}" in ${packId} is missing a backdrop file`);
     return null;
   }
   const backdrop = {
@@ -119,7 +121,7 @@ function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplat
     x2: f.x2,
     y2: f.y2,
   }));
-  const template: CollageTemplate = {
+  const template: PhotoTemplate = {
     id: raw.id,
     name: raw.name,
     ...(raw.description ? { description: raw.description } : {}),
@@ -128,9 +130,9 @@ function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplat
     photos,
     foregrounds,
   };
-  const errors = validateCollageTemplate(template);
+  const errors = validatePhotoTemplate(template);
   if (errors.length > 0) {
-    console.warn(`[catalog] invalid collage "${raw.id}" in ${packId}:`, errors.join('; '));
+    console.warn(`[catalog] invalid photo template "${raw.id}" in ${packId}:`, errors.join('; '));
     return null;
   }
   return template;
@@ -138,15 +140,15 @@ function resolveCollage(packId: string, raw: RawCollageTemplate): CollageTemplat
 
 /** Input/output contract for the on-disk content catalog module. */
 export interface ContentCatalogReader {
-  backgrounds(): BackgroundItem[];
+  backdrops(): BackgroundItem[];
   stickerPacks(): StickerPack[];
   themes(): ThemePack[];
-  collages(): CollageTemplate[];
+  photoTemplates(): PhotoTemplate[];
 }
 
 /**
  * Reads the on-disk content catalog:
- *   themes/<pack>/theme.json + backdrops/, frames/, collages/
+ *   themes/<pack>/theme.json + backdrops/, frames/, photo-templates/
  *   stickers/<pack>/<file>.{png,svg,...}      sticker packs
  *   backgrounds/<file>.{png,jpg,...}          (legacy flat fallback)
  *
@@ -180,19 +182,19 @@ export class ContentCatalog implements ContentCatalogReader {
     const backdrops = resolveAssets(packId, manifest.backdrops);
     const frames = resolveAssets(packId, manifest.frames);
 
-    const collages: CollageTemplate[] = [];
-    for (const rel of manifest.collages ?? []) {
+    const photoTemplates: PhotoTemplate[] = [];
+    for (const rel of manifest.photoTemplates ?? manifest.collages ?? []) {
       const file = join(packDir, rel);
       if (!existsSync(file)) {
-        console.warn(`[catalog] collage file missing: ${file}`);
+        console.warn(`[catalog] photo template file missing: ${file}`);
         continue;
       }
       try {
-        const raw = JSON.parse(readFileSync(file, 'utf8')) as RawCollageTemplate;
-        const resolved = resolveCollage(packId, raw);
-        if (resolved) collages.push(resolved);
+        const raw = JSON.parse(readFileSync(file, 'utf8')) as RawPhotoTemplate;
+        const resolved = resolvePhotoTemplate(packId, raw);
+        if (resolved) photoTemplates.push(resolved);
       } catch (err) {
-        console.warn(`[catalog] failed to read collage ${file}:`, err);
+        console.warn(`[catalog] failed to read photo template ${file}:`, err);
       }
     }
 
@@ -203,11 +205,11 @@ export class ContentCatalog implements ContentCatalogReader {
       version: manifest.version ?? '1.0.0',
       backdrops,
       frames,
-      collages,
+      photoTemplates,
     };
   }
 
-  backgrounds(): BackgroundItem[] {
+  backdrops(): BackgroundItem[] {
     const themed: BackgroundItem[] = [];
     for (const pack of this.themes()) {
       for (const bg of pack.backdrops) {
@@ -254,7 +256,7 @@ export class ContentCatalog implements ContentCatalogReader {
       .filter((pack) => pack.stickers.length > 0);
   }
 
-  collages(): CollageTemplate[] {
-    return this.themes().flatMap((pack) => pack.collages);
+  photoTemplates(): PhotoTemplate[] {
+    return this.themes().flatMap((pack) => pack.photoTemplates);
   }
 }

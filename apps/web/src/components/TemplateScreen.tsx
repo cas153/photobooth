@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CollageTemplate, PublicConfig, ThemePack } from '@boothstack/shared';
+import type { PhotoTemplate, PublicConfig, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
-import { allCollages, resolveActiveCollages } from '../lib/collage';
-import { CollagePreview } from './CollagePreview';
+import { allPhotoTemplates, resolveActivePhotoTemplates } from '../lib/photo-template';
+import { PhotoTemplatePreview } from './PhotoTemplatePreview';
 
 interface Props {
   config: PublicConfig;
-  onSelect: (template: CollageTemplate) => void;
+  onSelect: (template: PhotoTemplate) => void;
   onBack: () => void;
   /** Called when no active templates are available (legacy single-photo flow). */
   onFallback?: () => void;
 }
 
 /**
- * Guest template picker: shows the event's active photo collage templates.
+ * Guest Photo template picker: shows the event's active Photo templates.
  * Selecting one starts a multi-photo capture session driven by the template.
  */
 export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) {
@@ -38,12 +38,12 @@ export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) 
 
   const active = useMemo(() => {
     if (!themes) return [];
-    return resolveActiveCollages(
-      allCollages(themes),
-      config.collage.activeTemplateIds,
-      config.collage.activeThemePackId,
+    return resolveActivePhotoTemplates(
+      allPhotoTemplates(themes),
+      config.photoTemplates.activeTemplateIds,
+      config.photoTemplates.activeThemePackId,
     );
-  }, [themes, config.collage.activeTemplateIds, config.collage.activeThemePackId]);
+  }, [themes, config.photoTemplates.activeTemplateIds, config.photoTemplates.activeThemePackId]);
 
   useEffect(() => {
     if (themes === null) return;
@@ -59,7 +59,7 @@ export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) 
         <button className="btn btn-icon btn-ghost" onClick={onBack} aria-label="Back">
           ←
         </button>
-        <h1>Choose a photo collage</h1>
+        <h1>Choose a Photo template</h1>
       </div>
 
       {error && (
@@ -79,7 +79,7 @@ export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) 
 
       {!error && themes !== null && active.length === 0 && (
         <div className="template-empty">
-          <p className="small">No active photo collage templates for this event.</p>
+          <p className="small">No active Photo templates for this event.</p>
         </div>
       )}
 
@@ -93,7 +93,7 @@ export function TemplateScreen({ config, onSelect, onBack, onFallback }: Props) 
               aria-label={`Select ${template.name}`}
             >
               <div className="template-thumb">
-                <CollagePreview template={template} />
+                <PhotoTemplatePreview template={template} />
               </div>
               <div className="template-info">
                 <h2>{template.name}</h2>

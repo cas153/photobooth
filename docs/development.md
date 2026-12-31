@@ -78,7 +78,7 @@ npm run build
 | `packages/shared` | Shared contract types — the single writer of contract shapes. |
 | `backgrounds/` | Legacy flat Backdrop images (used only when no Theme packs are present). |
 | `stickers/` | Independent sticker packs, one folder per pack id. |
-| `themes/` | Theme packs: `backdrops/`, `frames/`, and Photo template JSON in `collages/`. |
+| `themes/` | Theme packs: `backdrops/`, `frames/`, and Photo template JSON in `photo-templates/`. |
 | `data/` | Runtime state (gitignored). |
 | `docs/` | Architecture, modules, glossary, deployment, cameras, security, wishlist, development. |
 | `scripts/` | Build/commit helper scripts. |

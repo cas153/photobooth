@@ -30,12 +30,12 @@
       "file": "frames/wedding-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/wedding-portrait-1.json",
-    "collages/wedding-classic-3.json",
-    "collages/wedding-strip-4.json",
-    "collages/wedding-landscape-1.json",
-    "collages/wedding-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/wedding-portrait-1.json",
+    "photo-templates/wedding-classic-3.json",
+    "photo-templates/wedding-strip-4.json",
+    "photo-templates/wedding-landscape-1.json",
+    "photo-templates/wedding-landscape-3.json"
   ],
   "backdrops": [
     {

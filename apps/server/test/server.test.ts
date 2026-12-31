@@ -50,6 +50,43 @@ describe('ConfigStore', () => {
     expect(store.get().behavior.aiEdgeStrength).toBe(70);
   });
 
+  it('migrates legacy glossary config keys on load and writes the new keys on save', () => {
+    writeFileSync(
+      join(dir, 'config.json'),
+      JSON.stringify({
+        title: 'Legacy Terminology',
+        behavior: {
+          filtersEnabled: true,
+          backgroundChangeAllowed: true,
+          defaultBackgroundMode: 'chroma',
+          defaultBackgroundId: 'party/balloon-wall',
+        },
+        camera: { colorFilter: 'sepia' },
+        collage: { activeThemePackId: 'party', activeTemplateIds: ['party/two-up'] },
+      }),
+    );
+    const store = new ConfigStore(dir);
+    const cfg = store.get();
+    expect(cfg.behavior.cameraEffectsEnabled).toBe(true);
+    expect(cfg.behavior.backdropChangeAllowed).toBe(true);
+    expect(cfg.behavior.defaultCutoutMode).toBe('chroma');
+    expect(cfg.behavior.defaultBackdropId).toBe('party/balloon-wall');
+    expect(cfg.camera.defaultCameraEffect).toBe('sepia');
+    expect(cfg.photoTemplates.activeThemePackId).toBe('party');
+    expect(cfg.photoTemplates.activeTemplateIds).toEqual(['party/two-up']);
+
+    store.update({ title: 'Migrated' });
+    const saved = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'));
+    expect(saved.behavior.filtersEnabled).toBeUndefined();
+    expect(saved.behavior.backgroundChangeAllowed).toBeUndefined();
+    expect(saved.behavior.defaultBackgroundMode).toBeUndefined();
+    expect(saved.behavior.defaultBackgroundId).toBeUndefined();
+    expect(saved.camera.colorFilter).toBeUndefined();
+    expect(saved.collage).toBeUndefined();
+    expect(saved.camera.defaultCameraEffect).toBe('sepia');
+    expect(saved.photoTemplates.activeThemePackId).toBe('party');
+  });
+
   it('persists and reloads across instances', () => {
     const store = new ConfigStore(dir);
     store.update({ title: 'Party Booth', behavior: { ...store.get().behavior, countdownSeconds: 5 } });
@@ -198,7 +235,7 @@ describe('EventStore', () => {
     const events = new EventStore(dir, '0000');
     const first = events.list()[0];
     const firstConfig = new ConfigStore(events.eventDir(first.id));
-    firstConfig.update({ camera: { deviceId: 'cam-1', mirror: false, colorFilter: 'sepia' } });
+    firstConfig.update({ camera: { deviceId: 'cam-1', mirror: false, defaultCameraEffect: 'sepia' } });
 
     // Simulate an older state.json that has no camera field.
     const stateFile = join(dir, 'state.json');
@@ -209,7 +246,7 @@ describe('EventStore', () => {
     const reloaded = new EventStore(dir, '0000');
     expect(reloaded.camera().deviceId).toBe('cam-1');
     expect(reloaded.camera().mirror).toBe(false);
-    expect(reloaded.camera().colorFilter).toBe('sepia');
+    expect(reloaded.camera().defaultCameraEffect).toBe('sepia');
 
     reloaded.setCamera({ mirror: true });
     expect(reloaded.camera().mirror).toBe(true);
@@ -292,7 +329,7 @@ describe('ContentCatalog', () => {
     writeFileSync(join(dir, 'stickers', 'fun', 'hat.png'), 'x');
 
     const catalog = new ContentCatalog(join(dir, 'backgrounds'), join(dir, 'stickers'));
-    const bgs = catalog.backgrounds();
+    const bgs = catalog.backdrops();
     expect(bgs).toHaveLength(1);
     expect(bgs[0].url).toBe('/backgrounds/sunset.png');
 
@@ -305,7 +342,7 @@ describe('ContentCatalog', () => {
     const themesDir = join(dir, 'themes');
     mkdirSync(join(themesDir, 'wedding', 'backdrops'), { recursive: true });
     mkdirSync(join(themesDir, 'wedding', 'frames'), { recursive: true });
-    mkdirSync(join(themesDir, 'wedding', 'collages'), { recursive: true });
+    mkdirSync(join(themesDir, 'wedding', 'photo-templates'), { recursive: true });
     writeFileSync(join(themesDir, 'wedding', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(join(themesDir, 'wedding', 'frames', 'frame.svg'), '<svg/>');
     writeFileSync(
@@ -317,11 +354,11 @@ describe('ContentCatalog', () => {
         version: '1.0.0',
         backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
         frames: [{ id: 'frame', name: 'Frame', file: 'frames/frame.svg' }],
-        collages: ['collages/classic-3.json'],
+        photoTemplates: ['photo-templates/classic-3.json'],
       }),
     );
     writeFileSync(
-      join(themesDir, 'wedding', 'collages', 'classic-3.json'),
+      join(themesDir, 'wedding', 'photo-templates', 'classic-3.json'),
       JSON.stringify({
         id: 'wedding-classic-3',
         name: 'Classic 3',
@@ -345,22 +382,22 @@ describe('ContentCatalog', () => {
     expect(themes[0].id).toBe('wedding');
     expect(themes[0].backdrops[0].url).toBe('/themes/wedding/backdrops/bg.svg');
     expect(themes[0].frames[0].url).toBe('/themes/wedding/frames/frame.svg');
-    expect(themes[0].collages).toHaveLength(1);
-    expect(themes[0].collages[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
-    expect(themes[0].collages[0].foregrounds[0].url).toBe('/themes/wedding/frames/frame.svg');
-    expect(themes[0].collages[0].packId).toBe('wedding');
+    expect(themes[0].photoTemplates).toHaveLength(1);
+    expect(themes[0].photoTemplates[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
+    expect(themes[0].photoTemplates[0].foregrounds[0].url).toBe('/themes/wedding/frames/frame.svg');
+    expect(themes[0].photoTemplates[0].packId).toBe('wedding');
 
     // Theme backdrops take precedence over legacy flat backgrounds; sticker packs
     // are read from stickers/ regardless of themes.
-    expect(catalog.backgrounds()[0].id).toBe('wedding/bg');
+    expect(catalog.backdrops()[0].id).toBe('wedding/bg');
     expect(catalog.stickerPacks()[0].id).toBe('fun');
-    expect(catalog.collages()).toHaveLength(1);
+    expect(catalog.photoTemplates()).toHaveLength(1);
   });
 
-  it('skips invalid collage templates and keeps valid ones', () => {
+  it('skips invalid Photo templates and keeps valid ones', () => {
     const themesDir = join(dir, 'themes');
     mkdirSync(join(themesDir, 'party', 'backdrops'), { recursive: true });
-    mkdirSync(join(themesDir, 'party', 'collages'), { recursive: true });
+    mkdirSync(join(themesDir, 'party', 'photo-templates'), { recursive: true });
     writeFileSync(join(themesDir, 'party', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(
       join(themesDir, 'party', 'theme.json'),
@@ -368,12 +405,12 @@ describe('ContentCatalog', () => {
         id: 'party',
         name: 'Party',
         backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
-        collages: ['collages/ok.json', 'collages/bad.json'],
+        photoTemplates: ['photo-templates/ok.json', 'photo-templates/bad.json'],
       }),
     );
     const bg = { id: 'bg', file: 'backdrops/bg.svg', width: 1200, height: 1800 };
     writeFileSync(
-      join(themesDir, 'party', 'collages', 'ok.json'),
+      join(themesDir, 'party', 'photo-templates', 'ok.json'),
       JSON.stringify({
         id: 'party-ok',
         name: 'Party OK',
@@ -386,7 +423,7 @@ describe('ContentCatalog', () => {
       }),
     );
     writeFileSync(
-      join(themesDir, 'party', 'collages', 'bad.json'),
+      join(themesDir, 'party', 'photo-templates', 'bad.json'),
       JSON.stringify({
         id: 'party-bad',
         name: 'Party Bad',
@@ -402,7 +439,7 @@ describe('ContentCatalog', () => {
     );
 
     const catalog = new ContentCatalog(join(dir, 'backgrounds'), join(dir, 'stickers'), themesDir);
-    expect(catalog.collages().map((c) => c.id)).toEqual(['party-ok']);
+    expect(catalog.photoTemplates().map((c) => c.id)).toEqual(['party-ok']);
   });
 });
 
@@ -983,10 +1020,10 @@ describe('HTTP API (app.inject)', () => {
     expect(res.json()[0].id).toBe('gold');
   });
 
-  it('serves theme packs and collage templates publicly', async () => {
+  it('serves theme packs and Photo templates publicly', async () => {
     const themesDir = join(dir, 'themes');
     mkdirSync(join(themesDir, 'wedding', 'backdrops'), { recursive: true });
-    mkdirSync(join(themesDir, 'wedding', 'collages'), { recursive: true });
+    mkdirSync(join(themesDir, 'wedding', 'photo-templates'), { recursive: true });
     writeFileSync(join(themesDir, 'wedding', 'backdrops', 'bg.svg'), '<svg/>');
     writeFileSync(
       join(themesDir, 'wedding', 'theme.json'),
@@ -994,11 +1031,11 @@ describe('HTTP API (app.inject)', () => {
         id: 'wedding',
         name: 'Wedding',
         backdrops: [{ id: 'bg', name: 'Backdrop', file: 'backdrops/bg.svg' }],
-        collages: ['collages/classic-3.json'],
+        photoTemplates: ['photo-templates/classic-3.json'],
       }),
     );
     writeFileSync(
-      join(themesDir, 'wedding', 'collages', 'classic-3.json'),
+      join(themesDir, 'wedding', 'photo-templates', 'classic-3.json'),
       JSON.stringify({
         id: 'wedding-classic-3',
         name: 'Classic 3',
@@ -1015,12 +1052,17 @@ describe('HTTP API (app.inject)', () => {
     const themes = await app.inject({ method: 'GET', url: '/api/themes' });
     expect(themes.statusCode).toBe(200);
     expect(themes.json()[0].id).toBe('wedding');
-    expect(themes.json()[0].collages[0].id).toBe('wedding-classic-3');
-    expect(themes.json()[0].collages[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
+    expect(themes.json()[0].photoTemplates[0].id).toBe('wedding-classic-3');
+    expect(themes.json()[0].photoTemplates[0].backdrop.url).toBe('/themes/wedding/backdrops/bg.svg');
 
-    const collages = await app.inject({ method: 'GET', url: '/api/collages' });
-    expect(collages.statusCode).toBe(200);
-    expect(collages.json()).toHaveLength(1);
+    const templates = await app.inject({ method: 'GET', url: '/api/photo-templates' });
+    expect(templates.statusCode).toBe(200);
+    expect(templates.json()).toHaveLength(1);
+
+    // Legacy alias remains for clients written before the Photo template rename.
+    const legacy = await app.inject({ method: 'GET', url: '/api/collages' });
+    expect(legacy.statusCode).toBe(200);
+    expect(legacy.json()).toHaveLength(1);
   });
 
   it('photo email route 404s for unknown photo', async () => {
@@ -1150,10 +1192,10 @@ describe('HTTP API (app.inject)', () => {
       method: 'PUT',
       url: '/api/admin/config',
       headers: H,
-      payload: { camera: { deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' } },
+      payload: { camera: { deviceId: 'cam-global', mirror: false, defaultCameraEffect: 'sepia' } },
     });
     expect(update.statusCode).toBe(200);
-    expect(update.json().camera).toEqual({ deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' });
+    expect(update.json().camera).toEqual({ deviceId: 'cam-global', mirror: false, defaultCameraEffect: 'sepia' });
 
     // Create a second event and switch to it; the global camera follows.
     const created = await app.inject({
@@ -1170,7 +1212,7 @@ describe('HTTP API (app.inject)', () => {
       headers: H,
     });
     expect(activated.statusCode).toBe(200);
-    expect(activated.json().config.camera).toEqual({ deviceId: 'cam-global', mirror: false, colorFilter: 'sepia' });
+    expect(activated.json().config.camera).toEqual({ deviceId: 'cam-global', mirror: false, defaultCameraEffect: 'sepia' });
 
     // The event config file itself should not carry the global camera override.
     const secondConfig = new ConfigStore(services.events.eventDir(secondId));

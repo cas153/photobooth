@@ -43,13 +43,17 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     return info;
   });
 
-  app.get('/api/backgrounds', async () => catalog.backgrounds());
+  // `/api/backgrounds` is the glossary-approved legacy name for the Backdrop catalog.
+  app.get('/api/backgrounds', async () => catalog.backdrops());
 
   app.get('/api/stickers', async () => catalog.stickerPacks());
 
   app.get('/api/themes', async () => catalog.themes());
 
-  app.get('/api/collages', async () => catalog.collages());
+  app.get('/api/photo-templates', async () => catalog.photoTemplates());
+
+  // Legacy alias for clients written before Photo templates were renamed.
+  app.get('/api/collages', async () => catalog.photoTemplates());
 
   app.post('/api/photos', async (req, reply) => {
     const ctype = req.headers['content-type'] ?? '';

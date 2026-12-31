@@ -6,7 +6,7 @@ import {
   defaultConfig,
   toPublicConfig,
   type BackgroundItem,
-  type CollageTemplate,
+  type PhotoTemplate,
   type PublicConfig,
   type StickerPack,
   type ThemePack,
@@ -18,8 +18,8 @@ vi.mock('../src/lib/camera', () => ({
   listCameras: async () => [],
 }));
 
-vi.mock('../src/components/LookEditor', () => ({
-  LookEditor: () => null,
+vi.mock('../src/components/StageEditor', () => ({
+  StageEditor: () => null,
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -61,7 +61,7 @@ afterEach(() => {
 function mockAdminData(
   serverHostname = '',
   themes: ThemePack[] = [],
-  backgrounds: BackgroundItem[] = [],
+  backdrops: BackgroundItem[] = [],
   stickerPacks: StickerPack[] = [],
 ) {
   vi.spyOn(api, 'adminVerify').mockResolvedValue(true);
@@ -69,7 +69,7 @@ function mockAdminData(
     { id: 'evt1', name: 'Event One', createdAt: '2026-01-01', code: 'abc123', photoCount: 2, active: true },
     { id: 'evt2', name: 'Event Two', createdAt: '2026-01-02', code: 'def456', photoCount: 0, active: false },
   ]);
-  vi.spyOn(api, 'getBackgrounds').mockResolvedValue(backgrounds);
+  vi.spyOn(api, 'getBackdrops').mockResolvedValue(backdrops);
   vi.spyOn(api, 'adminListPhotos').mockResolvedValue([]);
   vi.spyOn(api, 'adminEmailQueue').mockResolvedValue([]);
   vi.spyOn(api, 'adminImmichStatus').mockResolvedValue({ ok: false, configured: false, albumId: '' });
@@ -110,10 +110,10 @@ describe('AdminScreen layout', () => {
 
     await clickButton('Guest Features');
     expect(container.textContent).toContain('Guest options');
-    expect(container.textContent).not.toContain('Photo collages');
+    expect(container.textContent).not.toContain('Photo templates');
 
     await clickButton('Photo Templates');
-    expect(container.textContent).toContain('Photo collages');
+    expect(container.textContent).toContain('Photo templates');
     expect(container.textContent).toContain('Sticker Packs');
 
     await clickButton('Server');
@@ -137,6 +137,28 @@ describe('AdminScreen layout', () => {
     });
     expect(container.textContent).toContain('Manage events');
     expect(container.querySelectorAll('.event-row').length).toBe(2);
+  });
+
+  it('switches the visitor\'s active Event from the event selector', async () => {
+    mockAdminData();
+    const nextConfig = toPublicConfig(defaultConfig());
+    const activateSpy = vi.spyOn(api, 'adminActivateEvent').mockResolvedValue({ ok: true, config: nextConfig });
+    const changed = vi.fn();
+    const config = toPublicConfig(defaultConfig());
+    await act(async () => {
+      root.render(createElement(AdminScreen, { config, onConfigChanged: changed, onExit: () => {} }));
+      await flush();
+    });
+
+    const select = container.querySelector('#a-event') as HTMLSelectElement;
+    await act(async () => {
+      select.value = 'evt2';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await flush();
+    });
+
+    expect(activateSpy).toHaveBeenCalledWith('0000', 'evt2');
+    expect(changed).toHaveBeenCalledWith(nextConfig);
   });
 
   it('saves the server hostname on blur', async () => {
@@ -168,8 +190,8 @@ describe('AdminScreen layout', () => {
     expect(setSpy).toHaveBeenCalledWith('0000', 'new.example.com');
   });
 
-  it('shows theme pack collage templates and toggles active templates', async () => {
-    const collage: CollageTemplate = {
+  it('shows theme pack Photo templates and toggles active templates', async () => {
+    const template: PhotoTemplate = {
       id: 'wedding-classic-3',
       name: 'Wedding Classic 3-Photo',
       description: 'Three portraits',
@@ -205,7 +227,7 @@ describe('AdminScreen layout', () => {
       version: '1.0.0',
       backdrops: [],
       frames: [],
-      collages: [collage],
+      photoTemplates: [template],
     };
     mockAdminData('', [theme]);
     const updateSpy = vi
@@ -224,18 +246,18 @@ describe('AdminScreen layout', () => {
     });
     await clickButton('Photo Templates');
 
-    expect(container.textContent).toContain('Photo collages');
+    expect(container.textContent).toContain('Photo templates');
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
 
-    const row = container.querySelector('.collage-template-row') as HTMLElement | null;
+    const row = container.querySelector('.photo-template-row') as HTMLElement | null;
     expect(row).not.toBeNull();
-    expect(row!.querySelectorAll('.collage-preview-photo')).toHaveLength(3);
-    expect(row!.querySelectorAll('.collage-preview-frame')).toHaveLength(1);
+    expect(row!.querySelectorAll('.photo-template-preview-photo')).toHaveLength(3);
+    expect(row!.querySelectorAll('.photo-template-preview-frame')).toHaveLength(1);
     expect(
-      Array.from(row!.querySelectorAll('.collage-preview-number')).map((n) => n.textContent),
+      Array.from(row!.querySelectorAll('.photo-template-preview-number')).map((n) => n.textContent),
     ).toEqual(['1', '2', '3']);
 
-    const toggle = container.querySelector('.collage-pack .toggle') as HTMLButtonElement | null;
+    const toggle = container.querySelector('.photo-template-pack .toggle') as HTMLButtonElement | null;
     expect(toggle).not.toBeNull();
     await act(async () => {
       toggle!.click();
@@ -244,18 +266,18 @@ describe('AdminScreen layout', () => {
     expect(updateSpy).toHaveBeenCalled();
   });
 
-  it('previews the attract screen and active background, updating live', async () => {
-    const backgrounds: BackgroundItem[] = [
+  it('previews the attract screen and active Backdrop, updating live', async () => {
+    const backdrops: BackgroundItem[] = [
       { id: 'bg1', name: 'Party Confetti', url: '/backgrounds/party.svg' },
       { id: 'bg2', name: 'Beach', url: '/backgrounds/beach.svg' },
     ];
-    mockAdminData('', [], backgrounds);
+    mockAdminData('', [], backdrops);
     const config: PublicConfig = {
       ...toPublicConfig(defaultConfig()),
       title: 'My Event',
     };
     config.theme = { ...config.theme, menuBackground: '/backgrounds/menu.svg' };
-    config.behavior = { ...config.behavior, defaultBackgroundId: 'bg1' };
+    config.behavior = { ...config.behavior, defaultBackdropId: 'bg1' };
 
     const updateSpy = vi
       .spyOn(api, 'adminUpdateConfig')
@@ -279,7 +301,7 @@ describe('AdminScreen layout', () => {
     expect(attract!.textContent).toContain('My Event');
     expect(attract!.getAttribute('style')).toContain('/backgrounds/menu.svg');
 
-    const bg = container.querySelector('.bg-preview') as HTMLElement | null;
+    const bg = container.querySelector('.backdrop-preview') as HTMLElement | null;
     expect(bg).not.toBeNull();
     expect(bg!.getAttribute('style')).toContain('/backgrounds/party.svg');
     expect(bg!.textContent).toContain('Party Confetti');
@@ -296,7 +318,7 @@ describe('AdminScreen layout', () => {
 
     expect(updateSpy).toHaveBeenCalled();
     await clickButton('Attract Screen');
-    const bgAfter = container.querySelector('.bg-preview') as HTMLElement | null;
+    const bgAfter = container.querySelector('.backdrop-preview') as HTMLElement | null;
     expect(bgAfter!.getAttribute('style')).toContain('/backgrounds/beach.svg');
     expect(bgAfter!.textContent).toContain('Beach');
   });

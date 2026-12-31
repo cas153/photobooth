@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BackgroundItem, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@boothstack/shared';
+import type { BackgroundItem, BehaviorConfig, EventMeta, PublicConfig, StickerPack, StoredPhoto, ThemePack } from '@boothstack/shared';
 import { api } from '../lib/api';
 import { listCameras } from '../lib/camera';
 import { buildEventUrl } from '../lib/event-url';
-import { FILTERS } from '../lib/pipeline';
-import { LookEditor } from './LookEditor';
-import { CollagePreview } from './CollagePreview';
+import { CAMERA_EFFECTS } from '../lib/pipeline';
+import { StageEditor } from './StageEditor';
+import { PhotoTemplatePreview } from './PhotoTemplatePreview';
 import { AttractPreview } from './AttractPreview';
-import { ActiveBackgroundPreview } from './ActiveBackgroundPreview';
+import { ActiveBackdropPreview } from './ActiveBackdropPreview';
 
 interface Props {
   config: PublicConfig;
@@ -37,7 +37,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   const [globalTab, setGlobalTab] = useState<'camera' | 'server' | 'admin'>('camera');
 
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
-  const [backgrounds, setBackgrounds] = useState<BackgroundItem[]>([]);
+  const [backdrops, setBackdrops] = useState<BackgroundItem[]>([]);
   const [themes, setThemes] = useState<ThemePack[]>([]);
   const [stickerPacks, setStickerPacks] = useState<StickerPack[]>([]);
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
@@ -80,7 +80,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
     if (!code && !readOnly) return;
     const [cams, bgs, ph, q, imm, ev, srv, th, sp] = await Promise.allSettled([
       listCameras(),
-      api.getBackgrounds(),
+      api.getBackdrops(),
       api.adminListPhotos(code),
       api.adminEmailQueue(code),
       api.adminImmichStatus(code),
@@ -90,7 +90,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       api.getStickerPacks(),
     ]);
     if (cams.status === 'fulfilled') setCameras(cams.value.map((c) => ({ id: c.id, label: c.label })));
-    if (bgs.status === 'fulfilled') setBackgrounds(bgs.value);
+    if (bgs.status === 'fulfilled') setBackdrops(bgs.value);
     if (ph.status === 'fulfilled') setPhotos(ph.value);
     if (q.status === 'fulfilled') setQueue(q.value);
     if (imm.status === 'fulfilled') setImmichStatus(imm.value);
@@ -128,7 +128,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
       const next = await api.adminUpdateConfig(code, patch);
       // Merge only the patched keys from the server response so unsaved edits
       // in other fields (e.g. title/menu background) survive a save triggered
-      // by another control such as the default-background select.
+      // by another control such as the default-Backdrop select.
       setDraft((prev) => {
         const merged: Record<string, unknown> = { ...prev };
         for (const key of Object.keys(patch)) {
@@ -269,13 +269,13 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
   }
 
   const behavior = draft.behavior;
-  const setBehavior = (patch: Record<string, unknown>) => {
+  const setBehavior = (patch: Partial<BehaviorConfig>) => {
     const next = { ...draft.behavior, ...patch };
     setDraft({ ...draft, behavior: next });
     void saveConfig({ behavior: next });
   };
 
-  const collage = draft.collage;
+  const photoTemplates = draft.photoTemplates;
 
   const activeEvent = events.find((e) => e.active) ?? events[0];
   const activeEventId = activeEvent?.id ?? '';
@@ -454,10 +454,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             <AttractPreview config={draft} showQr={api.capabilities.server} />
           </div>
           <div className="admin-preview-panel">
-            <h3>Active background</h3>
-            <ActiveBackgroundPreview
-              backgroundId={behavior.defaultBackgroundId}
-              backgrounds={backgrounds}
+            <h3>Active Backdrop</h3>
+            <ActiveBackdropPreview
+              backdropId={behavior.defaultBackdropId}
+              backdrops={backdrops}
             />
           </div>
         </div>
@@ -509,7 +509,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </div>
         </div>
         <div className="admin-field">
-          <label htmlFor="a-menumenu">Menu background (color/gradient or /backgrounds/… image)</label>
+          <label htmlFor="a-menumenu">Menu background (color/gradient or Backdrop image)</label>
           <input
             id="a-menumenu"
             type="text"
@@ -517,7 +517,7 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             onChange={(e) => setDraft({ ...draft, theme: { ...draft.theme, menuBackground: e.target.value } })}
             onBlur={() => void saveConfig({ theme: draft.theme })}
           />
-          {backgrounds.length > 0 && (
+          {backdrops.length > 0 && (
             <select
               value=""
               onChange={(e) => {
@@ -526,10 +526,10 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                 setDraft({ ...draft, theme: next });
                 void saveConfig({ theme: next });
               }}
-              aria-label="Pick a background image"
+              aria-label="Pick a Background image"
             >
-              <option value="">…or pick a background image</option>
-              {backgrounds.map((b) => (
+              <option value="">…or pick a Background image</option>
+              {backdrops.map((b) => (
                 <option key={b.id} value={b.url}>
                   {b.name}
                 </option>
@@ -734,12 +734,12 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         <div className="admin-subsection">
           <h3>Guest options</h3>
           <div className="admin-toggle-row">
-            <span>Filters</span>
+            <span>Camera Effects</span>
             <button
-              className={`toggle${behavior.filtersEnabled ? ' on' : ''}`}
+              className={`toggle${behavior.cameraEffectsEnabled ? ' on' : ''}`}
               role="switch"
-              aria-checked={behavior.filtersEnabled}
-              onClick={() => setBehavior({ filtersEnabled: !behavior.filtersEnabled })}
+              aria-checked={behavior.cameraEffectsEnabled}
+              onClick={() => setBehavior({ cameraEffectsEnabled: !behavior.cameraEffectsEnabled })}
             />
           </div>
           <div className="admin-toggle-row">
@@ -752,12 +752,12 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             />
           </div>
           <div className="admin-toggle-row">
-            <span>Guests can change background</span>
+            <span>Guests can change Backdrop</span>
             <button
-              className={`toggle${behavior.backgroundChangeAllowed ? ' on' : ''}`}
+              className={`toggle${behavior.backdropChangeAllowed ? ' on' : ''}`}
               role="switch"
-              aria-checked={behavior.backgroundChangeAllowed}
-              onClick={() => setBehavior({ backgroundChangeAllowed: !behavior.backgroundChangeAllowed })}
+              aria-checked={behavior.backdropChangeAllowed}
+              onClick={() => setBehavior({ backdropChangeAllowed: !behavior.backdropChangeAllowed })}
             />
           </div>
           <div className="admin-toggle-row">
@@ -771,14 +771,14 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           </div>
           <div className="admin-grid-2">
             <div className="admin-field">
-              <label htmlFor="a-bgdefault">Default background</label>
+              <label htmlFor="a-bgdefault">Default Backdrop</label>
               <select
                 id="a-bgdefault"
-                value={behavior.defaultBackgroundId}
-                onChange={(e) => setBehavior({ defaultBackgroundId: e.target.value })}
+                value={behavior.defaultBackdropId}
+                onChange={(e) => setBehavior({ defaultBackdropId: e.target.value })}
               >
                 <option value="none">None</option>
-                {backgrounds.map((b) => (
+                {backdrops.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
                   </option>
@@ -801,9 +801,9 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
 
         <div className="admin-subsection">
-          <h3>Background replacement</h3>
+          <h3>Backdrop replacement</h3>
           <div className="admin-toggle-row">
-            <span>AI cutout segmentation (MediaPipe)</span>
+            <span>AI Cutout (MediaPipe)</span>
             <button
               className={`toggle${behavior.aiSegmentationEnabled ? ' on' : ''}`}
               role="switch"
@@ -812,26 +812,28 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
             />
           </div>
           <div className="admin-field">
-            <label htmlFor="a-bgmode">Default cutout method</label>
+            <label htmlFor="a-bgmode">Default Cutout method</label>
             <select
               id="a-bgmode"
-              value={behavior.defaultBackgroundMode}
-              onChange={(e) => setBehavior({ defaultBackgroundMode: e.target.value })}
+              value={behavior.defaultCutoutMode}
+              onChange={(e) =>
+                setBehavior({ defaultCutoutMode: e.target.value as BehaviorConfig['defaultCutoutMode'] })
+              }
             >
               <option value="none">None (original camera)</option>
               <option value="chroma">Chroma key (green screen)</option>
-              <option value="ai">AI cutout (MediaPipe)</option>
+              <option value="ai">AI Cutout (MediaPipe)</option>
             </select>
           </div>
           <p className="small">
-            <b>How AI cutout works:</b> there is no model to install — on first
+            <b>How AI Cutout works:</b> there is no model to install — on first
             use the booth downloads Google's MediaPipe Selfie Segmenter (WASM
             runtime + model) from public CDNs, so the device needs internet that
             first time. If the download fails (offline, blocked CDN) the booth
             falls back to chroma key automatically — photos never fail. For an
             offline kiosk, host the WASM files and <code>selfie_segmenter.tflite</code>{' '}
             yourself and point <code>apps/web/src/lib/segmenter.ts</code> at them
-            (README → AI cutout).
+            (README → AI Cutout).
           </p>
         </div>
 
@@ -842,17 +844,17 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           <div className="admin-card">
             <h2>Photo Templates</h2>
         <div className="admin-subsection">
-          <h3>Photo collages</h3>
+          <h3>Photo templates</h3>
           <div className="admin-field">
             <label htmlFor="a-theme-pack">Active theme pack</label>
             <select
               id="a-theme-pack"
-              value={collage.activeThemePackId}
+              value={photoTemplates.activeThemePackId}
               onChange={(e) => {
                 const activeThemePackId = e.target.value;
-                const next = { ...collage, activeThemePackId, activeTemplateIds: [] };
-                setDraft({ ...draft, collage: next });
-                void saveConfig({ collage: next });
+                const next = { ...photoTemplates, activeThemePackId, activeTemplateIds: [] };
+                setDraft({ ...draft, photoTemplates: next });
+                void saveConfig({ photoTemplates: next });
               }}
             >
               <option value="">All packs</option>
@@ -863,34 +865,35 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
               ))}
             </select>
             <p className="small">
-              Guests pick from the active collage templates. The template sets the theme and background.
+              Guests pick from the active Photo templates. The template sets the theme and Backdrop.
             </p>
           </div>
 
           {themes.length === 0 ? (
             <p className="small">No theme packs found. Add themes/&lt;pack&gt;/theme.json.</p>
           ) : (
-            (collage.activeThemePackId
-              ? themes.filter((theme) => theme.id === collage.activeThemePackId)
+            (photoTemplates.activeThemePackId
+              ? themes.filter((theme) => theme.id === photoTemplates.activeThemePackId)
               : themes
             ).map((theme) => (
-              <div key={theme.id} className="collage-pack">
+              <div key={theme.id} className="photo-template-pack">
                 <h4>{theme.name}</h4>
-                {theme.collages.length === 0 ? (
-                  <p className="small">No collage templates in this pack.</p>
+                {theme.photoTemplates.length === 0 ? (
+                  <p className="small">No Photo templates in this pack.</p>
                 ) : (
-                  theme.collages.map((template) => {
+                  theme.photoTemplates.map((template) => {
                     const active =
-                      collage.activeTemplateIds.length === 0
-                        ? collage.activeThemePackId !== '' && collage.activeThemePackId === theme.id
-                        : collage.activeTemplateIds.includes(template.id);
+                      photoTemplates.activeTemplateIds.length === 0
+                        ? photoTemplates.activeThemePackId !== '' &&
+                          photoTemplates.activeThemePackId === theme.id
+                        : photoTemplates.activeTemplateIds.includes(template.id);
                     const toggle = () => {
                       let nextIds: string[];
-                      if (collage.activeTemplateIds.length === 0) {
-                        if (collage.activeThemePackId) {
+                      if (photoTemplates.activeTemplateIds.length === 0) {
+                        if (photoTemplates.activeThemePackId) {
                           const base = themes
-                            .filter((t) => t.id === collage.activeThemePackId)
-                            .flatMap((t) => t.collages.map((c) => c.id));
+                            .filter((t) => t.id === photoTemplates.activeThemePackId)
+                            .flatMap((t) => t.photoTemplates.map((c) => c.id));
                           nextIds = active
                             ? base.filter((id) => id !== template.id)
                             : [...base, template.id];
@@ -899,19 +902,19 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
                         }
                       } else {
                         nextIds = active
-                          ? collage.activeTemplateIds.filter((id) => id !== template.id)
-                          : [...collage.activeTemplateIds, template.id];
+                          ? photoTemplates.activeTemplateIds.filter((id) => id !== template.id)
+                          : [...photoTemplates.activeTemplateIds, template.id];
                       }
-                      const next = { ...collage, activeTemplateIds: nextIds };
-                      setDraft({ ...draft, collage: next });
-                      void saveConfig({ collage: next });
+                      const next = { ...photoTemplates, activeTemplateIds: nextIds };
+                      setDraft({ ...draft, photoTemplates: next });
+                      void saveConfig({ photoTemplates: next });
                     };
                     return (
-                      <div key={template.id} className="collage-template-row">
-                        <div className="collage-template-preview">
-                          <CollagePreview template={template} />
+                      <div key={template.id} className="photo-template-row">
+                        <div className="photo-template-thumb">
+                          <PhotoTemplatePreview template={template} />
                         </div>
-                        <div className="collage-template-meta">
+                        <div className="photo-template-meta">
                           <div className="admin-toggle-row">
                             <span>
                               {template.name}{' '}
@@ -1085,17 +1088,17 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
           />
         </div>
         <div className="admin-field">
-          <label htmlFor="a-camfilter">Default color filter</label>
+          <label htmlFor="a-camfilter">Default Camera Effect</label>
           <select
             id="a-camfilter"
-            value={draft.camera.colorFilter}
+            value={draft.camera.defaultCameraEffect}
             onChange={(e) => {
-              const next = { ...draft.camera, colorFilter: e.target.value };
+              const next = { ...draft.camera, defaultCameraEffect: e.target.value };
               setDraft({ ...draft, camera: next });
               void saveConfig({ camera: next });
             }}
           >
-            {FILTERS.map((f) => (
+            {CAMERA_EFFECTS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.label}
               </option>
@@ -1104,16 +1107,16 @@ export function AdminScreen({ config, onConfigChanged, onExit }: Props) {
         </div>
 
         <div className="admin-subsection">
-          <h3>Look — brightness &amp; chroma key</h3>
+          <h3>Stage — brightness, chroma key &amp; AI Cutout</h3>
           <p className="small">
             Tuned here against the <b>live camera feed</b> (same device + mirroring guests get)
-            and applied to <b>every</b> photo — guests keep only their filters. The preview runs
-            the same pipeline as the booth, so WYSIWYG.
+            and applied to <b>every</b> photo — guests keep only their Camera Effects. The preview
+            runs the same pipeline as the booth, so WYSIWYG.
           </p>
-          <LookEditor
+          <StageEditor
             behavior={draft.behavior}
             camera={draft.camera}
-            backgrounds={backgrounds}
+            backdrops={backdrops}
             onCommit={(patch) => void saveConfig({ behavior: patch })}
           />
         </div>

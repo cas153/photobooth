@@ -76,7 +76,7 @@ export function getSegmenter(): Promise<ImageSegmenter | null> {
           return await createSegmenter('CPU');
         }
       } catch (err) {
-        console.error('[segmenter] failed to load MediaPipe model; AI backgrounds disabled:', err);
+        console.error('[segmenter] failed to load MediaPipe model; AI Cutout disabled:', err);
         segmenterPromise = null; // allow retry next time
         activeDelegate = null;
         return null;

@@ -1,7 +1,7 @@
-# Theme Packs and Photo Collage Templates
+# Theme Packs and Photo Templates
 
 This document defines the asset schema for BoothStack theme packs, sticker
-packs, and the photo-collage templates that drive the guest capture flow. It is
+packs, and the Photo templates that drive the guest capture flow. It is
 written for human artists and for image-generating AI agents that produce theme
 assets.
 
@@ -12,8 +12,9 @@ A theme pack is a self-contained folder under `themes/` that supplies:
 - **Backdrops** — base images guests pose in front of.
 - **Photo frames (foreground assets)** — transparent PNG overlays drawn on top
   of the composed photos.
-- **Photo collage templates** — JSON files that describe how many photos to
-  take and where each one goes on the Backdrop.
+- **Photo templates** — JSON files that describe how many photos to
+  take and where each one goes on the Backdrop. A single photo or a multi-photo
+  collage is a feature of the Photo template.
 
 Stickers are **not** part of a theme pack. They live in separate, top-level
 **sticker packs** under `stickers/<pack-id>/` so a sticker pack can be enabled
@@ -45,7 +46,7 @@ themes/
       <name>.png
     frames/                    # foreground photo frames (transparent PNG)
       <name>.png
-    collages/                  # photo collage templates (JSON)
+    photo-templates/           # Photo templates (JSON)
       <template-id>.json
 
 stickers/
@@ -61,7 +62,7 @@ transparent `.png` or `.svg`.
 ## 3. `theme.json` manifest
 
 Every pack has a `theme.json` at its root. It lists the pack's Backdrops and
-frames and which collage templates it provides.
+frames and which Photo templates it provides.
 
 ```json
 {
@@ -77,9 +78,9 @@ frames and which collage templates it provides.
     { "id": "floral-frame", "name": "Floral Frame", "file": "frames/floral-frame.png" },
     { "id": "lace-border", "name": "Lace Border", "file": "frames/lace-border.png" }
   ],
-  "collages": [
-    "collages/classic-3.json",
-    "collages/portrait-1.json"
+  "photoTemplates": [
+    "photo-templates/classic-3.json",
+    "photo-templates/portrait-1.json"
   ]
 }
 ```
@@ -94,7 +95,7 @@ frames and which collage templates it provides.
 | `version` | string | no | Semver-style version of the pack. |
 | `backdrops` | array | yes | Backdrop asset entries. |
 | `frames` | array | no | Foreground frame asset entries. |
-| `collages` | array | yes | Paths to collage template JSON files, relative to the pack root. |
+| `photoTemplates` | array | yes | Paths to Photo template JSON files, relative to the pack root. Legacy manifests using `collages` are still read. |
 
 Each asset entry (`backdrops`, `frames`) has:
 
@@ -126,9 +127,9 @@ stickers/
 - Do not add a `stickers` list to `theme.json`; sticker packs are decoupled
   from theme packs.
 
-## 5. Collage template JSON
+## 5. Photo template JSON
 
-A collage template is a JSON file in `collages/`. It defines:
+A Photo template is a JSON file in `photo-templates/`. It defines:
 
 - the Backdrop base image and its pixel dimensions,
 - **1–5 photo slots** (`x1,y1,x2,y2`) in the Backdrop's coordinate space,
@@ -232,14 +233,14 @@ canvas frame typically uses `x1: 0, y1: 0, x2: width, y2: height`.
 ## 7. Guest flow
 
 1. Guest presses **Start**.
-2. Guest selects a **photo collage template** from the active templates.
+2. Guest selects a **Photo template** from the active templates.
 3. The booth takes **1–5 photos** according to the template's `photos` array.
 4. Each photo is placed into its slot; foreground frames are drawn on top.
 5. Guest applies **stickers and effects** (stickers come from the active sticker
    packs).
 6. Guest **shares** the result or moves to the **Next guest**.
 
-Guests do **not** choose a Backdrop directly. The selected collage template
+Guests do **not** choose a Backdrop directly. The selected Photo template
 determines the Backdrop and theme.
 
 ## 8. Active templates and sticker packs
@@ -255,7 +256,7 @@ enabled packs.
 
 ## 9. Validation rules (for tooling and reviewers)
 
-- `theme.json` exists and has valid `id`, `name`, `backdrops`, and `collages`.
+- `theme.json` exists and has valid `id`, `name`, `backdrops`, and `photoTemplates`.
 - Every `file` path in the manifest and templates exists in the pack folder.
 - Every template has 1–5 `photos` entries.
 - Every photo slot and foreground has `x1 < x2`, `y1 < y2`, and coordinates
@@ -270,14 +271,14 @@ enabled packs.
 
 1. Pick a pack id (e.g. `wedding`) and create `themes/<pack-id>/`.
 2. Write `theme.json` with the pack metadata, `backdrops`, `frames`, and
-   `collages` lists.
+   `photoTemplates` lists.
 3. Create Backdrop images at the resolution you want the templates to use.
    Keep the aspect ratio consistent across the pack (e.g. 1200×1800 portrait).
 4. Create frames as transparent PNGs. The frame art should sit around the
    edges; leave the photo areas transparent so the photos show through.
 5. Create stickers as transparent PNGs/SVGs in `stickers/<pack-id>/` with clean
    silhouettes.
-6. Create 1–5 photo collage templates as JSON. Use pixel coordinates in the
+6. Create 1–5 Photo template JSON files. Use pixel coordinates in the
    Backdrop's coordinate space.
 7. Validate coordinates and paths. Avoid placing photo slots outside the
    Backdrop bounds.

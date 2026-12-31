@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defaultConfig, toPublicConfig, type CollageTemplate, type ThemePack } from '@boothstack/shared';
+import { defaultConfig, toPublicConfig, type PhotoTemplate, type ThemePack } from '@boothstack/shared';
 import { TemplateScreen } from '../src/components/TemplateScreen';
 import { api } from '../src/lib/api';
 
@@ -17,7 +17,7 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function collage(id: string, name: string, photoCount: number): CollageTemplate {
+function collage(id: string, name: string, photoCount: number): PhotoTemplate {
   return {
     id,
     name,
@@ -59,7 +59,7 @@ function weddingTheme(): ThemePack {
     version: '1.0.0',
     backdrops: [],
     frames: [],
-    collages: [
+    photoTemplates: [
       collage('wedding-classic-3', 'Wedding Classic 3-Photo', 3),
       collage('wedding-portrait-1', 'Wedding Portrait', 1),
     ],
@@ -102,13 +102,13 @@ describe('TemplateScreen', () => {
     expect(container.textContent).toContain('Wedding Classic 3-Photo');
     expect(container.textContent).toContain('Wedding Portrait');
 
-    expect(container.querySelectorAll('.template-card .collage-preview')).toHaveLength(2);
+    expect(container.querySelectorAll('.template-card .photo-template-preview')).toHaveLength(2);
     const firstCard = cards[0] as HTMLElement;
-    expect(firstCard.querySelectorAll('.collage-preview-photo')).toHaveLength(3);
+    expect(firstCard.querySelectorAll('.photo-template-preview-photo')).toHaveLength(3);
     expect(
-      Array.from(firstCard.querySelectorAll('.collage-preview-number')).map((n) => n.textContent),
+      Array.from(firstCard.querySelectorAll('.photo-template-preview-number')).map((n) => n.textContent),
     ).toEqual(['1', '2', '3']);
-    expect(firstCard.querySelectorAll('.collage-preview-frame')).toHaveLength(1);
+    expect(firstCard.querySelectorAll('.photo-template-preview-frame')).toHaveLength(1);
 
     await act(async () => {
       (cards[0] as HTMLButtonElement).click();
@@ -121,8 +121,8 @@ describe('TemplateScreen', () => {
   it('falls back to the legacy flow when no active templates exist', async () => {
     vi.spyOn(api, 'getThemes').mockResolvedValue([]);
     const config = toPublicConfig(defaultConfig());
-    config.collage.activeTemplateIds = [];
-    config.collage.activeThemePackId = '';
+    config.photoTemplates.activeTemplateIds = [];
+    config.photoTemplates.activeThemePackId = '';
     const onFallback = vi.fn();
 
     await act(async () => {

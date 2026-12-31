@@ -30,12 +30,12 @@
       "file": "frames/easter-landscape-3.png"
     }
   ],
-  "collages": [
-    "collages/easter-portrait-1.json",
-    "collages/easter-classic-3.json",
-    "collages/easter-strip-4.json",
-    "collages/easter-landscape-1.json",
-    "collages/easter-landscape-3.json"
+  "photoTemplates": [
+    "photo-templates/easter-portrait-1.json",
+    "photo-templates/easter-classic-3.json",
+    "photo-templates/easter-strip-4.json",
+    "photo-templates/easter-landscape-1.json",
+    "photo-templates/easter-landscape-3.json"
   ],
   "backdrops": [
     {

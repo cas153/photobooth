@@ -26,7 +26,7 @@ vi.mock('../src/lib/sound', () => ({
 }));
 
 vi.mock('../src/lib/api', () => ({
-  api: { getBackgrounds: async () => [] },
+  api: { getBackdrops: async () => [] },
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,15 +47,15 @@ const fakeSession = {
 
 function makeBooth(overrides: Partial<BoothState> = {}): BoothState {
   return {
-    stage: 'camera',
+    guestStage: 'camera',
     sessionId: 'test',
     seq: 0,
     rawCanvas: null,
     processedCanvas: null,
     photo: null,
-    backgroundId: 'none',
-    mode: 'none',
-    filter: 'none',
+    backdropId: 'none',
+    cutoutMode: 'none',
+    cameraEffect: 'none',
     cameraLabel: '',
     cameraId: '',
     template: null,
@@ -80,7 +80,7 @@ function Harness({
   onCaptured: (raw: HTMLCanvasElement, label: string, id: string) => void;
 }) {
   const [booth, setBooth] = useState<BoothState>(() => makeBooth());
-  if (booth.stage !== 'camera') return null;
+  if (booth.guestStage !== 'camera') return null;
   return createElement(CameraScreen, {
     config,
     booth,
@@ -88,7 +88,7 @@ function Harness({
     onBack: () => {},
     onCaptured: (raw, label, id) => {
       onCaptured(raw, label, id);
-      setBooth((b) => ({ ...b, stage: 'editor', rawCanvas: raw }));
+      setBooth((b) => ({ ...b, guestStage: 'editor', rawCanvas: raw }));
     },
   });
 }

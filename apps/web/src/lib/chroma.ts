@@ -1,5 +1,5 @@
 /**
- * Chroma-key background removal — pure pixel math, no DOM dependencies,
+ * Chroma-key Backdrop Cutout — pure pixel math, no DOM dependencies,
  * unit-testable in Node (see ADR 0003).
  *
  * Distance metric: weighted RGB (2·Δr² + 4·Δg² + 3·Δb²) — the 4× weight on

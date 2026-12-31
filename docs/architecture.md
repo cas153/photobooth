@@ -23,7 +23,7 @@ flowchart LR
   subgraph Server["Booth Server (Docker)"]
     API["Fastify API"]
     Data["data/<br/>state.json · events/&lt;id&gt;/config.json<br/>photos/ · email-queue.json"]
-    Content["themes/&lt;pack&gt;/backdrops · frames · collages<br/>stickers/&lt;pack&gt;/ · backgrounds/ (legacy)"]
+    Content["themes/&lt;pack&gt;/backdrops · frames · photo-templates<br/>stickers/&lt;pack&gt;/ · backgrounds/ (legacy)"]
     API --> Data
     API --> Content
   end
@@ -41,7 +41,7 @@ The client talks to `/api/*` for:
 
 - `/api/config` — public Event configuration for the active Event
 - `/api/event` — active Event info, switching Events, and Event URLs
-- `/api/backgrounds`, `/api/stickers`, `/api/themes`, `/api/collages` — content catalogs
+- `/api/backgrounds`, `/api/stickers`, `/api/themes`, `/api/photo-templates` (legacy `/api/collages` alias) — content catalogs
 - `/api/photos`, `/api/photos/:id/email`, `/api/photos/:id/immich` — saving and sharing photos
 - `/api/admin/*` — host-only configuration, photo library, email queue, and Event management
 

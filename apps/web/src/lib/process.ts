@@ -1,32 +1,33 @@
 /**
- * Canvas-level photo processing: composes background replacement (chroma or
- * AI segmentation), artistic filters, and foreground brightness into a final
- * canvas. The pure pixel math lives in pipeline.ts/chroma.ts (Node-testable);
- * this module wires it to DOM canvases.
+ * Canvas-level photo processing: composes Backdrop replacement (chroma or AI
+ * Cutout), Camera Effects, and foreground brightness into a final canvas. The
+ * pure pixel math lives in pipeline.ts/chroma.ts (Node-testable); this module
+ * wires it to DOM canvases.
  *
  * Split into two stages so the editor can cache the (slow) segmentation mask
- * and re-apply cheap filter/brightness changes without re-running ML:
+ * and re-apply cheap Camera Effect/brightness changes without re-running ML:
  *   1. computeMask(raw, opts)   → alpha-only mask or null
  *   2. composePhoto(raw, mask, opts) → final canvas
  */
 
+import type { CutoutMode } from '@boothstack/shared';
 import { chromaCoverage, chromaKey, hexToRgb } from './chroma';
 import {
   applyBrightness,
+  applyCameraEffectToForeground,
   compositeOver,
   coverFitRect,
-  filterForeground,
   shapeAiMask,
-  type FilterId,
+  type CameraEffectId,
   type PixelBuf,
 } from './pipeline';
 import { segmentPerson } from './segmenter';
 
 export interface ProcessOptions {
-  /** Background replacement mode. */
-  mode: 'none' | 'chroma' | 'ai';
-  /** Background image (composited behind the masked foreground when set). */
-  background: HTMLImageElement | null;
+  /** Cutout method. */
+  cutoutMode: CutoutMode;
+  /** Backdrop image (composited behind the masked foreground when set). */
+  backdrop: HTMLImageElement | null;
   /** Chroma key color #rrggbb. */
   keyColor: string;
   /** 0..1 chroma tolerance. */
@@ -37,8 +38,8 @@ export interface ProcessOptions {
   aiSharpness?: number;
   /** 0..100 AI mask strength (default 70). See shapeAiMask. */
   aiStrength?: number;
-  /** Artistic color filter. */
-  filter: FilterId;
+  /** Camera Effect applied to the foreground. */
+  cameraEffect: CameraEffectId;
   /** -100..100; applied to foreground (masked) pixels when a mask exists. */
   brightness: number;
 }
@@ -69,7 +70,7 @@ export function drawCover(
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
 }
 
-/** Load an image from a URL (used for backgrounds). */
+/** Load an image from a URL (used for Backdrops). */
 export function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -79,7 +80,7 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/** loadImage with a module-level cache (backgrounds re-used across screens). */
+/** loadImage with a module-level cache (Backdrops re-used across screens). */
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
 export function loadImageCached(url: string): Promise<HTMLImageElement> {
   let p = imageCache.get(url);
@@ -112,8 +113,8 @@ function scaleMask(
 
 /**
  * Stage 1 — compute an **alpha-only** mask (RGB zeroed, alpha = keep-weight)
- * for the given mode, or null when no masking applies / ML unavailable.
- *  - chroma: key out the backdrop color
+ * for the given Cutout method, or null when no Cutout applies / ML unavailable.
+ *  - chroma: key out the Backdrop color
  *  - ai: MediaPipe person-segmentation confidence
  */
 export async function computeMask(
@@ -121,9 +122,9 @@ export async function computeMask(
   opts: ProcessOptions,
 ): Promise<Uint8ClampedArray | null> {
   const n = raw.width * raw.height;
-  if (opts.mode === 'none') return null;
+  if (opts.cutoutMode === 'none') return null;
 
-  if (opts.mode === 'chroma') {
+  if (opts.cutoutMode === 'chroma') {
     const buf = toBuf(raw);
     chromaKey(buf.data, {
       keyColor: hexToRgb(opts.keyColor),
@@ -145,8 +146,8 @@ export async function computeMask(
   shapeAiMask(out, opts.aiSharpness, opts.aiStrength);
 
   // The selfie model only knows "person". When the frame is shot against a
-  // chroma-key backdrop, union the chroma mask in so props the guest holds
-  // up (which the model classifies as background) stay in the foreground.
+  // chroma-key Backdrop, union the chroma mask in so props the guest holds
+  // up (which the model classifies as non-person) stay in the foreground.
   // Only do this when a substantial share of the frame is actually near the
   // configured key colour; otherwise a normal room would be kept whole.
   const rawBuf = toBuf(raw);
@@ -167,9 +168,9 @@ export async function computeMask(
 }
 
 /**
- * Stage 2 — compose final pixels: mask over background (or neutral backdrop),
- * then artistic filter, then brightness (masked → foreground lightness).
- * `raw` is never mutated; `mask` may be null (mode "none").
+ * Stage 2 — compose final pixels: mask over the Backdrop (or neutral dark
+ * backdrop), then Camera Effects, then brightness (masked → foreground
+ * lightness). `raw` is never mutated; `mask` may be null (cutout mode "none").
  */
 export function composePhoto(
   raw: HTMLCanvasElement,
@@ -180,16 +181,16 @@ export function composePhoto(
 
   let out: PixelBuf;
   if (mask) {
-    // Filter the camera snapshot only; the replaced backdrop stays untouched.
-    const fg = filterForeground(base, mask, opts.filter);
+    // Apply Camera Effects to the camera snapshot only; the replaced Backdrop stays untouched.
+    const fg = applyCameraEffectToForeground(base, mask, opts.cameraEffect);
 
     let backdrop: PixelBuf;
-    if (opts.background) {
+    if (opts.backdrop) {
       const bgCanvas = document.createElement('canvas');
       bgCanvas.width = raw.width;
       bgCanvas.height = raw.height;
       const bgCtx = bgCanvas.getContext('2d', { willReadFrequently: true })!;
-      drawCover(bgCtx, opts.background, raw.width, raw.height);
+      drawCover(bgCtx, opts.backdrop, raw.width, raw.height);
       backdrop = toBuf(bgCanvas);
     } else {
       // Neutral dark backdrop (explicitly opaque).
@@ -202,7 +203,7 @@ export function composePhoto(
     }
     out = compositeOver(backdrop, fg);
   } else {
-    out = filterForeground(base, null, opts.filter);
+    out = applyCameraEffectToForeground(base, null, opts.cameraEffect);
   }
 
   applyBrightness(out, opts.brightness, mask);

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ImmichConfig, ImmichPhotoResult, StoredPhoto } from '@boothstack/shared';
-import type { PhotoRepository } from './photos.js';
 
 /** Input/output contract for an Immich-compatible upload client. */
 export interface ImmichUploader {

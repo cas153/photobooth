@@ -2,8 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { CollageTemplate } from '@boothstack/shared';
-import { CollagePreview } from '../src/components/CollagePreview';
+import type { PhotoTemplate } from '@boothstack/shared';
+import { PhotoTemplatePreview } from '../src/components/PhotoTemplatePreview';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -21,7 +21,7 @@ afterEach(() => {
   container.remove();
 });
 
-function makeTemplate(photoCount: number): CollageTemplate {
+function makeTemplate(photoCount: number): PhotoTemplate {
   const photos = Array.from({ length: photoCount }, (_, i) => ({
     x1: 120,
     y1: 180 + i * 100,
@@ -55,24 +55,24 @@ function makeTemplate(photoCount: number): CollageTemplate {
   };
 }
 
-describe('CollagePreview', () => {
-  it('renders the background, foreground frames, and numbered photo boxes', async () => {
+describe('PhotoTemplatePreview', () => {
+  it('renders the Backdrop, foreground frames, and numbered photo boxes', async () => {
     const template = makeTemplate(3);
     await act(async () => {
-      root.render(createElement(CollagePreview, { template }));
+      root.render(createElement(PhotoTemplatePreview, { template }));
     });
 
-    const preview = container.querySelector('.collage-preview') as HTMLElement | null;
+    const preview = container.querySelector('.photo-template-preview') as HTMLElement | null;
     expect(preview).not.toBeNull();
     expect(preview!.getAttribute('aria-label')).toContain('3 photos');
 
-    const bg = container.querySelector('.collage-preview-bg') as HTMLImageElement | null;
+    const bg = container.querySelector('.photo-template-preview-backdrop') as HTMLImageElement | null;
     expect(bg).not.toBeNull();
     expect(bg!.getAttribute('src')).toBe('/themes/wedding/backdrops/bg.svg');
 
-    const photos = container.querySelectorAll('.collage-preview-photo');
+    const photos = container.querySelectorAll('.photo-template-preview-photo');
     expect(photos).toHaveLength(3);
-    const numbers = Array.from(container.querySelectorAll('.collage-preview-number')).map(
+    const numbers = Array.from(container.querySelectorAll('.photo-template-preview-number')).map(
       (n) => n.textContent,
     );
     expect(numbers).toEqual(['1', '2', '3']);
@@ -83,7 +83,7 @@ describe('CollagePreview', () => {
     expect(first.style.width).toBe('35%');
     expect(first.style.height).toBe('30%');
 
-    const frames = container.querySelectorAll('.collage-preview-frame');
+    const frames = container.querySelectorAll('.photo-template-preview-frame');
     expect(frames).toHaveLength(1);
     const frame = frames[0] as HTMLImageElement;
     expect(frame.getAttribute('src')).toBe('/themes/wedding/frames/frame.svg');
@@ -97,10 +97,10 @@ describe('CollagePreview', () => {
     for (const count of [1, 5]) {
       const template = makeTemplate(count);
       await act(async () => {
-        root.render(createElement(CollagePreview, { template }));
+        root.render(createElement(PhotoTemplatePreview, { template }));
       });
-      expect(container.querySelectorAll('.collage-preview-photo')).toHaveLength(count);
-      expect(container.querySelectorAll('.collage-preview-number')).toHaveLength(count);
+      expect(container.querySelectorAll('.photo-template-preview-photo')).toHaveLength(count);
+      expect(container.querySelectorAll('.photo-template-preview-number')).toHaveLength(count);
     }
   });
 });
