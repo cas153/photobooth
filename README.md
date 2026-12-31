@@ -34,9 +34,9 @@ npm run dev:web
 # open http://localhost:5173/?demo=event
 ```
 
-The demo runs the guest experience — Attract, Photo templates, Camera/countdown, Camera Effects, stickers, Backdrop, and local download — plus a read-only admin preview. Server-backed features (photo storage, email delivery, Immich export, event links/QR codes, and admin changes) are disabled and explained in the UI. The GitHub Actions workflow deploys the static build to GitHub Pages; the live demo is at <https://cas153.github.io/photobooth/>. Set **Settings → Pages → Source** to **GitHub Actions** if the URL shows the README instead of the demo.
+The demo runs the guest experience — Attract, Photo templates, Camera/countdown, Camera Effects, stickers, Backdrop, and local download — plus a read-only admin preview. The demo asks for camera permission and uses your real browser camera when allowed, so you can take a real photo and apply effects and stickers; if permission is denied or no camera is available, it falls back to the synthetic demo camera. Server-backed features (photo storage, email delivery, Immich export, event links/QR codes, and admin changes) are disabled and explained in the UI. The GitHub Actions workflow deploys the static build to GitHub Pages; the live demo is at <https://cas153.github.io/photobooth/>. Set **Settings → Pages → Source** to **GitHub Actions** if the URL shows the README instead of the demo.
 
-For a server-backed local test with the synthetic camera, use `http://localhost:5173/?demo=1` (or `?demo=green` for a chroma-green test scene).
+For a server-backed local test with the synthetic camera, use `http://localhost:5173/?demo=1` (or `?demo=green` for a chroma-green test scene). The headless demo's `?demo=event` mode tries the real camera first and falls back to synthetic.
 
 ### Run with Docker
 

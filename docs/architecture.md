@@ -77,13 +77,13 @@ Image processing runs in the browser. The server stores the final flattened phot
 
 ## Demo mode
 
-The local demo camera is available with `?demo=1` (and `?demo=green` for a chroma-green test scene). It runs the same guest pipeline without a real camera.
+The local synthetic demo camera is available with `?demo=1` (and `?demo=green` for a chroma-green test scene). It runs the same guest pipeline without a real camera.
 
 The **headless demo** runs a bundled example Event with no Booth Server:
 
 - `?demo=event` (or `?headless=1`) in the dev server, or `npm run build:demo` for the static build.
 - `apps/web/src/lib/api/demo.ts` serves the demo config, catalogs, and assets from `apps/web/public/demo/`, including a bundled copy of the Party theme (`themes/party/`: Backdrops, frames, Photo templates) and Party sticker pack (`stickers/party/`).
-- The synthetic demo camera renders on a chroma-green backdrop, so the example Event's Backdrop replacement works out of the box.
+- `openCamera()` tries the real browser camera first via `getUserMedia`; if permission is denied, no camera exists, or the context is insecure, it falls back to the synthetic demo camera. The synthetic fallback renders on a chroma-green backdrop, so the example Event's Backdrop replacement works out of the box. `?demo=1` / `?demo=green` still force synthetic mode.
 - `api.capabilities` disables storage, sharing, and admin writes: the Save screen keeps local download, the Attract screen hides the QR button, and the admin page is read-only.
 - The static build uses relative asset paths so it can be served from a GitHub Pages project subpath. `.github/workflows/demo-pages.yml` deploys it to <https://cas153.github.io/photobooth/> when the repository's Pages source is GitHub Actions.
 

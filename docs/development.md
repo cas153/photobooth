@@ -117,7 +117,7 @@ The helper verifies the entry is `done`, stages the working tree, and includes t
 
 ## Browser testing
 
-For UI/admin changes, test the built app in a real browser against a scratch Booth Server. Use the demo camera (`?demo=1`) when no camera is available. For the headless demo, test the static build (`npm run build:demo && npm run preview -w apps/web`) or run only the web dev server with `npm run dev:web` and `?demo=event`. Clean up any scratch data directory and server process afterward.
+For UI/admin changes, test the built app in a real browser against a scratch Booth Server. Use the demo camera (`?demo=1`) when no camera is available. For the headless demo, test the static build (`npm run build:demo && npm run preview -w apps/web`) or run only the web dev server with `npm run dev:web` and `?demo=event`; it tries the real camera first and falls back to the synthetic demo camera. Clean up any scratch data directory and server process afterward.
 
 ## Theme and Photo template schema
 

@@ -57,7 +57,7 @@ npm run preview -w apps/web
 
 The build uses `--mode demo` and relative asset paths, so `apps/web/dist` is served from the project subpath `https://cas153.github.io/photobooth/`. The workflow at `.github/workflows/demo-pages.yml` builds and deploys it on pushes to `main`. The repository's Pages source must be **GitHub Actions** (**Settings → Pages → Build and deployment → Source: GitHub Actions**); a branch/Jekyll source serves the README instead and makes `actions/configure-pages` fail. Switching the source replaces the Jekyll-rendered README site with the demo.
 
-In the demo, the guest flow uses bundled data and assets. Server-backed features — photo storage, email delivery, Immich export, event links/QR codes, and admin writes — are disabled and explained in the UI; deploy with Docker for those.
+In the demo, the guest flow uses bundled data and assets. The demo tries the real browser camera first and falls back to the synthetic demo camera if permission is denied or no camera is available; `?demo=1` / `?demo=green` force the synthetic camera. Server-backed features — photo storage, email delivery, Immich export, event links/QR codes, and admin writes — are disabled and explained in the UI; deploy with Docker for those.
 
 ## Environment variables
 

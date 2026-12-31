@@ -52,6 +52,6 @@ These terms are used consistently across the README, requirements, and module do
 
 - **Immich album** — the Immich album associated with an Event via `albumId`. Each Event can have its own album.
 - **Email queue** — the durable per-Event queue of email delivery requests, retried by the Booth Server.
-- **Demo mode** — the local synthetic camera (`?demo=1` / `?demo=green`) that runs the guest pipeline without real camera hardware.
+- **Demo mode** — the local synthetic camera (`?demo=1` / `?demo=green`) that runs the guest pipeline without real camera hardware. The headless demo tries the real browser camera first and falls back to this synthetic camera if permission is denied or no camera is available.
 - **Headless demo** — the bundled example Event that runs the guest experience and a read-only admin preview with no Booth Server (`?demo=event`, or `npm run build:demo` for the static GitHub Pages build). Server-backed storage, sharing, and admin writes are disabled.
 - **Serverless mode** — running the Booth Web App on a device without a Booth Server. The bundled headless demo is the current serverless example Event; broader serverless use is on the [`wishlist.md`](wishlist.md).

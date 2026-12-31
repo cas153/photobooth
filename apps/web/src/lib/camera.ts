@@ -2,9 +2,10 @@
  * Camera handling: device enumeration, stream lifecycle, frame capture.
  *
  * Works with tablet-integrated cameras and external UVC webcams (including
- * Sony A7C II / ZV-1 II in USB Streaming mode — see ADR 0002). A synthetic
- * demo stream (?demo=1) keeps the whole app testable without hardware and
- * powers headless browser verification.
+ * Sony A7C II / ZV-1 II in USB Streaming mode — see ADR 0002). The headless
+ * demo tries a real browser camera first (when allowed) and falls back to a
+ * synthetic demo stream; `?demo=1` / `?demo=green` force the synthetic source
+ * so the whole app remains testable without hardware.
  *
  * NOTE: getUserMedia requires a secure context (https or localhost). For LAN
  * kiosk deployments see the README ("Serving over the LAN") — this is the #1
@@ -26,34 +27,54 @@ export interface CameraSource {
   open(preferredDeviceId?: string, facingMode?: 'user' | 'environment'): Promise<CameraSession>;
 }
 
-export async function listCameras(): Promise<CameraInfo[]> {
-  if (isDemoMode()) {
-    return [
-      {
-        id: 'demo',
-        kind: 'uvc',
-        label: 'Demo camera (synthetic)',
-        capabilities: { preview: true, stills: true, maxStill: { w: 1280, h: 720 } },
-      },
-    ];
-  }
-  if (!navigator.mediaDevices?.enumerateDevices) return [];
-  const devices = await navigator.mediaDevices.enumerateDevices();
-  return devices
-    .filter((d) => d.kind === 'videoinput')
-    .map((d, i) => ({
-      id: d.deviceId || `camera-${i}`,
-      kind: 'uvc' as const,
-      label: d.label || `Camera ${i + 1}`,
-      capabilities: { preview: true, stills: true },
-    }));
+const DEMO_CAMERA: CameraInfo = {
+  id: 'demo',
+  kind: 'uvc',
+  label: 'Demo camera (synthetic)',
+  capabilities: { preview: true, stills: true, maxStill: { w: 1280, h: 720 } },
+};
+
+/** Raw `demo` query value, or null when the parameter is absent. */
+function demoQueryValue(): string | null {
+  if (typeof location === 'undefined') return null;
+  const params = new URLSearchParams(location.search);
+  return params.has('demo') ? params.get('demo') : null;
 }
 
-/** True when the synthetic demo source should be used (?demo=1 or headless demo). */
+/** Explicit `?demo=1` / `?demo=green` (and any non-event value) force synthetic. */
+export function isSyntheticDemoForced(): boolean {
+  const value = demoQueryValue();
+  return value !== null && value !== 'event';
+}
+
+/** True when the demo/headless mode is active (?demo=* or headless demo). */
 export function isDemoMode(): boolean {
-  if (isHeadlessDemo()) return true;
-  if (typeof location === 'undefined') return false;
-  return new URLSearchParams(location.search).has('demo');
+  return isHeadlessDemo() || demoQueryValue() !== null;
+}
+
+/** Auto mode: the headless demo tries a real camera and falls back to synthetic. */
+export function usesAutoCamera(): boolean {
+  return isHeadlessDemo() && !isSyntheticDemoForced();
+}
+
+export async function listCameras(): Promise<CameraInfo[]> {
+  if (isSyntheticDemoForced()) return [DEMO_CAMERA];
+  const fallback = isHeadlessDemo() ? [DEMO_CAMERA] : [];
+  if (!navigator.mediaDevices?.enumerateDevices) return fallback;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices
+      .filter((d) => d.kind === 'videoinput')
+      .map((d, i) => ({
+        id: d.deviceId || `camera-${i}`,
+        kind: 'uvc' as const,
+        label: d.label || `Camera ${i + 1}`,
+        capabilities: { preview: true, stills: true },
+      }));
+    return cameras.length > 0 ? cameras : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 /** Chroma-green synthetic scene: ?demo=green, or the headless demo default. */
@@ -63,11 +84,30 @@ function isDemoGreen(): boolean {
   return new URLSearchParams(location.search).get('demo') === 'green';
 }
 
+/** `demo` is a synthetic placeholder device id, never a real browser device. */
+function realPreferredDeviceId(preferredDeviceId?: string): string | undefined {
+  return preferredDeviceId && preferredDeviceId !== 'demo' ? preferredDeviceId : undefined;
+}
+
 export async function openCamera(
   preferredDeviceId?: string,
   facingMode: 'user' | 'environment' = 'user',
 ): Promise<CameraSession> {
-  return isDemoMode() ? demoSource.open() : webcamSource.open(preferredDeviceId, facingMode);
+  if (isSyntheticDemoForced()) return demoSource.open();
+
+  const deviceId = realPreferredDeviceId(preferredDeviceId);
+  if (usesAutoCamera()) {
+    try {
+      return await webcamSource.open(deviceId, facingMode);
+    } catch (err) {
+      // GitHub Pages / headless demo: permission denied, no camera, or an
+      // insecure context falls back to the synthetic demo feed so the guest
+      // flow still works.
+      console.warn('[camera] real camera unavailable; using synthetic demo camera:', err);
+      return demoSource.open();
+    }
+  }
+  return webcamSource.open(deviceId, facingMode);
 }
 
 /**
@@ -116,12 +156,7 @@ export async function openDemoStream(): Promise<CameraSession> {
   draw();
 
   const stream = canvas.captureStream(30);
-  const device: CameraInfo = {
-    id: 'demo',
-    kind: 'uvc',
-    label: 'Demo camera (synthetic)',
-    capabilities: { preview: true, stills: true, maxStill: { w: 1280, h: 720 } },
-  };
+  const device: CameraInfo = { ...DEMO_CAMERA };
 
   return {
     stream,
@@ -155,7 +190,7 @@ export const webcamSource: CameraSource = {
   open: (preferredDeviceId, facingMode = 'user') => openWebcam(preferredDeviceId, facingMode),
 };
 
-/** Synthetic camera source used by ?demo=1. */
+/** Synthetic camera source used by ?demo=1 / headless fallback. */
 export const demoSource: CameraSource = {
   listDevices: async () => [],
   open: () => openDemoStream(),

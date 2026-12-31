@@ -19,6 +19,7 @@ USB camera support is **best-effort in a web app**. The browser, OS, USB-C adapt
 ## Requirements and limits
 
 - Camera access requires a **secure context**: `https://` or `http://localhost`. On a tablet over the LAN, use a TLS reverse proxy — see [Deployment](deployment.md).
+- In the headless GitHub Pages demo, the app tries the real browser camera first (after permission) and falls back to a synthetic demo camera when camera access is denied or unavailable; `?demo=1` / `?demo=green` force the synthetic camera.
 - Capture is a single video frame drawn to canvas (with optional mirroring). Resolution is whatever the stream offers; BoothStack does not upscale.
 - The Booth Web App never assumes a live preview exists; the guest flow is countdown → capture → review.
 - Native iOS/Android apps and PTP camera bridges are out of scope for V1 (see the [Wishlist](wishlist.md)).

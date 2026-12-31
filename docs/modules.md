@@ -27,7 +27,7 @@ This file lists the frontend and backend modules separately and names each modul
 | Demo API / data | `apps/web/src/lib/api/demo.ts` | Bundled example Event config, Theme pack, Photo templates, sticker packs, and serverless API stubs. |
 | Demo mode detection | `apps/web/src/lib/demo-mode.ts` | Detects the headless demo via `--mode demo`, `?demo=event`, or `?headless=1`. |
 | Demo assets | `apps/web/public/demo/` | Bundled Party theme (Backdrops, frames, Photo templates) and Party sticker pack for the headless demo. |
-| Camera library | `apps/web/src/lib/camera.ts` | `getUserMedia`, device enumeration, and frame capture. |
+| Camera library | `apps/web/src/lib/camera.ts` | `getUserMedia`, device enumeration, frame capture, and headless-demo auto camera with synthetic fallback. |
 | Camera Effects pipeline | `apps/web/src/lib/pipeline.ts` | `FilterId`, the 10 Camera Effect presets, filter math, and filter application. |
 | Image processing | `apps/web/src/lib/process.ts` | Composite rendering, masks, Backdrop replacement, and cached image loading. |
 | Chroma key | `apps/web/src/lib/chroma.ts` | Chroma-key pixel math used by the Cutout path. |
